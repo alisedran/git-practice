@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Plant_Nursery.Data;
 using Plant_Nursery.Models;
+using Plant_Nursery.Services;
 
 namespace Plant_Nursery.Controllers;
 
@@ -10,7 +11,9 @@ namespace Plant_Nursery.Controllers;
 /// <summary>
 /// ينشئ تقارير يومية وشهرية ويحسب المبالغ بعد استبعاد العمليات المحظورة للمستخدم الحالي.
 /// </summary>
-public sealed class ReportsController(PlantNurseryDbContext db) : Controller
+public sealed class ReportsController(
+    PlantNurseryDbContext db,
+    ReportPdfService pdfService) : Controller
 {
     [HttpGet]
     /// <summary>
@@ -83,5 +86,84 @@ public sealed class ReportsController(PlantNurseryDbContext db) : Controller
         ViewBag.Net = (decimal)ViewBag.Sales - (decimal)ViewBag.Purchases - (decimal)ViewBag.Expenses;
 
         return View(operations);
+    }
+
+    /// <summary>
+    /// يصدر تقريرًا يوميًا من نفس العمليات المرئية في الشاشة بصيغة PDF.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> ExportDailyPdf(DateTime? date)
+    {
+        if (!PermissionNames.HasPermission(User, PermissionNames.DailyReport))
+        {
+            return Forbid();
+        }
+
+        var selectedDate = date?.Date ?? DateTime.Today;
+        var canViewConfidential = User.IsInRole("مدير")
+            || PermissionNames.HasPermission(User, PermissionNames.PrivateOperations);
+        var operations = await db.Operations.AsNoTracking()
+            .Where(x => !x.IsDeleted)
+            .Where(x => x.OperationDate == selectedDate)
+            .Where(x => canViewConfidential || !x.IsConfidential)
+            .OrderByDescending(x => x.Id)
+            .ToListAsync();
+
+        try
+        {
+            var pdf = pdfService.GenerateDaily(
+                selectedDate,
+                operations,
+                User.Identity?.Name ?? "غير معروف");
+
+            return File(pdf, "application/pdf", $"Daily-Report-{selectedDate:yyyy-MM-dd}.pdf");
+        }
+        catch (QuestPDF.Drawing.Exceptions.DocumentDrawingException)
+        {
+            TempData["Error"] = "تعذر إنشاء ملف PDF؛ يرجى المحاولة مرة أخرى أو التحقق من إعداد الخطوط.";
+            return RedirectToAction(nameof(Daily), new { date = selectedDate });
+        }
+    }
+
+    /// <summary>
+    /// يصدر تقريرًا شهريًا من البيانات المرئية للمستخدم بصيغة PDF.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> ExportMonthlyPdf(int? year, int? month)
+    {
+        if (!PermissionNames.HasPermission(User, PermissionNames.MonthlyReport))
+        {
+            return Forbid();
+        }
+
+        var selectedYear = year is >= 2020 and <= 2100 ? year.Value : DateTime.Today.Year;
+        var selectedMonth = month is >= 1 and <= 12 ? month.Value : DateTime.Today.Month;
+        var from = new DateTime(selectedYear, selectedMonth, 1);
+        var to = from.AddMonths(1);
+        var canViewConfidential = User.IsInRole("مدير")
+            || PermissionNames.HasPermission(User, PermissionNames.PrivateOperations);
+        var operations = await db.Operations.AsNoTracking()
+            .Where(x => !x.IsDeleted)
+            .Where(x => x.OperationDate >= from && x.OperationDate < to)
+            .Where(x => canViewConfidential || !x.IsConfidential)
+            .OrderByDescending(x => x.OperationDate)
+            .ThenByDescending(x => x.Id)
+            .ToListAsync();
+
+        try
+        {
+            var pdf = pdfService.GenerateMonthly(
+                selectedYear,
+                selectedMonth,
+                operations,
+                User.Identity?.Name ?? "غير معروف");
+
+            return File(pdf, "application/pdf", $"Monthly-Report-{selectedYear}-{selectedMonth:00}.pdf");
+        }
+        catch (QuestPDF.Drawing.Exceptions.DocumentDrawingException)
+        {
+            TempData["Error"] = "تعذر إنشاء ملف PDF؛ يرجى المحاولة مرة أخرى أو التحقق من إعداد الخطوط.";
+            return RedirectToAction(nameof(Monthly), new { year = selectedYear, month = selectedMonth });
+        }
     }
 }

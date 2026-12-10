@@ -5,6 +5,11 @@
     var month = (int)ViewBag.SelectedMonth;
 }
 
+@if (TempData["Error"] is string error)
+{
+    <div class="errors" role="alert">@error</div>
+}
+
 <h1>التقرير الشهري</h1>
 <form method="get" class="filter">
     <label for="year">السنة</label>
@@ -12,6 +17,7 @@
     <label for="month">الشهر</label>
     <input id="month" name="month" type="number" min="1" max="12" value="@month" />
     <button type="submit">عرض</button>
+    <a class="button secondary" href="/Reports/ExportMonthlyPdf?year=@year&month=@month">تصدير PDF</a>
 </form>
 
 <div class="cards">

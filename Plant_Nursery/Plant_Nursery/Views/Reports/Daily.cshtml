@@ -4,11 +4,17 @@
     var selectedDate = (DateTime)ViewBag.SelectedDate;
 }
 
+@if (TempData["Error"] is string error)
+{
+    <div class="errors" role="alert">@error</div>
+}
+
 <h1>التقرير اليومي</h1>
 <form method="get" class="filter">
     <label for="date">التاريخ</label>
     <input id="date" name="date" type="date" value="@selectedDate.ToString("yyyy-MM-dd")" />
     <button type="submit">عرض</button>
+    <a class="button secondary" href="/Reports/ExportDailyPdf?date=@selectedDate.ToString("yyyy-MM-dd")">تصدير PDF</a>
 </form>
 
 <div class="cards">

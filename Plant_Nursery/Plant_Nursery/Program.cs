@@ -3,8 +3,14 @@ using Microsoft.AspNetCore.Identity;
 using Plant_Nursery.Data;
 using Plant_Nursery.Models;
 using System.Security.Claims;
+using QuestPDF.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// QuestPDF يستخدم ترخيص المجتمع للمشاريع المؤهلة للاستخدام المجتمعي.
+QuestPDF.Settings.License = LicenseType.Community;
+// تمكين الخطوط النظامية ضروري للخط العربي المستخدم في تقارير المشتل.
+QuestPDF.Settings.UseSystemFonts = true;
 
 // قراءة سلسلة الاتصال يتيح فصل إعدادات البيئة عن كود التطبيق.
 var connectionString = builder.Configuration.GetConnectionString("Mashtal");
@@ -31,6 +37,7 @@ builder.Services
     .AddDefaultTokenProviders();
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddSingleton<Plant_Nursery.Services.ReportPdfService>();
 
 // تحديد مسارات المصادقة ورفض الوصول دون الاعتماد على مسارات افتراضية متعددة.
 builder.Services.ConfigureApplicationCookie(options =>
