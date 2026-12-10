@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
+  <!-- مشروع ASP.NET Core MVC والـ Identity على إطار عمل .NET 10 مع SQL Server عبر EF Core. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>

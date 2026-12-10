@@ -1,4 +1,5 @@
 @model Product
+@* نموذج إضافة سلعة أو خدمة مع التصنيفات الثابتة وسعر البيع وحالة كونها خدمة. *@
 @{
     ViewData["Title"] = "إضافة منتج أو خدمة";
 }
@@ -11,6 +12,7 @@
     <input asp-for="Name" />
     <span asp-validation-for="Name" class="errors"></span>
 
+    @* التصنيفات موحدة مع شاشة التعديل والقوائم المستخدمة في عمليات الشراء والبيع. *@
     <label asp-for="Category"></label>
     <select asp-for="Category">
         <option value="نباتات">نباتات</option>

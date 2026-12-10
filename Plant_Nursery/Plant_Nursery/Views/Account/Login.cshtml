@@ -1,10 +1,12 @@
 @model Plant_Nursery.Controllers.LoginViewModel
+@* شاشة دخول مستقلة: تعرض هوية المشتل والصورة والتاريخ ونموذج المصادقة دون روابط عامة. *@
 @{
     Layout = "_Layout";
     ViewData["Title"] = "تسجيل الدخول";
 }
 
 <div class="login-page">
+    @* الشريط العلوي الخاص بالدخول يعرض هوية المشتل والتاريخ ولا يحتوي روابط عامة. *@
     <header class="login-topbar">
         <div class="login-topbar-brand">
             <span class="brand-mark small-brand-mark" aria-hidden="true">
@@ -20,6 +22,7 @@
         </div>
     </header>
 
+    @* النصف الجانبي صورة توضيحية بنصف الشاشة ولا يحتوي أي عنصر دخول أو رابط. *@
     <section class="login-showcase" aria-label="صورة المتجر">
         <div class="plant-illustration" aria-hidden="true">
             <svg viewBox="0 0 520 390">

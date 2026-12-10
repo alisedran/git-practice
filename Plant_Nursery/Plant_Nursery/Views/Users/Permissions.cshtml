@@ -1,4 +1,5 @@
 @model Plant_Nursery.Controllers.UserPermissionsViewModel
+@* شاشة منح الصلاحيات: تربط المستخدم الحالي بكل claim أو إذن تختاره الإدارة. *@
 @{
     ViewData["Title"] = "صلاحيات المستخدم";
 }
@@ -8,6 +9,7 @@
     @Html.AntiForgeryToken()
     <input type="hidden" asp-for="UserId" />
 
+    @* يعيد تحديد مربعات الصلاحيات بناءً على Claims المخزنة للمستخدم الحالي. *@
     <fieldset class="permissions-fieldset">
         <legend>الشاشات والعمليات المتاحة</legend>
         @foreach (var permission in Plant_Nursery.Models.PermissionNames.Labels)

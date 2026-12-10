@@ -1,4 +1,5 @@
 :root {
+    /* متغيرات الألوان الأساسية وتوحيد درجات الأخضر والحدود في جميع الشاشات. */
     --green: #3f7d4b;
     --green-dark: #285935;
     --background: #f4f7f2;
@@ -135,6 +136,7 @@ h1 { margin-top: 0; color: var(--green-dark); }
     background: white;
 }
 .login-page {
+    /* تخطيط شاشة الدخول: شريط علوي وأيقونة جانبية ونموذج تسجيل دخول. */
     min-height: calc(100vh - 48px);
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -307,6 +309,7 @@ h1 { margin-top: 0; color: var(--green-dark); }
 }
 .form-grid { max-width: 700px; background: white; padding: 20px; border-radius: 10px; border: 1px solid var(--border); }
 .operation-form {
+    /* نمط النماذج التشغيلية: حقول مضغوطة وقابلة للقراءة مع رسائل تحقق واضحة. */
     max-width: 760px;
     padding: 16px 20px;
     border-radius: 14px;
@@ -368,6 +371,7 @@ h1 { margin-top: 0; color: var(--green-dark); }
     color: #526257;
 }
 .payment-grid {
+    /* صف طرق الدفع: يعرض النقد والبنك والأجل وتابي وتمارا في شبكة واحدة. */
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 10px;
@@ -413,6 +417,7 @@ h1 { margin-top: 0; color: var(--green-dark); }
     box-shadow: 0 5px 12px rgba(40, 89, 53, 0.16);
 }
 @media (max-width: 650px) {
+    /* تجاوب الهاتف: تنزل الحقول والبطاقات إلى أعمدة مفردة لتقليل التمرير الأفقي. */
     .operation-form { padding: 18px 16px; }
     .operation-form .field-row {
         grid-template-columns: 1fr;
@@ -452,6 +457,7 @@ h1 { margin-top: 0; color: var(--green-dark); }
     font-size: 13px;
 }
 .permissions-fieldset {
+    /* تصميم مربعات صلاحيات المستخدم بحيث تظهر بوضوح على شكل شبكة قابلة للقراءة. */
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
@@ -503,6 +509,7 @@ th, td { padding: 10px; border-bottom: 1px solid var(--border); text-align: righ
 th { background: #edf3ea; }
 
 .welcome-panel {
+    /* الشريط الموحد: يظهر اسم المستخدم والتاريخ والخروج في جميع الشاشات باستثناء الدخول والرئيسية. */
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -663,6 +670,7 @@ th { background: #edf3ea; }
 .purchases .summary-icon { background: #e3edf7; color: #416d96; }
 .expenses .summary-icon { background: #f7e8dc; color: #a05e38; }
 .dashboard-grid {
+    /* بطاقات لوحة التحكم المصرح بها؛ يخفي قالب الواجهة ما ليس لديه صلاحية. */
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
@@ -679,6 +687,7 @@ th { background: #edf3ea; }
     direction: rtl;
 }
 .monthly-summary {
+    /* الإطار الجانبي لملخص الشهر وبطاقاته الخمس المتطابقة. */
     grid-column: 1;
     direction: rtl;
     display: grid;

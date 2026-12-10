@@ -8,14 +8,19 @@ namespace Plant_Nursery.Data;
 public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext> options)
     : IdentityDbContext<IdentityUser>(options)
 {
-    // السلع والخدمات التي يعرضها المحل للعمليات التجارية.
+    /// <summary>
+    /// مجموعة السلع والخدمات المستخدمة في واجهة المحل وتصنيفات العمليات.
+    /// </summary>
     public DbSet<Product> Products => Set<Product>();
 
-    // العمليات موحدة لتبسيط المشتريات والمبيعات والمصروفات والسحوبات والتسديدات.
+    /// <summary>
+    /// مجموعة السجلات المالية الموحدة للمشتريات والمبيعات والمصروفات والسحوبات والتسديدات.
+    /// </summary>
     public DbSet<Operation> Operations => Set<Operation>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
+        // تهيئة Identity أولًا حتى لا تتعارض الجداول الأساسية مع جداول الهوية.
         base.OnModelCreating(builder);
 
         // الأرقام تحفظ بدقة مناسبة للقيم المالية السورية.

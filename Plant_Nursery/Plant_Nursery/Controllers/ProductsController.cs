@@ -8,9 +8,12 @@ namespace Plant_Nursery.Controllers;
 
 // إدارة المنتجات والخدمات متاحة للمدير والعامل المصرح لهما بالتسجيل.
 [Authorize]
+/// <summary>
+/// يدير قائمة السلع والخدمات والإجراءات الإضافية الخاصة بها بحسب صلاحيات المستخدم.
+/// </summary>
 public sealed class ProductsController(PlantNurseryDbContext db) : Controller
 {
-    // عرض جميع السلع والخدمات.
+    /// <summary>يعرض السلع والخدمات ويطبق البحث بالاسم والتصنيف على استعلام مقروء فقط.</summary>
     public async Task<IActionResult> Index(string? search, CancellationToken cancellationToken)
     {
         if (!PermissionNames.HasPermission(User, PermissionNames.Products))
@@ -29,6 +32,7 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
     }
 
     [HttpGet]
+    /// <summary>يعرض نموذج إنشاء سلعة أو خدمة جديدة بعد التحقق من الصلاحية.</summary>
     public IActionResult Create()
     {
         if (!PermissionNames.HasPermission(User, PermissionNames.Products))
@@ -40,6 +44,7 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    /// <summary>يتحقق من بيانات المنتج ويمنع تكرار الاسم ويعامل أخطاء الحفظ بأمان.</summary>
     public async Task<IActionResult> Create([Bind("Name,Category,Price,IsService")] Product product)
     {
         if (!PermissionNames.HasPermission(User, PermissionNames.Products))
@@ -77,6 +82,7 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
     }
 
     [HttpGet]
+    /// <summary>يجلب بيانات المنتج المطلوب للتعديل ويرفض الطلب إذا لم يوجد السجل.</summary>
     public async Task<IActionResult> Edit(int id)
     {
         if (!PermissionNames.HasPermission(User, PermissionNames.Products))
@@ -89,6 +95,7 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    /// <summary>يحدث سجلًا موجودًا ويمنع تعارض الاسم مع منتج آخر ويعرض الأخطاء عربية.</summary>
     public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Category,Price,IsService")] Product product)
     {
         if (!PermissionNames.HasPermission(User, PermissionNames.Products))

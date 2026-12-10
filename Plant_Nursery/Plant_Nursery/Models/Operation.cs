@@ -2,73 +2,99 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Plant_Nursery.Models;
 
-// أنواع العمليات التشغيلية المطلوبة في محل المشتل.
+/// <summary>
+/// يمثل الأنواع التشغيلية التي يدعمها برنامج المشتل، ويحدد سلوك التصفية والتقارير وطرق الدفع.
+/// </summary>
 public enum OperationType
 {
+    // سجل مشتريات السلع والخدمات من الموردين.
     Purchase,
+    // سجل مبيعات للمشتري أو الزبون عبر وسائل التحصيل المختلفة.
     Sale,
+    // سجل مصروف تشغيلي مثل الصيانة والرواتب والمصاريف.
     Expense,
+    // سجل سحب مال من رأس المال، للمالك أو العامل.
     Withdrawal,
+    // سجل تسديد للبنك أو للمورد دون آجال إضافية.
     Repayment
 }
 
-// سجل مالي موحد يحتوي النقد والبنك والأجل في نموذج واحد.
+/// <summary>
+/// السجل المالي الموحد لكل العمليات التشغيلية، ويجمع طرق الدفع والحالة الخاصة وبيانات التدقيق.
+/// </summary>
 public sealed class Operation
 {
+    /// <summary>المعرّف الرقمي للسجل، وينشأ تلقائيًا عند الحفظ.</summary>
     public int Id { get; set; }
 
+    /// <summary>نوع العملية التشغيلية ويحدد التصنيفات وطرق التحصيل المتاحة.</summary>
     [Display(Name = "النوع")]
     [Required(ErrorMessage = "نوع العملية مطلوب")]
     public OperationType Type { get; set; }
 
+    // تاريخ القيد ويمنع إنشاء أو تعديل سجل بتاريخ مستقبلي.
     [Display(Name = "التاريخ")]
     [Required(ErrorMessage = "تاريخ العملية مطلوب")]
+    /// <summary>تاريخ العملية ولا يسمح بتاريخ مستقبلي في واجهة التسجيل والتعديل.</summary>
     public DateTime OperationDate { get; set; } = DateTime.Today;
 
+    // التصنيف الذي يحدد السلع أو المصاريف أو جهات السحب والتسديد.
     [Display(Name = "التصنيف")]
     [Required(ErrorMessage = "التصنيف مطلوب")]
     public string Category { get; set; } = string.Empty;
 
+    // بيان وصفي اختياري يشرح تفاصيل العملية.
     [Display(Name = "البيان")]
     [MaxLength(300)]
     public string? Description { get; set; }
 
+    // المبلغ المحصل أو المدفوع نقدًا ولا يمكن أن يكون سالبًا.
     [Display(Name = "مدفوع نقدا")]
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون المبلغ النقدي صفرًا أو أكبر")]
     public decimal CashAmount { get; set; }
 
+    // المبلغ المحصل أو المدفوع عبر البطاقة أو البنك ولا يمكن أن يكون سالبًا.
     [Display(Name = "مدفوع بالبطاقة أو البنك")]
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون مبلغ البنك صفرًا أو أكبر")]
     public decimal BankAmount { get; set; }
 
+    // المبلغ المؤجل الذي يبقى مستحقًا ولا يظهر للسحب والتسديد.
     [Display(Name = "آجل")]
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون المبلغ الآجل صفرًا أو أكبر")]
     public decimal CreditAmount { get; set; }
 
+    // المبلغ الذي تم تحصيله عبر شركة تابي ويخص عمليات البيع فقط.
     [Display(Name = "تابي")]
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون مبلغ تابي صفرًا أو أكبر")]
     public decimal TabbyAmount { get; set; }
 
+    // المبلغ الذي تم تحصيله عبر شركة تمارا ويخص عمليات البيع فقط.
     [Display(Name = "تمارا")]
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون مبلغ تمارا صفرًا أو أكبر")]
     public decimal TamaraAmount { get; set; }
 
+    // يميز العملية بأنها خاصة ولا تظهر إلا للمخولين بصلاحيتها.
     [Display(Name = "عملية خاصة")]
     public bool IsConfidential { get; set; }
 
+    // الطرف المرتبط بالعملية مثل المورد أو العميل أو جهة السحب.
     [Display(Name = "الطرف")]
     [MaxLength(200)]
     public string? Party { get; set; }
 
     // حقول التدقيق تساعد على معرفة من سجل العملية وأي تعديل حدث عليها.
+    // اسم المستخدم الذي أنشأ السجل ويستخدم لأغراض التدقيق.
     [MaxLength(256)]
     public string CreatedBy { get; set; } = string.Empty;
 
+    // وقت الإنشاء UTC ويحافظ على تاريخ موحد مهما اختلف توقيت الجهاز.
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+    // اسم المستخدم الذي نفذ آخر تعديل وسيتغير عند كل تحديث.
     [MaxLength(256)]
     public string? UpdatedBy { get; set; }
 
+    // وقت آخر تعديل بالصيغة UTC، ويظل فارغًا للسجلات غير المعدلة.
     public DateTime? UpdatedAt { get; set; }
 
     // الحذف المالي يستخدم حذفا منطقيا لتفادي فقد المعاملات التاريخية.

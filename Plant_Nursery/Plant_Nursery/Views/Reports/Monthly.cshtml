@@ -1,4 +1,5 @@
 @model IEnumerable<Operation>
+@* التقرير الشهري: يتيح اختيار السنة والشهر ويجمع السحوبات والتسديدات والمبيعات والمصروفات. *@
 @{
     var year = (int)ViewBag.SelectedYear;
     var month = (int)ViewBag.SelectedMonth;

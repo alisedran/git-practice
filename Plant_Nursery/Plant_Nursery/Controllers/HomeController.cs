@@ -7,9 +7,14 @@ using Plant_Nursery.Models;
 namespace Plant_Nursery.Controllers;
 
 [Authorize]
+/// <summary>
+/// يوفر بيانات ملخص اليوم والشهر وبطاقات الشاشة الرئيسية بعد تطبيق صلاحيات العمليات الخاصة.
+/// </summary>
 public sealed class HomeController(PlantNurseryDbContext db) : Controller
 {
-    // تعرض الصفحة الرئيسية موجزا لعمليات اليوم دون كشف العمليات السرية لغير المخولين.
+    /// <summary>
+    /// يحسب ملخص اليوم والشهر ويمنع ظهور أي سجل خاص أو إجمالي خاص لغير المصرح له.
+    /// </summary>
     public async Task<IActionResult> Index()
     {
         var today = DateTime.Today;
@@ -51,16 +56,17 @@ public sealed class HomeController(PlantNurseryDbContext db) : Controller
         ViewBag.CanMonthlyReport = PermissionNames.HasPermission(User, PermissionNames.MonthlyReport);
         ViewBag.CanUsers = PermissionNames.HasPermission(User, PermissionNames.Users);
         ViewBag.IsManager = User.IsInRole("مدير");
-        ViewBag.IsConfidentialWorker = User.IsInRole("عامل سري");
+        ViewBag.IsConfidentialWorker = User.IsInRole("عامل خاص");
         ViewBag.UserRole = User.IsInRole("مدير")
             ? "مدير"
-            : User.IsInRole("عامل سري")
-                ? "عامل سري"
+            : User.IsInRole("عامل خاص")
+                ? "عامل خاص"
                 : "عامل";
 
         return View();
     }
 
     [AllowAnonymous]
+    /// <summary>يعرض مسار الخطأ العام الذي تستدعيه معالجة الاستثناءات في بيئة الإنتاج.</summary>
     public IActionResult Error() => View();
 }

@@ -1,4 +1,5 @@
 @model Plant_Nursery.Controllers.CreateUserViewModel
+@* إنشاء مستخدم جديد مع اختيار الدور وتحديد صلاحيات الشاشة والعمليات المطلوبة. *@
 @{
     ViewData["Title"] = "إضافة مستخدم";
 }
@@ -22,6 +23,7 @@
         <option value="مدير">مدير</option>
     </select>
 
+    @* يتم تخزين كل اختيار كClaim صلاحية مستقل ليبقى منح الصلاحيات مفصلًا وليدًا. *@
     <fieldset class="permissions-fieldset">
         <legend>صلاحيات المستخدم</legend>
         @foreach (var permission in Plant_Nursery.Models.PermissionNames.Labels)

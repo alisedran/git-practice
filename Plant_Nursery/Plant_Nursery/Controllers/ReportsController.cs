@@ -7,10 +7,15 @@ using Plant_Nursery.Models;
 namespace Plant_Nursery.Controllers;
 
 [Authorize]
+/// <summary>
+/// ينشئ تقارير يومية وشهرية ويحسب المبالغ بعد استبعاد العمليات المحظورة للمستخدم الحالي.
+/// </summary>
 public sealed class ReportsController(PlantNurseryDbContext db) : Controller
 {
-    // تقرير إجمالي ليوم محدد مع عزل العمليات السرية.
     [HttpGet]
+    /// <summary>
+    /// يعرض التقرير اليومي المحدد ويقفل العمليات الخاصة للمستخدم غير المخول.
+    /// </summary>
     public async Task<IActionResult> Daily(DateTime? date)
     {
         if (!PermissionNames.HasPermission(User, PermissionNames.DailyReport))
@@ -40,8 +45,10 @@ public sealed class ReportsController(PlantNurseryDbContext db) : Controller
         return View(operations);
     }
 
-    // تقرير شهري بالإجماليات حسب المشتريات والمبيعات والمصروفات والسحوبات والتسديدات.
     [HttpGet]
+    /// <summary>
+    /// يعرض إجماليات الشهر والمبيعات والمشتريات والمصروفات وجميع وسائل التحصيل.
+    /// </summary>
     public async Task<IActionResult> Monthly(int? year, int? month)
     {
         if (!PermissionNames.HasPermission(User, PermissionNames.MonthlyReport))

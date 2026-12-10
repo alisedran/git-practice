@@ -1,4 +1,5 @@
 @model Operation
+@* نموذج تعديل العملية: يعيد القيم الحالية ويمنع تغيير العمليات الخاصة لغير المخول. *@
 @{
     ViewData["Title"] = "تعديل عملية";
 }
@@ -56,6 +57,7 @@
         </div>
     </div>
 
+    @* يعرض الصف المالي المعتمد ويخفي وسائل التحصيل غير المرتبطة بنوع العملية المعدلة. *@
     <fieldset class="payment-grid" aria-label="طرق الدفع والتحصيل">
         <legend><span class="required-marker">*</span> طرق الدفع والتحصيل</legend>
         <div class="payment-field">

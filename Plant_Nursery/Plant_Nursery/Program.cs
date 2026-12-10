@@ -6,8 +6,10 @@ using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// قراءة سلسلة الاتصال يتيح فصل إعدادات البيئة عن كود التطبيق.
 var connectionString = builder.Configuration.GetConnectionString("Mashtal");
 
+// تسجيل سياق EF Core وربطه بقاعدة SQL Server واستخدامه خلال عمر الطلب.
 builder.Services.AddDbContext<PlantNurseryDbContext>(options =>
     options.UseSqlServer(connectionString));
 
@@ -30,6 +32,7 @@ builder.Services
 
 builder.Services.AddControllersWithViews();
 
+// تحديد مسارات المصادقة ورفض الوصول دون الاعتماد على مسارات افتراضية متعددة.
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Account/Login";
@@ -38,7 +41,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 var app = builder.Build();
 
-// إنشاء الجداول والهوية والدور الافتراضي عند التشغيل الأول.
+// تهيئة قاعدة البيانات والأدوار والحساب الإداري والبيانات الابتدائية عند تشغيل التطبيق.
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<PlantNurseryDbContext>();
@@ -119,7 +122,7 @@ app.MapControllerRoute(
 
 async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
 {
-    // يضيف الأعمدة والقيود للقاعدة المنشأة سابقا دون الاعتماد على اختيارها يدويا.
+    // يضيف الأعمدة والقيود والفهارس المفقودة للقاعدة المنشأة سابقًا دون الاعتماد على ترحيلات خارجية.
     var statements = new[]
     {
         """
@@ -272,6 +275,7 @@ async Task EnsureUserPermissionsAsync(
     RoleManager<IdentityRole> roleManager,
     IdentityUser user)
 {
+    // يقرأ الأدوار والClaims الحالية لكي لا يزيل الصلاحيات التي منحها المدير يدويًا.
     var roles = await userManager.GetRolesAsync(user);
     var existingClaims = await userManager.GetClaimsAsync(user);
     var existingPermissionClaims = existingClaims

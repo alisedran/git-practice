@@ -8,9 +8,14 @@ using System.Text.Json;
 namespace Plant_Nursery.Controllers;
 
 [Authorize]
+/// <summary>
+/// ينفذ دورة حياة العمليات التشغيلية: العرض والتسجيل والتعديل والحذف والمنطق النقدي المرتبط بها.
+/// </summary>
 public sealed class OperationsController(PlantNurseryDbContext db) : Controller
 {
-    // عرض العمليات مع إخفاء العمليات السرية من العامل العادي.
+    /// <summary>
+    /// يعرض أحدث العمليات مع ترشيح النوع والتاريخ والعمليات الخاصة بحسب صلاحيات المستخدم.
+    /// </summary>
     public async Task<IActionResult> Index(OperationType? type, DateTime? date, bool? confidential)
     {
         if (!PermissionNames.HasPermission(User, PermissionNames.Operations))
@@ -54,6 +59,9 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
     }
 
     [HttpGet]
+    /// <summary>
+    /// يجهز نموذج تسجيل عملية جديدة ويطبق الصلاحية الخاصة بنوع العملية المطلوب.
+    /// </summary>
     public async Task<IActionResult> Create(OperationType? type)
     {
         var permission = PermissionNames.PermissionFor(type ?? OperationType.Sale);
@@ -75,6 +83,9 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    /// <summary>
+    /// يتحقق من بيانات العملية ثم يضيف السجل ويضبط حقول الإنشاء والتدقيق.
+    /// </summary>
     public async Task<IActionResult> Create(
         [Bind("Type,OperationDate,Category,Description,CashAmount,BankAmount,CreditAmount,TabbyAmount,TamaraAmount,IsConfidential,Party")]
         Operation operation)
@@ -151,6 +162,9 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
     }
 
     [HttpGet]
+    /// <summary>
+    /// يعرض عملية موجودة للتعديل بعد التحقق من وجودها وأحقية عرضها وتعديلها.
+    /// </summary>
     public async Task<IActionResult> Edit(int id)
     {
         var operation = await db.Operations.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted);
@@ -177,6 +191,9 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    /// <summary>
+    /// يطبق بيانات التعديل المعتمدة ويحدث حقول التدقيق مع الحفاظ على سلامة المبالغ والتصنيف.
+    /// </summary>
     public async Task<IActionResult> Edit(
         int id,
         [Bind("Type,OperationDate,Category,Description,CashAmount,BankAmount,CreditAmount,TabbyAmount,TamaraAmount,IsConfidential,Party")]
@@ -272,6 +289,9 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
     [Authorize(Roles = "مدير")]
     [HttpPost]
     [ValidateAntiForgeryToken]
+    /// <summary>
+    /// ينفذ حذفًا منطقيًا للحفاظ على أثر السجل المالي بدلاً من حذف الصف نهائيًا.
+    /// </summary>
     public async Task<IActionResult> Delete(int id)
     {
         if (!PermissionNames.HasPermission(User, PermissionNames.Operations))
@@ -297,6 +317,9 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>
+    /// يجهز قائمة التصنيفات الحالية ويحولها إلى بيانات JSON تستخدمها واجهة المستخدم ديناميكيًا.
+    /// </summary>
     private async Task PrepareCategoryOptionsAsync(OperationType type)
     {
         var options = await GetCategoryOptionsAsync();
@@ -304,6 +327,9 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         ViewBag.CategoryOptions = await GetAllowedCategoriesAsync(type);
     }
 
+    /// <summary>
+    /// يبني قاموس التصنيفات المسموح بها لكل نوع من أنواع العمليات التشغيلية.
+    /// </summary>
     private async Task<Dictionary<string, List<string>>> GetCategoryOptionsAsync()
     {
         var productOptions = await db.Products
@@ -333,6 +359,9 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         };
     }
 
+    /// <summary>
+    /// يعيد التصنيفات المسموحة لنوع العملية المحدد فقط.
+    /// </summary>
     private async Task<List<string>> GetAllowedCategoriesAsync(OperationType type)
     {
         var options = await GetCategoryOptionsAsync();
@@ -341,11 +370,17 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
             : [];
     }
 
+    /// <summary>
+    /// يحول الفراغات النصية الاختيارية إلى null ويزيل المسافات الزائدة قبل الحفظ.
+    /// </summary>
     private static string? NormalizeOptionalText(string? value)
     {
         return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
 
+    /// <summary>
+    /// نقطة توحيد معالجة المبالغ حتى يبقى التحويل مستقلاً في مكان واحد عند تطوير قواعد المبلغ لاحقًا.
+    /// </summary>
     private static decimal NormalizeAmount(decimal value)
     {
         return value;

@@ -2,10 +2,15 @@ using System.Security.Claims;
 
 namespace Plant_Nursery.Models;
 
+/// <summary>
+/// المصدر المركزي لأسماء الصلاحيات العربية والإنجليزية المستخدمة في النظام.
+/// لا يكتفي الدور وحده؛ يفحص التحقق الفعلي وجود Claim محدد لكل مستخدم.
+/// </summary>
 public static class PermissionNames
 {
     public const string ClaimType = "permission";
 
+    // اسم الصلاحيات الخاصة بعرض العمليات وتسجيل النوعات المختلفة.
     public const string Operations = "Operations";
     public const string Purchase = "Purchase";
     public const string Sale = "Sale";

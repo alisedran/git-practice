@@ -1,4 +1,5 @@
 @model Operation
+@* نموذج إنشاء العملية: يربط النوع المخفي والتصنيف والطرق المالية والبيانات الاختيارية. *@
 @{
     var initialTitle = Model.Type switch
     {
@@ -16,6 +17,7 @@
 <form method="post" class="form-grid operation-form">
     @Html.AntiForgeryToken()
     <div asp-validation-summary="ModelOnly" class="errors"></div>
+    @* النوع مخفي؛ النوع القادم محدد من بطاقة العملية في الشاشة الرئيسية، ولا يحتاج المستخدم اختياره يدويًا. *@
     <input asp-for="Type" type="hidden" id="operation-type" />
 
     <div class="field-row">
@@ -52,6 +54,7 @@
         </div>
     </div>
 
+    @* يسجل صف طرق الدفع المبالغ بثلاث وسائل أو أكثر بحسب نوع العملية الظاهر. *@
     <fieldset class="payment-grid" aria-label="طرق الدفع والتحصيل">
         <legend><span class="required-marker">*</span> طرق الدفع والتحصيل</legend>
         <div class="payment-field">
