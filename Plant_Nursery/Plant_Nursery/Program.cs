@@ -13,6 +13,9 @@ builder.Services.AddDbContext<PlantNurseryDbContext>(options =>
 builder.Services
     .AddIdentity<IdentityUser, IdentityRole>(options =>
     {
+        options.Lockout.AllowedForNewUsers = true;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
         // يسمح بكلمة المرور الرقمية البسيطة بطول 8 أرقام لحساب المدير.
         options.Password.RequireDigit = true;
         options.Password.RequireLowercase = false;
@@ -55,8 +58,14 @@ using (var scope = app.Services.CreateScope())
     var manager = await userManager.FindByNameAsync(managerName);
     if (manager is null)
     {
+        var configuredManagerPassword = builder.Configuration["MASHTAL_ADMIN_PASSWORD"];
+        if (string.IsNullOrWhiteSpace(configuredManagerPassword))
+        {
+            throw new InvalidOperationException(
+                "يجب تعيين إعداد MASHTAL_ADMIN_PASSWORD بكلمة مرور آمنة قبل إنشاء حساب المدير لأول مرة.");
+        }
         manager = new IdentityUser { UserName = managerName };
-        var createManagerResult = await userManager.CreateAsync(manager, "12345678");
+        var createManagerResult = await userManager.CreateAsync(manager, configuredManagerPassword);
         if (!createManagerResult.Succeeded)
         {
             var errors = string.Join("، ", createManagerResult.Errors.Select(x => x.Description));

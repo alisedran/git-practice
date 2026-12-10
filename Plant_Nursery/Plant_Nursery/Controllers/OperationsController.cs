@@ -14,7 +14,7 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
     public async Task<IActionResult> Index(OperationType? type, DateTime? date, bool? confidential)
     {
         var canViewConfidential = User.IsInRole("مدير");
-        var query = db.Operations
+        var query = db.Operations.AsNoTracking()
             .Where(x => !x.IsDeleted)
             .Where(x => canViewConfidential || !x.IsConfidential);
 
@@ -59,13 +59,21 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(Operation operation)
+    public async Task<IActionResult> Create(
+        [Bind("Type,OperationDate,Category,Description,CashAmount,BankAmount,CreditAmount,TabbyAmount,TamaraAmount,IsConfidential,Party")]
+        Operation operation)
     {
         var canMarkConfidential = User.IsInRole("مدير");
         if (!canMarkConfidential)
         {
             operation.IsConfidential = false;
         }
+        operation.Id = 0;
+        operation.IsDeleted = false;
+        operation.CreatedBy = string.Empty;
+        operation.CreatedAt = DateTime.UtcNow;
+        operation.UpdatedBy = null;
+        operation.UpdatedAt = null;
         operation.CashAmount = NormalizeAmount(operation.CashAmount);
         operation.BankAmount = NormalizeAmount(operation.BankAmount);
         operation.CreditAmount = NormalizeAmount(operation.CreditAmount);
@@ -123,7 +131,7 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
-        var operation = await db.Operations.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted);
+        var operation = await db.Operations.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted);
         if (operation is null)
         {
             return NotFound();
@@ -142,7 +150,10 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, Operation submitted)
+    public async Task<IActionResult> Edit(
+        int id,
+        [Bind("Type,OperationDate,Category,Description,CashAmount,BankAmount,CreditAmount,TabbyAmount,TamaraAmount,IsConfidential,Party")]
+        Operation submitted)
     {
         var operation = await db.Operations.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted);
         if (operation is null)
@@ -189,8 +200,13 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         {
             ModelState.AddModelError(string.Empty, "يجب إدخال مبلغ أكبر من صفر");
         }
+        if (submitted.OperationDate > DateTime.Today)
+        {
+            ModelState.AddModelError(nameof(submitted.OperationDate), "لا يمكن تسجيل عملية بتاريخ مستقبلي");
+        }
         var allowedCategories = await GetAllowedCategoriesAsync(submitted.Type);
-        if (string.IsNullOrWhiteSpace(submitted.Category) || !allowedCategories.Contains(submitted.Category))
+        if (string.IsNullOrWhiteSpace(submitted.Category)
+            || (!allowedCategories.Contains(submitted.Category) && submitted.Category != operation.Category))
         {
             ModelState.AddModelError(nameof(submitted.Category), "اختر تصنيفا مناسبا لنوع العملية");
         }

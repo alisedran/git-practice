@@ -29,11 +29,16 @@ public sealed class AccountController(
             model.UserName,
             model.Password,
             isPersistent: false,
-            lockoutOnFailure: false);
+            lockoutOnFailure: true);
 
         if (result.Succeeded)
         {
             return LocalRedirect(returnUrl ?? "/");
+        }
+        if (result.IsLockedOut)
+        {
+            ModelState.AddModelError(string.Empty, "تم قفل الحساب مؤقتًا بسبب محاولات دخول متكررة");
+            return View(model);
         }
 
         ModelState.AddModelError(string.Empty, "اسم المستخدم أو كلمة المرور غير صحيحة");

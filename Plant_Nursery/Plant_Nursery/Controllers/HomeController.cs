@@ -14,14 +14,14 @@ public sealed class HomeController(PlantNurseryDbContext db) : Controller
         var today = DateTime.Today;
         var canViewConfidential = User.IsInRole("مدير");
 
-        var operations = await db.Operations
+        var operations = await db.Operations.AsNoTracking()
             .Where(x => !x.IsDeleted)
             .Where(x => x.OperationDate == today)
             .Where(x => canViewConfidential || !x.IsConfidential)
             .ToListAsync();
         var monthStart = new DateTime(today.Year, today.Month, 1);
         var monthEnd = monthStart.AddMonths(1);
-        var monthlyOperations = await db.Operations
+        var monthlyOperations = await db.Operations.AsNoTracking()
             .Where(x => !x.IsDeleted)
             .Where(x => x.OperationDate >= monthStart && x.OperationDate < monthEnd)
             .Where(x => canViewConfidential || !x.IsConfidential)

@@ -14,7 +14,7 @@ public sealed class ReportsController(PlantNurseryDbContext db) : Controller
     {
         var selectedDate = date?.Date ?? DateTime.Today;
         var canViewConfidential = User.IsInRole("مدير");
-        var operations = await db.Operations
+        var operations = await db.Operations.AsNoTracking()
             .Where(x => !x.IsDeleted)
             .Where(x => x.OperationDate == selectedDate)
             .Where(x => canViewConfidential || !x.IsConfidential)
@@ -44,7 +44,7 @@ public sealed class ReportsController(PlantNurseryDbContext db) : Controller
         var to = from.AddMonths(1);
         var canViewConfidential = User.IsInRole("مدير");
 
-        var operations = await db.Operations
+        var operations = await db.Operations.AsNoTracking()
             .Where(x => !x.IsDeleted)
             .Where(x => x.OperationDate >= from && x.OperationDate < to)
             .Where(x => canViewConfidential || !x.IsConfidential)

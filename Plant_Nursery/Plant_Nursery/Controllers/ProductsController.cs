@@ -11,9 +11,9 @@ namespace Plant_Nursery.Controllers;
 public sealed class ProductsController(PlantNurseryDbContext db) : Controller
 {
     // عرض جميع السلع والخدمات.
-    public async Task<IActionResult> Index(string? search)
+    public async Task<IActionResult> Index(string? search, CancellationToken cancellationToken)
     {
-        var query = db.Products.AsQueryable();
+        var query = db.Products.AsNoTracking();
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -21,7 +21,7 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
         }
 
         ViewBag.Search = search;
-        return View(await query.OrderBy(x => x.Category).ThenBy(x => x.Name).ToListAsync());
+        return View(await query.OrderBy(x => x.Category).ThenBy(x => x.Name).ToListAsync(cancellationToken));
     }
 
     [HttpGet]
@@ -29,8 +29,14 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(Product product)
+    public async Task<IActionResult> Create([Bind("Name,Category,Price,IsService")] Product product)
     {
+        product.Name = product.Name.Trim();
+        product.Category = product.Category.Trim();
+        if (await db.Products.AsNoTracking().AnyAsync(x => x.Name == product.Name))
+        {
+            ModelState.AddModelError(nameof(product.Name), "اسم المنتج موجود مسبقا");
+        }
         if (product.Price < 0)
         {
             ModelState.AddModelError(nameof(product.Price), "يجب أن يكون سعر البيع صفرًا أو أكبر.");
@@ -41,8 +47,16 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
             return View(product);
         }
 
-        db.Products.Add(product);
-        await db.SaveChangesAsync();
+        try
+        {
+            db.Products.Add(product);
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            ModelState.AddModelError(nameof(product.Name), "تعذر حفظ المنتج؛ تحقق من الاسم والتصنيف.");
+            return View(product);
+        }
         TempData["Success"] = "تمت إضافة المنتج أو الخدمة بنجاح";
         return RedirectToAction(nameof(Index));
     }
@@ -56,13 +70,19 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, Product product)
+    public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Category,Price,IsService")] Product product)
     {
         if (id != product.Id)
         {
             return BadRequest();
         }
 
+        product.Name = product.Name.Trim();
+        product.Category = product.Category.Trim();
+        if (await db.Products.AsNoTracking().AnyAsync(x => x.Id != id && x.Name == product.Name))
+        {
+            ModelState.AddModelError(nameof(product.Name), "اسم المنتج موجود مسبقا");
+        }
         if (product.Price < 0)
         {
             ModelState.AddModelError(nameof(product.Price), "يجب أن يكون سعر البيع صفرًا أو أكبر.");
@@ -73,8 +93,16 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
             return View(product);
         }
 
-        db.Products.Update(product);
-        await db.SaveChangesAsync();
+        try
+        {
+            db.Products.Update(product);
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            ModelState.AddModelError(nameof(product.Name), "تعذر حفظ التعديل؛ تحقق من الاسم والتصنيف.");
+            return View(product);
+        }
         TempData["Success"] = "تم تعديل بيانات المنتج أو الخدمة بنجاح";
         return RedirectToAction(nameof(Index));
     }
