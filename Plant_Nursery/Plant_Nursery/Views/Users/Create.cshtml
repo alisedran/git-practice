@@ -1,0 +1,26 @@
+@model Plant_Nursery.Controllers.CreateUserViewModel
+@{
+    ViewData["Title"] = "إضافة مستخدم";
+}
+
+<h1>إضافة مستخدم</h1>
+<form method="post" class="form-grid">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="errors"></div>
+    <label asp-for="UserName"></label>
+    <input asp-for="UserName" autocomplete="username" />
+    <span asp-validation-for="UserName" class="errors"></span>
+
+    <label asp-for="Password"></label>
+    <input asp-for="Password" autocomplete="new-password" />
+    <span asp-validation-for="Password" class="errors"></span>
+
+    <label asp-for="Role"></label>
+    <select asp-for="Role">
+        <option value="عامل">عامل</option>
+        <option value="عامل سري">عامل سري</option>
+        <option value="مدير">مدير</option>
+    </select>
+
+    <button type="submit">إنشاء المستخدم</button>
+</form>

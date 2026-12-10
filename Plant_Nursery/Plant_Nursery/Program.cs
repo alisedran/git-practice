@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
 using Plant_Nursery.Data;
+using Plant_Nursery.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -8,17 +10,170 @@ var connectionString = builder.Configuration.GetConnectionString("Mashtal");
 builder.Services.AddDbContext<PlantNurseryDbContext>(options =>
     options.UseSqlServer(connectionString));
 
+builder.Services
+    .AddIdentity<IdentityUser, IdentityRole>(options =>
+    {
+        // يسمح بكلمة المرور الرقمية البسيطة بطول 8 أرقام لحساب المدير.
+        options.Password.RequireDigit = true;
+        options.Password.RequireLowercase = false;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireNonAlphanumeric = false;
+        options.Password.RequiredLength = 8;
+        options.Password.RequiredUniqueChars = 1;
+    })
+    .AddEntityFrameworkStores<PlantNurseryDbContext>()
+    .AddDefaultTokenProviders();
+
+builder.Services.AddControllersWithViews();
+
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Account/Login";
+    options.AccessDeniedPath = "/Account/AccessDenied";
+});
+
 var app = builder.Build();
 
-app.MapGet("/", () => "Hello World!");
-
-app.MapGet("/health/database", async (PlantNurseryDbContext db) =>
+// إنشاء الجداول والهوية والدور الافتراضي عند التشغيل الأول.
+using (var scope = app.Services.CreateScope())
 {
-    var canConnect = await db.Database.CanConnectAsync();
+    var db = scope.ServiceProvider.GetRequiredService<PlantNurseryDbContext>();
+    await db.Database.EnsureCreatedAsync();
+    await EnsureDatabaseIntegrityAsync(db);
 
-    return canConnect
-        ? Results.Ok(new { database = "Mashtal", connected = true })
-        : Results.Problem("Could not connect to the Mashtal database.");
-});
+    var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+    foreach (var roleName in new[] { "مدير", "عامل", "عامل سري" })
+    {
+        if (!await roleManager.RoleExistsAsync(roleName))
+        {
+            await roleManager.CreateAsync(new IdentityRole(roleName));
+        }
+    }
+
+    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+    const string managerName = "admin";
+    var manager = await userManager.FindByNameAsync(managerName);
+    if (manager is null)
+    {
+        manager = new IdentityUser { UserName = managerName };
+        var createManagerResult = await userManager.CreateAsync(manager, "12345678");
+        if (!createManagerResult.Succeeded)
+        {
+            var errors = string.Join("، ", createManagerResult.Errors.Select(x => x.Description));
+            throw new InvalidOperationException($"تعذر إنشاء حساب المدير: {errors}");
+        }
+    }
+    if (!await userManager.IsInRoleAsync(manager, "مدير"))
+    {
+        await userManager.AddToRoleAsync(manager, "مدير");
+    }
+
+    if (!await db.Products.AnyAsync())
+    {
+        db.Products.AddRange(
+            new Product { Name = "قص الزيل", Category = "خدمات الحدائق", Price = 0, IsService = true },
+            new Product { Name = "الزراعة", Category = "خدمات الحدائق", Price = 0, IsService = true },
+            new Product { Name = "مكافحة الآفات والأوبئة", Category = "خدمات الحدائق", Price = 0, IsService = true },
+            new Product { Name = "التسميد", Category = "خدمات الحدائق", Price = 0, IsService = true },
+            new Product { Name = "العناية بالحدائق", Category = "خدمات الحدائق", Price = 0, IsService = true });
+        await db.SaveChangesAsync();
+    }
+}
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Home/Error");
+}
+
+app.UseHttpsRedirection();
+app.UseStaticFiles();
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Home}/{action=Index}/{id?}");
+
+async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
+{
+    // يضيف الأعمدة والقيود للقاعدة المنشأة سابقا دون الاعتماد على اختيارها يدويا.
+    var statements = new[]
+    {
+        """
+        IF COL_LENGTH('dbo.Operations', 'CreatedBy') IS NULL
+            ALTER TABLE [dbo].[Operations] ADD [CreatedBy] nvarchar(256) NOT NULL CONSTRAINT [DF_Operations_CreatedBy] DEFAULT(N'');
+        """,
+        """
+        IF COL_LENGTH('dbo.Operations', 'CreatedAt') IS NULL
+            ALTER TABLE [dbo].[Operations] ADD [CreatedAt] datetime2 NOT NULL CONSTRAINT [DF_Operations_CreatedAt] DEFAULT(SYSUTCDATETIME());
+        """,
+        """
+        IF COL_LENGTH('dbo.Operations', 'UpdatedBy') IS NULL
+            ALTER TABLE [dbo].[Operations] ADD [UpdatedBy] nvarchar(256) NULL;
+        """,
+        """
+        IF COL_LENGTH('dbo.Operations', 'UpdatedAt') IS NULL
+            ALTER TABLE [dbo].[Operations] ADD [UpdatedAt] datetime2 NULL;
+        """,
+        """
+        IF COL_LENGTH('dbo.Operations', 'IsDeleted') IS NULL
+            ALTER TABLE [dbo].[Operations] ADD [IsDeleted] bit NOT NULL CONSTRAINT [DF_Operations_IsDeleted] DEFAULT(CAST(0 AS bit));
+        """,
+        """
+        ALTER TABLE [dbo].[Operations] ALTER COLUMN [Category] nvarchar(100) NOT NULL;
+        """,
+        """
+        ALTER TABLE [dbo].[Operations] ALTER COLUMN [Party] nvarchar(200) NULL;
+        """,
+        """
+        ALTER TABLE [dbo].[Products] ALTER COLUMN [Name] nvarchar(200) NOT NULL;
+        """,
+        """
+        ALTER TABLE [dbo].[Products] ALTER COLUMN [Category] nvarchar(100) NOT NULL;
+        """,
+        """
+        IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_CashAmount_NonNegative')
+            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_CashAmount_NonNegative] CHECK ([CashAmount] >= 0);
+        """,
+        """
+        IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_BankAmount_NonNegative')
+            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_BankAmount_NonNegative] CHECK ([BankAmount] >= 0);
+        """,
+        """
+        IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_CreditAmount_NonNegative')
+            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_CreditAmount_NonNegative] CHECK ([CreditAmount] >= 0);
+        """,
+        """
+        IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_TotalPositive')
+            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_TotalPositive] CHECK ([CashAmount] + [BankAmount] + [CreditAmount] > 0);
+        """,
+        """
+        IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_Type_Range')
+            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_Type_Range] CHECK ([Type] >= 0 AND [Type] <= 4);
+        """,
+        """
+        IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Operations_OperationDate')
+            CREATE INDEX [IX_Operations_OperationDate] ON [dbo].[Operations] ([OperationDate]);
+        """,
+        """
+        IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Operations_Type_OperationDate_IsDeleted')
+            CREATE INDEX [IX_Operations_Type_OperationDate_IsDeleted] ON [dbo].[Operations] ([Type], [OperationDate], [IsDeleted]);
+        """,
+        """
+        IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Operations_IsConfidential')
+            CREATE INDEX [IX_Operations_IsConfidential] ON [dbo].[Operations] ([IsConfidential]);
+        """,
+        """
+        IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Products_Name')
+            CREATE UNIQUE INDEX [IX_Products_Name] ON [dbo].[Products] ([Name]);
+        """
+    };
+
+    foreach (var statement in statements)
+    {
+        await db.Database.ExecuteSqlRawAsync(statement);
+    }
+}
 
 app.Run();

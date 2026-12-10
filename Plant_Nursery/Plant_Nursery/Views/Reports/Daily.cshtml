@@ -1,0 +1,44 @@
+@model IEnumerable<Operation>
+@{
+    var selectedDate = (DateTime)ViewBag.SelectedDate;
+}
+
+<h1>التقرير اليومي</h1>
+<form method="get" class="filter">
+    <label for="date">التاريخ</label>
+    <input id="date" name="date" type="date" value="@selectedDate.ToString("yyyy-MM-dd")" />
+    <button type="submit">عرض</button>
+</form>
+
+<div class="cards">
+    <section class="card"><span>المبيعات</span><strong>@(((decimal)ViewBag.Sales).ToString("N2"))</strong></section>
+    <section class="card"><span>المشتريات</span><strong>@(((decimal)ViewBag.Purchases).ToString("N2"))</strong></section>
+    <section class="card"><span>المصروفات</span><strong>@(((decimal)ViewBag.Expenses).ToString("N2"))</strong></section>
+    <section class="card"><span>النتيجة قبل السحوبات والتسديدات</span><strong>@(((decimal)ViewBag.Net).ToString("N2"))</strong></section>
+</div>
+
+<div class="cards">
+    <section class="card"><span>النقد</span><strong>@(((decimal)ViewBag.Cash).ToString("N2"))</strong></section>
+    <section class="card"><span>البنك</span><strong>@(((decimal)ViewBag.Bank).ToString("N2"))</strong></section>
+    <section class="card"><span>آجل</span><strong>@(((decimal)ViewBag.Credit).ToString("N2"))</strong></section>
+</div>
+
+<h2>تفاصيل اليوم</h2>
+<div class="table-wrap">
+    <table>
+        <thead><tr><th>البيان</th><th>التصنيف</th><th>الطرف</th><th>نقدا</th><th>بنك</th><th>آجل</th></tr></thead>
+        <tbody>
+        @foreach (var operation in Model)
+        {
+            <tr>
+                <td>@operation.Description</td>
+                <td>@operation.Category</td>
+                <td>@operation.Party</td>
+                <td>@operation.CashAmount.ToString("N2")</td>
+                <td>@operation.BankAmount.ToString("N2")</td>
+                <td>@operation.CreditAmount.ToString("N2")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

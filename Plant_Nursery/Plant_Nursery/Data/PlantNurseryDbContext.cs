@@ -1,6 +1,51 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Plant_Nursery.Models;
 
 namespace Plant_Nursery.Data;
 
 public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext> options)
-    : DbContext(options);
+    : IdentityDbContext<IdentityUser>(options)
+{
+    // السلع والخدمات التي يعرضها المحل للعمليات التجارية.
+    public DbSet<Product> Products => Set<Product>();
+
+    // العمليات موحدة لتبسيط المشتريات والمبيعات والمصروفات والسحوبات والتسديدات.
+    public DbSet<Operation> Operations => Set<Operation>();
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+
+        // الأرقام تحفظ بدقة مناسبة للقيم المالية السورية.
+        builder.Entity<Operation>().Property(x => x.CashAmount).HasPrecision(18, 2);
+        builder.Entity<Operation>().Property(x => x.BankAmount).HasPrecision(18, 2);
+        builder.Entity<Operation>().Property(x => x.CreditAmount).HasPrecision(18, 2);
+        builder.Entity<Product>().Property(x => x.Price).HasPrecision(18, 2);
+
+        builder.Entity<Operation>().Property(x => x.OperationDate).IsRequired();
+        builder.Entity<Operation>().Property(x => x.Description).HasMaxLength(300);
+        builder.Entity<Operation>().Property(x => x.Category).HasMaxLength(100).IsRequired();
+        builder.Entity<Operation>().Property(x => x.Party).HasMaxLength(200);
+        builder.Entity<Operation>().Property(x => x.CreatedBy).HasMaxLength(256).IsRequired();
+        builder.Entity<Operation>().Property(x => x.UpdatedBy).HasMaxLength(256);
+        builder.Entity<Product>().Property(x => x.Name).HasMaxLength(200).IsRequired();
+        builder.Entity<Product>().Property(x => x.Category).HasMaxLength(100).IsRequired();
+
+        // قيود تتكامل مع قيود SQL وتمنع القيم المالية أو الأنواع غير المعروفة من التطبيق.
+        builder.Entity<Operation>().ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_Operations_CashAmount_NonNegative", "[CashAmount] >= 0");
+            t.HasCheckConstraint("CK_Operations_BankAmount_NonNegative", "[BankAmount] >= 0");
+            t.HasCheckConstraint("CK_Operations_CreditAmount_NonNegative", "[CreditAmount] >= 0");
+            t.HasCheckConstraint("CK_Operations_TotalPositive", "[CashAmount] + [BankAmount] + [CreditAmount] > 0");
+            t.HasCheckConstraint("CK_Operations_Type_Range", "[Type] >= 0 AND [Type] <= 4");
+        });
+
+        builder.Entity<Product>().HasIndex(x => x.Name).IsUnique();
+        builder.Entity<Operation>().HasIndex(x => x.OperationDate);
+        builder.Entity<Operation>().HasIndex(x => new { x.Type, x.OperationDate, x.IsDeleted });
+        builder.Entity<Operation>().HasIndex(x => x.IsConfidential);
+    }
+}

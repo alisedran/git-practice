@@ -1,0 +1,59 @@
+@model IEnumerable<Operation>
+@{
+    var year = (int)ViewBag.SelectedYear;
+    var month = (int)ViewBag.SelectedMonth;
+}
+
+<h1>التقرير الشهري</h1>
+<form method="get" class="filter">
+    <label for="year">السنة</label>
+    <input id="year" name="year" type="number" min="2020" max="2100" value="@year" />
+    <label for="month">الشهر</label>
+    <input id="month" name="month" type="number" min="1" max="12" value="@month" />
+    <button type="submit">عرض</button>
+</form>
+
+<div class="cards">
+    <section class="card"><span>المبيعات</span><strong>@(((decimal)ViewBag.Sales).ToString("N2"))</strong></section>
+    <section class="card"><span>المشتريات</span><strong>@(((decimal)ViewBag.Purchases).ToString("N2"))</strong></section>
+    <section class="card"><span>المصروفات</span><strong>@(((decimal)ViewBag.Expenses).ToString("N2"))</strong></section>
+    <section class="card"><span>السحوبات</span><strong>@(((decimal)ViewBag.Withdrawals).ToString("N2"))</strong></section>
+    <section class="card"><span>التسديدات</span><strong>@(((decimal)ViewBag.Repayments).ToString("N2"))</strong></section>
+    <section class="card"><span>النتيجة قبل السحوبات والتسديدات</span><strong>@(((decimal)ViewBag.Net).ToString("N2"))</strong></section>
+</div>
+
+<div class="cards">
+    <section class="card"><span>النقد</span><strong>@(((decimal)ViewBag.Cash).ToString("N2"))</strong></section>
+    <section class="card"><span>البنك</span><strong>@(((decimal)ViewBag.Bank).ToString("N2"))</strong></section>
+    <section class="card"><span>آجل</span><strong>@(((decimal)ViewBag.Credit).ToString("N2"))</strong></section>
+</div>
+
+<h2>تفاصيل الشهر</h2>
+<div class="table-wrap">
+    <table>
+        <thead><tr><th>التاريخ</th><th>النوع</th><th>التصنيف</th><th>الطرف</th><th>نقدا</th><th>بنك</th><th>آجل</th></tr></thead>
+        <tbody>
+        @foreach (var operation in Model)
+        {
+            var typeName = operation.Type switch
+            {
+                OperationType.Purchase => "شراء",
+                OperationType.Sale => "بيع",
+                OperationType.Expense => "مصروف",
+                OperationType.Withdrawal => "سحب",
+                OperationType.Repayment => "تسديد",
+                _ => operation.Type.ToString()
+            };
+            <tr>
+                <td>@operation.OperationDate.ToString("yyyy-MM-dd")</td>
+                <td>@typeName</td>
+                <td>@operation.Category</td>
+                <td>@operation.Party</td>
+                <td>@operation.CashAmount.ToString("N2")</td>
+                <td>@operation.BankAmount.ToString("N2")</td>
+                <td>@operation.CreditAmount.ToString("N2")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

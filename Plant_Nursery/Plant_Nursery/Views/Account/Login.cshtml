@@ -1,0 +1,22 @@
+@model Plant_Nursery.Controllers.LoginViewModel
+@{
+    Layout = "_Layout";
+}
+
+<section class="login-box">
+    <h1>تسجيل الدخول</h1>
+    <form method="post" asp-action="Login">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+        <div asp-validation-summary="ModelOnly" class="errors"></div>
+        <label asp-for="UserName"></label>
+        <input asp-for="UserName" autocomplete="username" />
+        <span asp-validation-for="UserName" class="errors"></span>
+
+        <label asp-for="Password"></label>
+        <input asp-for="Password" autocomplete="current-password" />
+        <span asp-validation-for="Password" class="errors"></span>
+
+        <button type="submit">دخول</button>
+    </form>
+</section>

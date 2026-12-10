@@ -1,0 +1,43 @@
+@model IEnumerable<Product>
+@{
+    ViewData["Title"] = "المنتجات والخدمات";
+}
+
+<h1>المنتجات والخدمات</h1>
+@if (TempData["Success"] is string message)
+{
+    <p class="success">@message</p>
+}
+
+<form method="get" class="filter">
+    <input name="search" value="@ViewBag.Search" placeholder="ابحث بالاسم أو التصنيف" />
+    <button type="submit">بحث</button>
+    <a class="button" href="/Products/Create">إضافة جديد</a>
+</form>
+
+<div class="table-wrap">
+    <table>
+        <thead><tr><th>الاسم</th><th>التصنيف</th><th>السعر</th><th>النوع</th><th>إجراءات</th></tr></thead>
+        <tbody>
+        @foreach (var product in Model)
+        {
+            <tr>
+                <td>@product.Name</td>
+                <td>@product.Category</td>
+                <td>@product.Price.ToString("N2")</td>
+                <td>@(product.IsService ? "خدمة" : "منتج")</td>
+                <td>
+                    <a href="/Products/Edit/@product.Id">تعديل</a>
+                    @if (User.IsInRole("مدير"))
+                    {
+                        <form method="post" action="/Products/Delete/@product.Id" class="inline-form">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="danger" onclick="return confirm('هل تريد حذف هذا السجل؟')">حذف</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

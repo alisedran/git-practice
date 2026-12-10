@@ -1,0 +1,134 @@
+@{
+    ViewData["Title"] = "الرئيسية";
+}
+
+<section class="welcome-panel" aria-label="ملخص المستخدم">
+    <div>
+        <p class="eyebrow">لوحة التحكم</p>
+        <h1>مرحبا، @User.Identity?.Name</h1>
+        <span class="role-badge">@ViewBag.UserRole</span>
+    </div>
+    <div class="today-date">@DateTime.Today.ToString("dddd، dd MMMM yyyy")</div>
+</section>
+
+<section aria-labelledby="today-summary-title">
+    <div class="section-heading">
+        <h2 id="today-summary-title">ملخص اليوم</h2>
+    </div>
+
+    <div class="summary-grid">
+        <article class="summary-card sales">
+            <div class="summary-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M3 6h18v13H3zM7 6V4h10v2M3 10h18M8 14h3M14 14h3"/></svg>
+            </div>
+            <div>
+                <span>المبيعات</span>
+                <strong>@(((decimal)ViewBag.TodaySales).ToString("N2"))</strong>
+            </div>
+        </article>
+
+        <article class="summary-card purchases">
+            <div class="summary-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M3 6h2l2 10h11l2-7H6M9 20h.01M17 20h.01"/></svg>
+            </div>
+            <div>
+                <span>المشتريات</span>
+                <strong>@(((decimal)ViewBag.TodayPurchases).ToString("N2"))</strong>
+            </div>
+        </article>
+
+        <article class="summary-card expenses">
+            <div class="summary-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM4 10h16M8 15h4"/></svg>
+            </div>
+            <div>
+                <span>المصروفات</span>
+                <strong>@(((decimal)ViewBag.TodayExpenses).ToString("N2"))</strong>
+            </div>
+        </article>
+    </div>
+</section>
+
+<section aria-labelledby="actions-title">
+    <div class="section-heading">
+        <h2 id="actions-title">الخدمات المتاحة</h2>
+    </div>
+
+    <div class="dashboard-grid">
+        <a class="dashboard-card" href="/Operations/Create">
+            <span class="dashboard-icon create-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            </span>
+            <span>
+                <strong>تسجيل عملية</strong>
+                <small>شراء أو بيع أو مصروف أو تسديد</small>
+            </span>
+        </a>
+
+        <a class="dashboard-card" href="/Operations">
+            <span class="dashboard-icon operations-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg>
+            </span>
+            <span>
+                <strong>العمليات</strong>
+                <small>@(ViewBag.CanViewConfidential ? "عرض كافة العمليات المتاحة" : "عرض العمليات غير السرية")</small>
+            </span>
+        </a>
+
+        <a class="dashboard-card" href="/Products">
+            <span class="dashboard-icon products-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 20V10M12 10C8 10 6 7 6 4c4 0 6 2 6 6zm0 0c4 0 6-3 6-6-4 0-6 2-6 6zM5 20h14"/></svg>
+            </span>
+            <span>
+                <strong>المنتجات والخدمات</strong>
+                <small>النباتات والأدوات والأسمدة والمبيدات والخدمات</small>
+            </span>
+        </a>
+
+        <a class="dashboard-card" href="/Reports/Daily">
+            <span class="dashboard-icon daily-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M4 5h16v15H4zM4 9h16M8 3v4M16 3v4M8 13h3M13 13h3M8 16h3"/></svg>
+            </span>
+            <span>
+                <strong>التقرير اليومي</strong>
+                <small>إجماليات نقد وبنك وآجل لليوم</small>
+            </span>
+        </a>
+
+        <a class="dashboard-card" href="/Reports/Monthly">
+            <span class="dashboard-icon monthly-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M4 19V8M9 19v-5M14 19V6M19 19V10M3 19h18"/></svg>
+            </span>
+            <span>
+                <strong>التقرير الشهري</strong>
+                <small>مبيعات ومشتريات ومصروفات وتسديدات</small>
+            </span>
+        </a>
+
+        @if ((bool)ViewBag.IsManager)
+        {
+            <a class="dashboard-card" href="/Users">
+                <span class="dashboard-icon users-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M8 11a3 3 0 110-6 3 3 0 010 6zm8 1a3 3 0 100-6M3 20v-2a5 5 0 0110 0v2M13 14a5 5 0 018 4v2"/></svg>
+                </span>
+                <span>
+                    <strong>المستخدمون والأدوار</strong>
+                    <small>إدارة حسابات العاملين والصلاحيات</small>
+                </span>
+            </a>
+        }
+
+        @if ((bool)ViewBag.CanViewConfidential)
+        {
+            <a class="dashboard-card confidential-card" href="/Operations?confidential=true">
+                <span class="dashboard-icon confidential-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0110 0v3M5 10h14v10H5zM12 14v3"/></svg>
+                </span>
+                <span>
+                    <strong>العمليات السرية</strong>
+                    <small>متاح للمدير والعامل السري فقط</small>
+                </span>
+            </a>
+        }
+    </div>
+</section>

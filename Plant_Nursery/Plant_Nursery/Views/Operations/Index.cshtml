@@ -1,0 +1,76 @@
+@model IEnumerable<Operation>
+@{
+    ViewData["Title"] = "العمليات";
+}
+
+<h1>أحدث العمليات</h1>
+<div class="actions">
+    <a class="button" href="/Operations/Create?type=Purchase">شراء</a>
+    <a class="button" href="/Operations/Create?type=Sale">بيع</a>
+    <a class="button" href="/Operations/Create?type=Expense">مصروف</a>
+    <a class="button" href="/Operations/Create?type=Withdrawal">سحب</a>
+    <a class="button" href="/Operations/Create?type=Repayment">تسديد</a>
+</div>
+
+<form method="get" class="filter">
+    <label>النوع</label>
+    <select name="type">
+        <option value="">الكل</option>
+        <option value="Purchase">شراء</option>
+        <option value="Sale">بيع</option>
+        <option value="Expense">مصروف</option>
+        <option value="Withdrawal">سحب</option>
+        <option value="Repayment">تسديد</option>
+    </select>
+    <label>التاريخ</label>
+    <input name="date" type="date" value="@(ViewBag.Date is DateTime d ? d.ToString("yyyy-MM-dd") : "")" />
+    <button type="submit">عرض</button>
+</form>
+@if (TempData["Success"] is string message)
+{
+    <p class="success">@message</p>
+}
+
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>التاريخ</th><th>النوع</th><th>التصنيف</th><th>الطرف</th><th>نقدا</th><th>بنك</th><th>أجل</th><th>سري</th><th>إجراءات</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var item in Model)
+        {
+            var typeName = item.Type switch
+            {
+                OperationType.Purchase => "شراء",
+                OperationType.Sale => "بيع",
+                OperationType.Expense => "مصروف",
+                OperationType.Withdrawal => "سحب",
+                OperationType.Repayment => "تسديد",
+                _ => item.Type.ToString()
+            };
+            <tr>
+                <td>@item.OperationDate.ToString("yyyy-MM-dd")</td>
+                <td>@typeName</td>
+                <td>@item.Category</td>
+                <td>@item.Party</td>
+                <td>@item.CashAmount.ToString("N2")</td>
+                <td>@item.BankAmount.ToString("N2")</td>
+                <td>@item.CreditAmount.ToString("N2")</td>
+                <td>@(item.IsConfidential ? "نعم" : "لا")</td>
+                <td>
+                    <a href="/Operations/Edit/@item.Id">تعديل</a>
+                    @if (User.IsInRole("مدير") || User.IsInRole("عامل سري"))
+                    {
+                        <form method="post" action="/Operations/Delete/@item.Id" class="inline-form">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="danger" onclick="return confirm('هل تريد حذف هذه العملية؟')">حذف</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

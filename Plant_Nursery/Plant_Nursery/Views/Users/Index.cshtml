@@ -1,0 +1,39 @@
+@model IEnumerable<Plant_Nursery.Controllers.UserListItem>
+@{
+    ViewData["Title"] = "المستخدمون";
+}
+
+<h1>المستخدمون والأدوار</h1>
+@if (TempData["Success"] is string success)
+{
+    <p class="success">@success</p>
+}
+@if (TempData["Error"] is string error)
+{
+    <p class="errors">@error</p>
+}
+<div class="actions"><a class="button" href="/Users/Create">إضافة مستخدم</a></div>
+
+<div class="table-wrap">
+    <table>
+        <thead><tr><th>اسم المستخدم</th><th>الأدوار</th><th>إجراء</th></tr></thead>
+        <tbody>
+        @foreach (var user in Model)
+        {
+            <tr>
+                <td>@user.UserName</td>
+                <td>@string.Join("، ", user.Roles)</td>
+                <td>
+                    @if (user.UserName != "admin")
+                    {
+                        <form method="post" action="/Users/Delete/@user.Id" class="inline-form">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="danger" onclick="return confirm('هل تريد حذف المستخدم؟')">حذف</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

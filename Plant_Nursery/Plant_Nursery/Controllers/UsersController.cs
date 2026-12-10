@@ -1,0 +1,124 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
+
+namespace Plant_Nursery.Controllers;
+
+// إدارة المستخدمين والأدوار متاحة للمدير فقط.
+[Authorize(Roles = "مدير")]
+public sealed class UsersController(
+    UserManager<IdentityUser> userManager,
+    RoleManager<IdentityRole> roleManager) : Controller
+{
+    public async Task<IActionResult> Index()
+    {
+        var users = await userManager.Users.OrderBy(x => x.UserName).ToListAsync();
+        var items = new List<UserListItem>();
+
+        foreach (var user in users)
+        {
+            items.Add(new UserListItem
+            {
+                Id = user.Id,
+                UserName = user.UserName ?? "",
+                Roles = await userManager.GetRolesAsync(user)
+            });
+        }
+
+        return View(items);
+    }
+
+    [HttpGet]
+    public IActionResult Create() => View(new CreateUserViewModel());
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(CreateUserViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        if (!await roleManager.RoleExistsAsync(model.Role))
+        {
+            ModelState.AddModelError(nameof(model.Role), "الدور غير معروف");
+            return View(model);
+        }
+
+        var existing = await userManager.FindByNameAsync(model.UserName);
+        if (existing is not null)
+        {
+            ModelState.AddModelError(nameof(model.UserName), "اسم المستخدم موجود مسبقا");
+            return View(model);
+        }
+
+        var user = new IdentityUser
+        {
+            UserName = model.UserName,
+            Email = model.UserName
+        };
+
+        var result = await userManager.CreateAsync(user, model.Password);
+        if (!result.Succeeded)
+        {
+            foreach (var error in result.Errors)
+            {
+                ModelState.AddModelError(string.Empty, error.Description);
+            }
+            return View(model);
+        }
+
+        await userManager.AddToRoleAsync(user, model.Role);
+        TempData["Success"] = "تم إنشاء المستخدم وتعيين دوره بنجاح";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(string id)
+    {
+        var user = await userManager.FindByIdAsync(id);
+        if (user is null)
+        {
+            return NotFound();
+        }
+
+        if (user.UserName == "admin")
+        {
+            TempData["Error"] = "لا يمكن حذف حساب المدير الرئيسي";
+            return RedirectToAction(nameof(Index));
+        }
+
+        await userManager.DeleteAsync(user);
+        TempData["Success"] = "تم حذف المستخدم";
+        return RedirectToAction(nameof(Index));
+    }
+}
+
+public sealed class CreateUserViewModel
+{
+    [Display(Name = "اسم المستخدم")]
+    [Required(ErrorMessage = "اسم المستخدم مطلوب")]
+    [RegularExpression(@"^[A-Za-z][A-Za-z0-9._-]*$", ErrorMessage = "استخدم حروفا لاتينية وأرقام فقط")]
+    public string UserName { get; set; } = string.Empty;
+
+    [Display(Name = "كلمة المرور")]
+    [Required(ErrorMessage = "كلمة المرور مطلوبة")]
+    [DataType(DataType.Password)]
+    [StringLength(8, MinimumLength = 8, ErrorMessage = "كلمة المرور من 8 رموز")]
+    public string Password { get; set; } = string.Empty;
+
+    [Display(Name = "الدور")]
+    [Required(ErrorMessage = "الدور مطلوب")]
+    public string Role { get; set; } = "عامل";
+}
+
+public sealed class UserListItem
+{
+    public string Id { get; set; } = string.Empty;
+    public string UserName { get; set; } = string.Empty;
+    public IList<string> Roles { get; set; } = [];
+}
