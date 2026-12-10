@@ -10,7 +10,7 @@
     <div asp-validation-summary="ModelOnly" class="errors"></div>
 
     <label asp-for="Type"></label>
-    <select asp-for="Type">
+    <select asp-for="Type" id="operation-type">
         <option value="Purchase">شراء</option>
         <option value="Sale">بيع</option>
         <option value="Expense">مصروف</option>
@@ -21,23 +21,26 @@
     <label asp-for="OperationDate"></label>
     <input asp-for="OperationDate" type="date" />
 
-    <label asp-for="Category"></label>
-    <input asp-for="Category" />
+    <label asp-for="Category" id="category-label"></label>
+    <select asp-for="Category" id="category-field" required>
+        <option value="">اختر التصنيف</option>
+    </select>
+    <span asp-validation-for="Category" class="errors"></span>
 
-    <label asp-for="Party"></label>
-    <input asp-for="Party" />
+    <label asp-for="Party" id="party-label"></label>
+    <input asp-for="Party" id="party-field" />
 
-    <label asp-for="Description"></label>
-    <textarea asp-for="Description"></textarea>
+    <label asp-for="Description" id="description-label"></label>
+    <textarea asp-for="Description" id="description-field"></textarea>
 
-    <label asp-for="CashAmount"></label>
-    <input asp-for="CashAmount" type="number" step="0.01" min="0" />
+    <label asp-for="CashAmount" id="cash-label"></label>
+    <input asp-for="CashAmount" id="cash-field" type="number" step="0.01" min="0" />
 
-    <label asp-for="BankAmount"></label>
-    <input asp-for="BankAmount" type="number" step="0.01" min="0" />
+    <label asp-for="BankAmount" id="bank-label"></label>
+    <input asp-for="BankAmount" id="bank-field" type="number" step="0.01" min="0" />
 
-    <label asp-for="CreditAmount"></label>
-    <input asp-for="CreditAmount" type="number" step="0.01" min="0" />
+    <label asp-for="CreditAmount" id="credit-label"></label>
+    <input asp-for="CreditAmount" id="credit-field" type="number" step="0.01" min="0" />
 
     @if ((bool)(ViewBag.CanMarkConfidential ?? false))
     {
@@ -49,3 +52,43 @@
 
     <button type="submit">حفظ التعديل</button>
 </form>
+
+@section Scripts {
+    <script>
+        const categoryOptions = @Html.Raw(ViewBag.CategoryOptionsJson ?? "{}");
+        const initialCategory = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Category));
+        const operationLabels = {
+            Purchase: { category: "المنتج الذي تم شراؤه", party: "اسم المورد", description: "تفاصيل المشتريات", cash: "المبلغ النقدي للمورد", bank: "المبلغ المدفوع للمورد بالبنك", credit: "المبلغ المؤجل للمورد" },
+            Sale: { category: "المنتج أو الخدمة المباعة", party: "اسم العميل", description: "تفاصيل المبيعات", cash: "المبلغ النقدي من العميل", bank: "المبلغ المدفوع بالبطاقة أو البنك", credit: "المبلغ الآجل على العميل" },
+            Expense: { category: "نوع المصروف", party: "جهة أو شخص المصروف", description: "تفاصيل المصروف", cash: "المصروف النقدي", bank: "المصروف المدفوع بالبنك", credit: "المصروف المؤجل" },
+            Withdrawal: { category: "نوع السحب", party: "المالك أو العامل", description: "تفاصيل السحب", cash: "السحب النقدي", bank: "السحب من البنك", credit: "السحب الآجل" },
+            Repayment: { category: "جهة التسديد", party: "اسم البنك أو المورد", description: "تفاصيل التسديد", cash: "التسديد النقدي", bank: "التسديد بالبطاقة أو البنك", credit: "التسديد المؤجل" }
+        };
+
+        function updateOperationForm() {
+            const type = document.getElementById("operation-type").value;
+            const labels = operationLabels[type];
+            const categoryField = document.getElementById("category-field");
+            const previousCategory = categoryField.value || initialCategory;
+            document.getElementById("category-label").textContent = labels.category;
+            document.getElementById("party-label").textContent = labels.party;
+            document.getElementById("description-label").textContent = labels.description;
+            document.getElementById("cash-label").textContent = labels.cash;
+            document.getElementById("bank-label").textContent = labels.bank;
+            document.getElementById("credit-label").textContent = labels.credit;
+            categoryField.innerHTML = '<option value="">اختر التصنيف</option>';
+            (categoryOptions[type] || []).forEach(function (name) {
+                const option = document.createElement("option");
+                option.value = name;
+                option.textContent = name;
+                categoryField.appendChild(option);
+            });
+            if ((categoryOptions[type] || []).includes(previousCategory)) {
+                categoryField.value = previousCategory;
+            }
+        }
+
+        document.getElementById("operation-type").addEventListener("change", updateOperationForm);
+        updateOperationForm();
+    </script>
+}

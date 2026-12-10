@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Plant_Nursery.Data;
 using Plant_Nursery.Models;
+using System.Text.Json;
 
 namespace Plant_Nursery.Controllers;
 
@@ -43,14 +44,16 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
     }
 
     [HttpGet]
-    public IActionResult Create(OperationType? type)
+    public async Task<IActionResult> Create(OperationType? type)
     {
         ViewBag.CanMarkConfidential = User.IsInRole("مدير") || User.IsInRole("عامل سري");
-        return View(new Operation
+        var operation = new Operation
         {
             OperationDate = DateTime.Today,
             Type = type ?? OperationType.Sale
-        });
+        };
+        await PrepareCategoryOptionsAsync(operation.Type);
+        return View(operation);
     }
 
     [HttpPost]
@@ -70,10 +73,16 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         {
             ModelState.AddModelError(nameof(operation.OperationDate), "لا يمكن تسجيل عملية بتاريخ مستقبلي");
         }
+        var allowedCategories = await GetAllowedCategoriesAsync(operation.Type);
+        if (string.IsNullOrWhiteSpace(operation.Category) || !allowedCategories.Contains(operation.Category))
+        {
+            ModelState.AddModelError(nameof(operation.Category), "اختر تصنيفا مناسبا لنوع العملية");
+        }
 
         if (!ModelState.IsValid)
         {
             ViewBag.CanMarkConfidential = canMarkConfidential;
+            await PrepareCategoryOptionsAsync(operation.Type);
             return View(operation);
         }
 
@@ -101,6 +110,7 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         }
 
         ViewBag.CanMarkConfidential = canViewConfidential;
+        await PrepareCategoryOptionsAsync(operation.Type);
         return View(operation);
     }
 
@@ -127,10 +137,16 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         {
             ModelState.AddModelError(string.Empty, "يجب إدخال مبلغ أكبر من صفر");
         }
+        var allowedCategories = await GetAllowedCategoriesAsync(submitted.Type);
+        if (string.IsNullOrWhiteSpace(submitted.Category) || !allowedCategories.Contains(submitted.Category))
+        {
+            ModelState.AddModelError(nameof(submitted.Category), "اختر تصنيفا مناسبا لنوع العملية");
+        }
 
         if (!ModelState.IsValid)
         {
             ViewBag.CanMarkConfidential = canViewConfidential;
+            await PrepareCategoryOptionsAsync(submitted.Type);
             return View(submitted);
         }
 
@@ -173,5 +189,54 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         await db.SaveChangesAsync();
         TempData["Success"] = "تم حذف العملية من الحسابات";
         return RedirectToAction(nameof(Index));
+    }
+
+    private async Task PrepareCategoryOptionsAsync(OperationType type)
+    {
+        var options = await GetCategoryOptionsAsync();
+        ViewBag.CategoryOptionsJson = JsonSerializer.Serialize(options);
+        ViewBag.CategoryOptions = await GetAllowedCategoriesAsync(type);
+    }
+
+    private async Task<Dictionary<string, List<string>>> GetCategoryOptionsAsync()
+    {
+        var products = await db.Products
+            .Where(x => !x.IsService)
+            .OrderBy(x => x.Name)
+            .Select(x => x.Name)
+            .ToListAsync();
+        var saleItems = await db.Products
+            .OrderBy(x => x.Name)
+            .Select(x => x.Name)
+            .ToListAsync();
+
+        return new Dictionary<string, List<string>>
+        {
+            ["Purchase"] = products,
+            ["Sale"] = saleItems,
+            ["Expense"] =
+            [
+                "السيارات",
+                "معيشة العاملين",
+                "الصيانة",
+                "الرواتب",
+                "الرسوم الحكومية",
+                "مصاريف المزرعة",
+                "الإيجار",
+                "المياه",
+                "الكهرباء",
+                "أخرى"
+            ],
+            ["Withdrawal"] = ["سحب المالك", "سحب العامل"],
+            ["Repayment"] = ["تسديد للبنك", "تسديد للمورد"]
+        };
+    }
+
+    private async Task<List<string>> GetAllowedCategoriesAsync(OperationType type)
+    {
+        var options = await GetCategoryOptionsAsync();
+        return options.TryGetValue(type.ToString(), out var categories)
+            ? categories
+            : [];
     }
 }
