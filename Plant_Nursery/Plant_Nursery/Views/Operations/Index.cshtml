@@ -28,7 +28,10 @@
 </form>
 @if (TempData["Success"] is string message)
 {
-    <p class="success">@message</p>
+    <div class="save-confirmation" role="status" aria-live="polite">
+        <strong>@message</strong>
+        <span>تم تحديث القائمة وقاعدة البيانات.</span>
+    </div>
 }
 
 <div class="table-wrap">
