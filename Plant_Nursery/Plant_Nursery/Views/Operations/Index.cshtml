@@ -53,7 +53,7 @@
     <table>
         <thead>
             <tr>
-                <th>التاريخ</th><th>النوع</th><th>التصنيف</th><th>الطرف</th><th>نقدا</th><th>بنك</th><th>أجل</th><th>إجراءات</th>
+                <th>التاريخ</th><th>النوع</th><th>التصنيف</th><th>الطرف</th><th>نقدا</th><th>بنك</th><th>أجل</th><th>تابي</th><th>تمارا</th><th>إجراءات</th>
             </tr>
         </thead>
         <tbody>
@@ -76,6 +76,8 @@
                 <td>@item.CashAmount.ToString("N2")</td>
                 <td>@item.BankAmount.ToString("N2")</td>
                 <td>@item.CreditAmount.ToString("N2")</td>
+                <td>@item.TabbyAmount.ToString("N2")</td>
+                <td>@item.TamaraAmount.ToString("N2")</td>
                 <td>
                     <a href="/Operations/Edit/@item.Id">تعديل</a>
                     @if (User.IsInRole("مدير"))

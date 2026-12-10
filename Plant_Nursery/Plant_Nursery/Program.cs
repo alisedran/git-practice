@@ -135,6 +135,14 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
         ALTER TABLE [dbo].[Operations] ALTER COLUMN [Description] nvarchar(300) NULL;
         """,
         """
+        IF COL_LENGTH('dbo.Operations', 'TabbyAmount') IS NULL
+            ALTER TABLE [dbo].[Operations] ADD [TabbyAmount] decimal(18,2) NOT NULL CONSTRAINT [DF_Operations_TabbyAmount] DEFAULT((0));
+        """,
+        """
+        IF COL_LENGTH('dbo.Operations', 'TamaraAmount') IS NULL
+            ALTER TABLE [dbo].[Operations] ADD [TamaraAmount] decimal(18,2) NOT NULL CONSTRAINT [DF_Operations_TamaraAmount] DEFAULT((0));
+        """,
+        """
         ALTER TABLE [dbo].[Products] ALTER COLUMN [Name] nvarchar(200) NOT NULL;
         """,
         """
@@ -153,8 +161,18 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
             ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_CreditAmount_NonNegative] CHECK ([CreditAmount] >= 0);
         """,
         """
+        IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_TotalPositive')
+            ALTER TABLE [dbo].[Operations] DROP CONSTRAINT [CK_Operations_TotalPositive];
         IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_TotalPositive')
-            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_TotalPositive] CHECK ([CashAmount] + [BankAmount] + [CreditAmount] > 0);
+            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_TotalPositive] CHECK ([CashAmount] + [BankAmount] + [CreditAmount] + [TabbyAmount] + [TamaraAmount] > 0);
+        """,
+        """
+        IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_TabbyAmount_NonNegative')
+            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_TabbyAmount_NonNegative] CHECK ([TabbyAmount] >= 0);
+        """,
+        """
+        IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_TamaraAmount_NonNegative')
+            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_TamaraAmount_NonNegative] CHECK ([TamaraAmount] >= 0);
         """,
         """
         IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_Type_Range')

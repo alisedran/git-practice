@@ -22,7 +22,7 @@
         {
             <tr>
                 <td>@user.UserName</td>
-                <td>@string.Join("، ", user.Roles)</td>
+                <td>@string.Join("، ", user.Roles.Select(role => role == "عامل سري" ? "عامل خاص" : role))</td>
                 <td>
                     <a href="/Users/ChangePassword/@user.Id" class="button secondary">تغيير كلمة المرور</a>
                     @if (user.UserName != "admin")

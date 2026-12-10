@@ -21,12 +21,14 @@ public sealed class ReportsController(PlantNurseryDbContext db) : Controller
             .ToListAsync();
 
         ViewBag.SelectedDate = selectedDate;
-        ViewBag.Sales = operations.Where(x => x.Type == Models.OperationType.Sale).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
+        ViewBag.Sales = operations.Where(x => x.Type == Models.OperationType.Sale).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
         ViewBag.Purchases = operations.Where(x => x.Type == Models.OperationType.Purchase).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
         ViewBag.Expenses = operations.Where(x => x.Type == Models.OperationType.Expense).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
         ViewBag.Cash = operations.Sum(x => x.CashAmount);
         ViewBag.Bank = operations.Sum(x => x.BankAmount);
         ViewBag.Credit = operations.Sum(x => x.CreditAmount);
+        ViewBag.Tabby = operations.Sum(x => x.TabbyAmount);
+        ViewBag.Tamara = operations.Sum(x => x.TamaraAmount);
         ViewBag.Net = (decimal)ViewBag.Sales - (decimal)ViewBag.Purchases - (decimal)ViewBag.Expenses;
 
         return View(operations);
@@ -50,7 +52,7 @@ public sealed class ReportsController(PlantNurseryDbContext db) : Controller
 
         ViewBag.SelectedYear = selectedYear;
         ViewBag.SelectedMonth = selectedMonth;
-        ViewBag.Sales = operations.Where(x => x.Type == Models.OperationType.Sale).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
+        ViewBag.Sales = operations.Where(x => x.Type == Models.OperationType.Sale).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
         ViewBag.Purchases = operations.Where(x => x.Type == Models.OperationType.Purchase).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
         ViewBag.Expenses = operations.Where(x => x.Type == Models.OperationType.Expense).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
         ViewBag.Withdrawals = operations.Where(x => x.Type == Models.OperationType.Withdrawal).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
@@ -58,6 +60,8 @@ public sealed class ReportsController(PlantNurseryDbContext db) : Controller
         ViewBag.Cash = operations.Sum(x => x.CashAmount);
         ViewBag.Bank = operations.Sum(x => x.BankAmount);
         ViewBag.Credit = operations.Sum(x => x.CreditAmount);
+        ViewBag.Tabby = operations.Sum(x => x.TabbyAmount);
+        ViewBag.Tamara = operations.Sum(x => x.TamaraAmount);
         ViewBag.Net = (decimal)ViewBag.Sales - (decimal)ViewBag.Purchases - (decimal)ViewBag.Expenses;
 
         return View(operations);

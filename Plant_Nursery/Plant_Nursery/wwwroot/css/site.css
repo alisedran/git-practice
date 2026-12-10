@@ -367,6 +367,43 @@ h1 { margin-top: 0; color: var(--green-dark); }
     background: #edf4ea;
     color: #526257;
 }
+.payment-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin: 6px 0 4px;
+    padding: 10px;
+    border: 1px solid #ccd8c7;
+    border-radius: 10px;
+    background: #fafcf9;
+}
+.payment-grid legend {
+    padding: 0 6px;
+    color: #455448;
+    font-size: 13px;
+    font-weight: bold;
+}
+.payment-field {
+    min-width: 0;
+}
+.payment-field label {
+    display: block;
+    margin: 0 0 5px;
+    color: #455448;
+    font-size: 13px;
+    font-weight: bold;
+}
+.payment-field input {
+    height: 38px;
+    direction: ltr;
+    text-align: left;
+}
+.payment-field .errors {
+    display: block;
+    min-height: 16px;
+    margin-top: 3px;
+    font-size: 11px;
+}
 .operation-form button {
     height: 40px;
     margin-top: 8px;
@@ -381,6 +418,9 @@ h1 { margin-top: 0; color: var(--green-dark); }
         grid-template-columns: 1fr;
         gap: 6px;
         margin-bottom: 8px;
+    }
+    .payment-grid {
+        grid-template-columns: 1fr;
     }
 }
 .form-grid button { margin-top: 8px; }

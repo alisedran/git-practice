@@ -8,8 +8,6 @@
     @Html.AntiForgeryToken()
     <input type="hidden" asp-for="Id" />
     <div asp-validation-summary="ModelOnly" class="errors"></div>
-    <p class="field-note"><span class="required-marker">*</span> حقل إلزامي &nbsp; | &nbsp; الحقول الأخرى اختيارية</p>
-
     <div class="field-row">
         <label asp-for="Type"><span class="required-marker">*</span> النوع</label>
         <div class="field-control">
@@ -43,7 +41,7 @@
     </div>
 
     <div class="field-row">
-        <label asp-for="Party" id="party-label">الطرف <span class="optional-marker">(اختياري)</span></label>
+        <label asp-for="Party" id="party-label">الطرف</label>
         <div class="field-control">
             <input asp-for="Party" id="party-field" />
             <span asp-validation-for="Party" class="errors"></span>
@@ -51,41 +49,43 @@
     </div>
 
     <div class="field-row field-row-textarea">
-        <label asp-for="Description" id="description-label">البيان <span class="optional-marker">(اختياري)</span></label>
+        <label asp-for="Description" id="description-label">البيان</label>
         <div class="field-control">
             <textarea asp-for="Description" id="description-field"></textarea>
             <span asp-validation-for="Description" class="errors"></span>
         </div>
     </div>
 
-    <p class="field-note amount-note"><span class="required-marker">*</span> يجب إدخال مبلغ واحد على الأقل: نقدا أو بنك أو آجل</p>
-    <div class="field-row">
-        <label asp-for="CashAmount" id="cash-label">مدفوع نقدا <span class="optional-marker">(اختياري إذا تم إدخال مبلغ آخر)</span></label>
-        <div class="field-control">
+    <fieldset class="payment-grid" aria-label="طرق الدفع والتحصيل">
+        <legend><span class="required-marker">*</span> طرق الدفع والتحصيل</legend>
+        <div class="payment-field">
+            <label asp-for="CashAmount" id="cash-label">نقدا</label>
             <input asp-for="CashAmount" id="cash-field" type="number" step="0.01" min="0" />
         </div>
-    </div>
-
-    <div class="field-row">
-        <label asp-for="BankAmount" id="bank-label">مدفوع بالبطاقة أو البنك <span class="optional-marker">(اختياري إذا تم إدخال مبلغ آخر)</span></label>
-        <div class="field-control">
+        <div class="payment-field">
+            <label asp-for="BankAmount" id="bank-label">بنك</label>
             <input asp-for="BankAmount" id="bank-field" type="number" step="0.01" min="0" />
         </div>
-    </div>
-
-    <div id="credit-group" class="field-row">
-        <label asp-for="CreditAmount" id="credit-label">آجل <span class="optional-marker">(اختياري إذا تم إدخال مبلغ آخر)</span></label>
-        <div class="field-control">
+        <div class="payment-field" id="credit-group">
+            <label asp-for="CreditAmount" id="credit-label">أجل</label>
             <input asp-for="CreditAmount" id="credit-field" type="number" step="0.01" min="0" />
         </div>
-    </div>
+        <div class="payment-field financing-field" id="tabby-group">
+            <label asp-for="TabbyAmount">تابي</label>
+            <input asp-for="TabbyAmount" id="tabby-field" type="number" step="0.01" min="0" />
+        </div>
+        <div class="payment-field financing-field" id="tamara-group">
+            <label asp-for="TamaraAmount">تمارا</label>
+            <input asp-for="TamaraAmount" id="tamara-field" type="number" step="0.01" min="0" />
+        </div>
+    </fieldset>
     <span id="amount-error" class="errors" role="alert"></span>
 
     @if (User.IsInRole("مدير"))
     {
         <label class="checkbox confidential-checkbox">
             <input asp-for="IsConfidential" />
-            <span>عملية سرية — تظهر للمدير فقط</span>
+            <span>عملية خاصة</span>
         </label>
     }
 
@@ -110,13 +110,24 @@
             const categoryField = document.getElementById("category-field");
             const previousCategory = categoryField.value || initialCategory;
             document.getElementById("category-label").innerHTML = '<span class="required-marker">*</span> ' + labels.category;
-            document.getElementById("party-label").innerHTML = labels.party + ' <span class="optional-marker">(اختياري)</span>';
-            document.getElementById("description-label").innerHTML = labels.description + ' <span class="optional-marker">(اختياري)</span>';
-            document.getElementById("cash-label").innerHTML = labels.cash + ' <span class="optional-marker">(اختياري إذا تم إدخال مبلغ آخر)</span>';
-            document.getElementById("bank-label").innerHTML = labels.bank + ' <span class="optional-marker">(اختياري إذا تم إدخال مبلغ آخر)</span>';
-            document.getElementById("credit-label").innerHTML = labels.credit + ' <span class="optional-marker">(اختياري إذا تم إدخال مبلغ آخر)</span>';
+            document.getElementById("party-label").textContent = labels.party;
+            document.getElementById("description-label").textContent = labels.description;
+            document.getElementById("cash-label").textContent = "نقدا";
+            document.getElementById("bank-label").textContent = "بنك";
+            document.getElementById("credit-label").textContent = "أجل";
             const creditGroup = document.getElementById("credit-group");
             const creditField = document.getElementById("credit-field");
+            const tabbyGroup = document.getElementById("tabby-group");
+            const tamaraGroup = document.getElementById("tamara-group");
+            const tabbyField = document.getElementById("tabby-field");
+            const tamaraField = document.getElementById("tamara-field");
+            const financingVisible = type === "Sale";
+            tabbyGroup.style.display = financingVisible ? "" : "none";
+            tamaraGroup.style.display = financingVisible ? "" : "none";
+            if (!financingVisible) {
+                tabbyField.value = "0";
+                tamaraField.value = "0";
+            }
             if (type === "Withdrawal" || type === "Repayment") {
                 creditGroup.style.display = "none";
                 creditField.value = "0";
@@ -142,18 +153,24 @@
             const cashField = document.getElementById("cash-field");
             const bankField = document.getElementById("bank-field");
             const creditField = document.getElementById("credit-field");
+            const tabbyField = document.getElementById("tabby-field");
+            const tamaraField = document.getElementById("tamara-field");
             if (cashField.value === "") cashField.value = "0";
             if (bankField.value === "") bankField.value = "0";
             if (creditField.value === "") creditField.value = "0";
+            if (tabbyField.value === "") tabbyField.value = "0";
+            if (tamaraField.value === "") tamaraField.value = "0";
             const cash = Number(cashField.value);
             const bank = Number(bankField.value);
             const credit = Number(creditField.value);
+            const tabby = Number(tabbyField.value);
+            const tamara = Number(tamaraField.value);
             const amountError = document.getElementById("amount-error");
 
-            if (cash < 0 || bank < 0 || credit < 0) {
+            if (cash < 0 || bank < 0 || credit < 0 || tabby < 0 || tamara < 0) {
                 event.preventDefault();
                 amountError.textContent = "يجب إدخال مبلغ صفر أو أكبر في حقول النقد والبنك والأجل.";
-            } else if (cash + bank + credit <= 0) {
+            } else if (cash + bank + credit + tabby + tamara <= 0) {
                 event.preventDefault();
                 amountError.textContent = "يجب إدخال مبلغ نقدي أو بنكي أو آجل أكبر من صفر.";
                 document.getElementById("cash-field").focus();

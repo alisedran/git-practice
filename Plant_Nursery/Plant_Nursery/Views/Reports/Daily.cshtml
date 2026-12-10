@@ -21,12 +21,14 @@
     <section class="card"><span>النقد</span><strong>@(((decimal)ViewBag.Cash).ToString("N2"))</strong></section>
     <section class="card"><span>البنك</span><strong>@(((decimal)ViewBag.Bank).ToString("N2"))</strong></section>
     <section class="card"><span>آجل</span><strong>@(((decimal)ViewBag.Credit).ToString("N2"))</strong></section>
+    <section class="card"><span>تابي</span><strong>@(((decimal)ViewBag.Tabby).ToString("N2"))</strong></section>
+    <section class="card"><span>تمارا</span><strong>@(((decimal)ViewBag.Tamara).ToString("N2"))</strong></section>
 </div>
 
 <h2>تفاصيل اليوم</h2>
 <div class="table-wrap">
     <table>
-        <thead><tr><th>البيان</th><th>التصنيف</th><th>الطرف</th><th>نقدا</th><th>بنك</th><th>آجل</th></tr></thead>
+        <thead><tr><th>البيان</th><th>التصنيف</th><th>الطرف</th><th>نقدا</th><th>بنك</th><th>آجل</th><th>تابي</th><th>تمارا</th></tr></thead>
         <tbody>
         @foreach (var operation in Model)
         {
@@ -37,6 +39,8 @@
                 <td>@operation.CashAmount.ToString("N2")</td>
                 <td>@operation.BankAmount.ToString("N2")</td>
                 <td>@operation.CreditAmount.ToString("N2")</td>
+                <td>@operation.TabbyAmount.ToString("N2")</td>
+                <td>@operation.TamaraAmount.ToString("N2")</td>
             </tr>
         }
         </tbody>

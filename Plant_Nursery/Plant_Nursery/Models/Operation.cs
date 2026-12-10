@@ -45,7 +45,15 @@ public sealed class Operation
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون المبلغ الآجل صفرًا أو أكبر")]
     public decimal CreditAmount { get; set; }
 
-    [Display(Name = "عملية سرية")]
+    [Display(Name = "تابي")]
+    [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون مبلغ تابي صفرًا أو أكبر")]
+    public decimal TabbyAmount { get; set; }
+
+    [Display(Name = "تمارا")]
+    [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون مبلغ تمارا صفرًا أو أكبر")]
+    public decimal TamaraAmount { get; set; }
+
+    [Display(Name = "عملية خاصة")]
     public bool IsConfidential { get; set; }
 
     [Display(Name = "الطرف")]

@@ -69,6 +69,8 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         operation.CashAmount = NormalizeAmount(operation.CashAmount);
         operation.BankAmount = NormalizeAmount(operation.BankAmount);
         operation.CreditAmount = NormalizeAmount(operation.CreditAmount);
+        operation.TabbyAmount = operation.Type == OperationType.Sale ? NormalizeAmount(operation.TabbyAmount) : 0;
+        operation.TamaraAmount = operation.Type == OperationType.Sale ? NormalizeAmount(operation.TamaraAmount) : 0;
         if (operation.Type == OperationType.Withdrawal || operation.Type == OperationType.Repayment)
         {
             operation.CreditAmount = 0;
@@ -81,11 +83,15 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
             ModelState.AddModelError(nameof(operation.BankAmount), "يجب أن يكون مبلغ البنك صفرًا أو أكبر.");
         if (operation.CreditAmount < 0)
             ModelState.AddModelError(nameof(operation.CreditAmount), "يجب أن يكون المبلغ الآجل صفرًا أو أكبر.");
+        if (operation.TabbyAmount < 0)
+            ModelState.AddModelError(nameof(operation.TabbyAmount), "يجب أن يكون مبلغ تابي صفرًا أو أكبر.");
+        if (operation.TamaraAmount < 0)
+            ModelState.AddModelError(nameof(operation.TamaraAmount), "يجب أن يكون مبلغ تمارا صفرًا أو أكبر.");
         if (operation.IsConfidential && !canMarkConfidential)
         {
-            ModelState.AddModelError(nameof(operation.IsConfidential), "ليس لديك صلاحية لتسجيل عملية سرية");
+            ModelState.AddModelError(nameof(operation.IsConfidential), "ليس لديك صلاحية لتسجيل عملية خاصة");
         }
-        if (operation.CashAmount + operation.BankAmount + operation.CreditAmount <= 0)
+        if (operation.CashAmount + operation.BankAmount + operation.CreditAmount + operation.TabbyAmount + operation.TamaraAmount <= 0)
         {
             ModelState.AddModelError(string.Empty, "يجب إدخال مبلغ نقدي أو بنكي أو آجل أكبر من صفر");
         }
@@ -152,6 +158,8 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         submitted.CashAmount = NormalizeAmount(submitted.CashAmount);
         submitted.BankAmount = NormalizeAmount(submitted.BankAmount);
         submitted.CreditAmount = NormalizeAmount(submitted.CreditAmount);
+        submitted.TabbyAmount = submitted.Type == OperationType.Sale ? NormalizeAmount(submitted.TabbyAmount) : 0;
+        submitted.TamaraAmount = submitted.Type == OperationType.Sale ? NormalizeAmount(submitted.TamaraAmount) : 0;
         if (submitted.Type == OperationType.Withdrawal || submitted.Type == OperationType.Repayment)
         {
             submitted.CreditAmount = 0;
@@ -164,6 +172,10 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
             ModelState.AddModelError(nameof(submitted.BankAmount), "يجب أن يكون مبلغ البنك صفرًا أو أكبر.");
         if (submitted.CreditAmount < 0)
             ModelState.AddModelError(nameof(submitted.CreditAmount), "يجب أن يكون المبلغ الآجل صفرًا أو أكبر.");
+        if (submitted.TabbyAmount < 0)
+            ModelState.AddModelError(nameof(submitted.TabbyAmount), "يجب أن يكون مبلغ تابي صفرًا أو أكبر.");
+        if (submitted.TamaraAmount < 0)
+            ModelState.AddModelError(nameof(submitted.TamaraAmount), "يجب أن يكون مبلغ تمارا صفرًا أو أكبر.");
 
         if (operation.IsConfidential && !canViewConfidential)
         {
@@ -171,9 +183,9 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         }
         if (submitted.IsConfidential && !canViewConfidential)
         {
-            ModelState.AddModelError(nameof(submitted.IsConfidential), "ليس لديك صلاحية لتعديل هذه العملية لتصبح سرية");
+            ModelState.AddModelError(nameof(submitted.IsConfidential), "ليس لديك صلاحية لتعديل هذه العملية لتصبح خاصة");
         }
-        if (submitted.CashAmount + submitted.BankAmount + submitted.CreditAmount <= 0)
+        if (submitted.CashAmount + submitted.BankAmount + submitted.CreditAmount + submitted.TabbyAmount + submitted.TamaraAmount <= 0)
         {
             ModelState.AddModelError(string.Empty, "يجب إدخال مبلغ أكبر من صفر");
         }
@@ -197,6 +209,8 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         operation.CashAmount = submitted.CashAmount;
         operation.BankAmount = submitted.BankAmount;
         operation.CreditAmount = submitted.CreditAmount;
+        operation.TabbyAmount = submitted.TabbyAmount;
+        operation.TamaraAmount = submitted.TamaraAmount;
         operation.IsConfidential = submitted.IsConfidential;
         operation.Party = submitted.Party;
         operation.UpdatedBy = User.Identity?.Name ?? "غير معروف";
