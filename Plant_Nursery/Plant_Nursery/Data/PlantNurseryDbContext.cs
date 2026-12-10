@@ -41,11 +41,22 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
             t.HasCheckConstraint("CK_Operations_CreditAmount_NonNegative", "[CreditAmount] >= 0");
             t.HasCheckConstraint("CK_Operations_TotalPositive", "[CashAmount] + [BankAmount] + [CreditAmount] > 0");
             t.HasCheckConstraint("CK_Operations_Type_Range", "[Type] >= 0 AND [Type] <= 4");
+            t.HasCheckConstraint("CK_Operations_Category_NotEmpty", "LTRIM(RTRIM([Category])) <> ''");
+            t.HasCheckConstraint("CK_Operations_RepaymentCreditZero", "[Type] NOT IN (3, 4) OR [CreditAmount] = 0");
+        });
+
+        builder.Entity<Product>().ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_Products_Name_NotEmpty", "LTRIM(RTRIM([Name])) <> ''");
+            t.HasCheckConstraint("CK_Products_Category_NotEmpty", "LTRIM(RTRIM([Category])) <> ''");
+            t.HasCheckConstraint("CK_Products_Price_NonNegative", "[Price] >= 0");
         });
 
         builder.Entity<Product>().HasIndex(x => x.Name).IsUnique();
         builder.Entity<Operation>().HasIndex(x => x.OperationDate);
         builder.Entity<Operation>().HasIndex(x => new { x.Type, x.OperationDate, x.IsDeleted });
         builder.Entity<Operation>().HasIndex(x => x.IsConfidential);
+        builder.Entity<Operation>().HasIndex(x => new { x.OperationDate, x.IsDeleted, x.IsConfidential });
+        builder.Entity<Product>().HasIndex(x => new { x.Category, x.Name });
     }
 }

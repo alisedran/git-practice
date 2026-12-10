@@ -24,6 +24,7 @@
                 <td>@user.UserName</td>
                 <td>@string.Join("، ", user.Roles)</td>
                 <td>
+                    <a href="/Users/ChangePassword/@user.Id" class="button secondary">تغيير كلمة المرور</a>
                     @if (user.UserName != "admin")
                     {
                         <form method="post" action="/Users/Delete/@user.Id" class="inline-form">

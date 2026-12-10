@@ -161,6 +161,46 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
             ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_Type_Range] CHECK ([Type] >= 0 AND [Type] <= 4);
         """,
         """
+        IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_Category_NotEmpty')
+            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_Category_NotEmpty] CHECK (LTRIM(RTRIM([Category])) <> '');
+        """,
+        """
+        IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_RepaymentCreditZero')
+            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_RepaymentCreditZero] CHECK ([Type] NOT IN (3, 4) OR [CreditAmount] = 0);
+        """,
+        """
+        IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Products_Name_NotEmpty')
+            ALTER TABLE [dbo].[Products] ADD CONSTRAINT [CK_Products_Name_NotEmpty] CHECK (LTRIM(RTRIM([Name])) <> '');
+        """,
+        """
+        IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Products_Category_NotEmpty')
+            ALTER TABLE [dbo].[Products] ADD CONSTRAINT [CK_Products_Category_NotEmpty] CHECK (LTRIM(RTRIM([Category])) <> '');
+        """,
+        """
+        IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Products_Price_NonNegative')
+            ALTER TABLE [dbo].[Products] ADD CONSTRAINT [CK_Products_Price_NonNegative] CHECK ([Price] >= 0);
+        """,
+        """
+        IF NOT EXISTS (SELECT 1 FROM sys.default_constraints WHERE name='DF_Operations_CashAmount')
+            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [DF_Operations_CashAmount] DEFAULT((0)) FOR [CashAmount];
+        """,
+        """
+        IF NOT EXISTS (SELECT 1 FROM sys.default_constraints WHERE name='DF_Operations_BankAmount')
+            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [DF_Operations_BankAmount] DEFAULT((0)) FOR [BankAmount];
+        """,
+        """
+        IF NOT EXISTS (SELECT 1 FROM sys.default_constraints WHERE name='DF_Operations_CreditAmount')
+            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [DF_Operations_CreditAmount] DEFAULT((0)) FOR [CreditAmount];
+        """,
+        """
+        IF NOT EXISTS (SELECT 1 FROM sys.default_constraints WHERE name='DF_Operations_IsConfidential')
+            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [DF_Operations_IsConfidential] DEFAULT(CAST(0 AS bit)) FOR [IsConfidential];
+        """,
+        """
+        IF NOT EXISTS (SELECT 1 FROM sys.default_constraints WHERE name='DF_Products_Price')
+            ALTER TABLE [dbo].[Products] ADD CONSTRAINT [DF_Products_Price] DEFAULT((0)) FOR [Price];
+        """,
+        """
         IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Operations_OperationDate')
             CREATE INDEX [IX_Operations_OperationDate] ON [dbo].[Operations] ([OperationDate]);
         """,
@@ -173,8 +213,16 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
             CREATE INDEX [IX_Operations_IsConfidential] ON [dbo].[Operations] ([IsConfidential]);
         """,
         """
+        IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Operations_OperationDate_IsDeleted_IsConfidential')
+            CREATE INDEX [IX_Operations_OperationDate_IsDeleted_IsConfidential] ON [dbo].[Operations] ([OperationDate], [IsDeleted], [IsConfidential]);
+        """,
+        """
         IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Products_Name')
             CREATE UNIQUE INDEX [IX_Products_Name] ON [dbo].[Products] ([Name]);
+        """,
+        """
+        IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Products_Category_Name')
+            CREATE INDEX [IX_Products_Category_Name] ON [dbo].[Products] ([Category], [Name]);
         """
     };
 

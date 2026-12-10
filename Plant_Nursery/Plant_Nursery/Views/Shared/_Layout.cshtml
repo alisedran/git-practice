@@ -7,16 +7,25 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
-    @if (ViewContext.RouteData.Values["controller"]?.ToString() != "Home")
+    @{
+        var isLoginPage = ViewContext.RouteData.Values["controller"]?.ToString() == "Account"
+            && ViewContext.RouteData.Values["action"]?.ToString() == "Login";
+    }
+    @if (!isLoginPage && ViewContext.RouteData.Values["controller"]?.ToString() != "Home")
     {
     <section class="welcome-panel common-welcome" aria-label="لوحة التحكم">
         <div class="welcome-user">
-            <a class="welcome-home-link" href="/">الشاشة الرئيسية</a>
+            <a class="welcome-home-link home-icon-link" href="/" aria-label="الشاشة الرئيسية" title="الشاشة الرئيسية">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 11.5L12 4l9 7.5M5.5 10v9h13v-9M9.5 19v-6h5v6"/>
+                </svg>
+            </a>
             @if (User.Identity?.IsAuthenticated == true)
             {
                 <span class="role-badge">المستخدم: @User.Identity.Name</span>
             }
         </div>
+        <div class="welcome-store-name">مشتل حقول الجنوب</div>
         @if (User.Identity?.IsAuthenticated == true)
         {
             <div class="welcome-actions">
@@ -29,7 +38,7 @@
         }
     </section>
     }
-    <main class="container">
+    <main class="container @(isLoginPage ? "login-container" : "")">
         @RenderBody()
     </main>
     @await RenderSectionAsync("Scripts", required: false)

@@ -96,6 +96,58 @@ public sealed class UsersController(
         TempData["Success"] = "تم حذف المستخدم";
         return RedirectToAction(nameof(Index));
     }
+
+    [HttpGet]
+    public async Task<IActionResult> ChangePassword(string id)
+    {
+        var user = await userManager.FindByIdAsync(id);
+        if (user is null)
+        {
+            return NotFound();
+        }
+
+        return View(new ChangeUserPasswordViewModel
+        {
+            UserId = user.Id,
+            UserName = user.UserName ?? ""
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangePassword(ChangeUserPasswordViewModel model)
+    {
+        if (!string.Equals(model.NewPassword, model.ConfirmPassword, StringComparison.Ordinal))
+        {
+            ModelState.AddModelError(nameof(model.ConfirmPassword), "كلمتا المرور غير متطابقتين");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var user = await userManager.FindByIdAsync(model.UserId);
+        if (user is null)
+        {
+            return NotFound();
+        }
+
+        var token = await userManager.GeneratePasswordResetTokenAsync(user);
+        var result = await userManager.ResetPasswordAsync(user, token, model.NewPassword);
+        if (!result.Succeeded)
+        {
+            foreach (var error in result.Errors)
+            {
+                ModelState.AddModelError(string.Empty, error.Description);
+            }
+            model.UserName = user.UserName ?? "";
+            return View(model);
+        }
+
+        TempData["Success"] = $"تم تغيير كلمة مرور المستخدم {user.UserName} بنجاح";
+        return RedirectToAction(nameof(Index));
+    }
 }
 
 public sealed class CreateUserViewModel
@@ -121,4 +173,24 @@ public sealed class UserListItem
     public string Id { get; set; } = string.Empty;
     public string UserName { get; set; } = string.Empty;
     public IList<string> Roles { get; set; } = [];
+}
+
+public sealed class ChangeUserPasswordViewModel
+{
+    [Required]
+    public string UserId { get; set; } = string.Empty;
+
+    public string UserName { get; set; } = string.Empty;
+
+    [Display(Name = "كلمة المرور الجديدة")]
+    [Required(ErrorMessage = "كلمة المرور الجديدة مطلوبة")]
+    [DataType(DataType.Password)]
+    [StringLength(8, MinimumLength = 8, ErrorMessage = "كلمة المرور يجب أن تتكون من 8 رموز")]
+    public string NewPassword { get; set; } = string.Empty;
+
+    [Display(Name = "تأكيد كلمة المرور")]
+    [Required(ErrorMessage = "تأكيد كلمة المرور مطلوب")]
+    [DataType(DataType.Password)]
+    [Compare(nameof(NewPassword), ErrorMessage = "كلمتا المرور غير متطابقتين")]
+    public string ConfirmPassword { get; set; } = string.Empty;
 }

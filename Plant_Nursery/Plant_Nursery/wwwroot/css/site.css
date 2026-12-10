@@ -114,7 +114,18 @@ h1 { margin-top: 0; color: var(--green-dark); }
 .withdrawal-action { background: #e7e3f1; color: #74608a; border-color: #ccc2dc; }
 .repayment-action { background: #dceef0; color: #3e7a7d; border-color: #b9d7da; }
 .secondary { background: #68766b; }
-.login-box { max-width: 420px; margin: 60px auto; padding: 24px; background: white; border-radius: 10px; border: 1px solid var(--border); }
+.login-box {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: center;
+    width: 390px;
+    max-width: 100%;
+    padding: 34px;
+    background: white;
+    border-radius: 18px;
+    border: 1px solid #d6e1d2;
+    box-shadow: 0 18px 45px rgba(40, 89, 53, 0.12);
+}
 .login-box form, .form-grid { display: grid; gap: 8px; }
 .login-box input, .form-grid input, .form-grid select, .form-grid textarea, .filter input {
     width: 100%;
@@ -122,6 +133,177 @@ h1 { margin-top: 0; color: var(--green-dark); }
     border-radius: 6px;
     padding: 9px;
     background: white;
+}
+.login-page {
+    min-height: calc(100vh - 48px);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 72px minmax(0, 1fr);
+    align-items: center;
+    gap: 0 28px;
+    max-width: none;
+    margin: 24px auto;
+}
+.container.login-container {
+    max-width: none;
+    width: 100%;
+    padding: 0 24px;
+}
+.login-topbar {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 72px;
+    padding: 10px 18px;
+    border: 1px solid #d1dec9;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 8px 24px rgba(40, 89, 53, 0.07);
+}
+.login-topbar-brand { display: flex; align-items: center; gap: 10px; }
+.login-topbar-brand h1 {
+    margin: 0;
+    font-size: 21px;
+}
+.small-brand-mark { width: 46px; height: 46px; border-radius: 12px; }
+.small-brand-mark svg { width: 32px; height: 32px; }
+.login-topbar-date {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #667068;
+    font-size: 13px;
+}
+.login-topbar-date strong { color: var(--green-dark); }
+.login-showcase {
+    grid-column: 1;
+    grid-row: 2;
+    position: relative;
+    width: 100%;
+    height: calc(100vh - 150px);
+    min-height: 450px;
+    padding: 0;
+    border: 1px solid #d1dec9;
+    border-radius: 22px;
+    background: linear-gradient(145deg, #f8fbf6 0%, #edf5e9 100%);
+    overflow: hidden;
+}
+.login-brand {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.brand-mark {
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    border-radius: 16px;
+    background: var(--green);
+    color: white;
+    box-shadow: 0 8px 18px rgba(63, 125, 75, 0.18);
+}
+.brand-mark svg {
+    width: 42px;
+    height: 42px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.login-brand p {
+    margin: 0 0 3px;
+    color: #728077;
+    font-size: 13px;
+}
+.login-brand h1 {
+    margin: 0;
+    color: var(--green-dark);
+    font-size: 25px;
+}
+.plant-illustration {
+    position: absolute;
+    inset: 0;
+}
+.plant-illustration svg { width: 100%; height: 100%; display: block; }
+.login-date {
+    position: absolute;
+    top: 24px;
+    left: 24px;
+    z-index: 3;
+    display: grid;
+    gap: 2px;
+    padding: 8px 11px;
+    border: 1px solid #d3dfce;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.88);
+    text-align: left;
+    direction: rtl;
+}
+.login-date span { color: #778078; font-size: 11px; }
+.login-date strong { color: var(--green-dark); font-size: 12px; }
+.login-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+.login-heading p {
+    margin: 0 0 3px;
+    color: #79847b;
+    font-size: 13px;
+}
+.login-heading h2 {
+    margin: 0;
+    color: var(--green-dark);
+    font-size: 24px;
+}
+.login-icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #e3efdf;
+    color: var(--green-dark);
+}
+.login-icon svg {
+    width: 26px;
+    height: 26px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.login-box label {
+    margin-top: 8px;
+    color: #455448;
+    font-size: 14px;
+    font-weight: bold;
+}
+.login-box input {
+    height: 46px;
+    border: 1px solid #ccd8c7;
+    border-radius: 9px;
+    padding: 10px 12px;
+}
+.login-box input:focus {
+    outline: none;
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(63, 125, 75, 0.12);
+}
+.login-box button {
+    height: 46px;
+    margin-top: 16px;
+    border-radius: 9px;
+    font-size: 15px;
+    font-weight: bold;
 }
 .form-grid { max-width: 700px; background: white; padding: 20px; border-radius: 10px; border: 1px solid var(--border); }
 .operation-form {
@@ -204,6 +386,21 @@ h1 { margin-top: 0; color: var(--green-dark); }
 .form-grid button { margin-top: 8px; }
 .checkbox { display: flex; align-items: center; gap: 8px; }
 .checkbox input { width: auto; }
+.password-field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+}
+.password-field input { direction: ltr; text-align: left; }
+.password-toggle {
+    min-width: 68px;
+    height: 38px;
+    margin: 0;
+    padding: 6px 10px;
+    background: #edf4ea;
+    color: var(--green-dark);
+    border: 1px solid #cbd8c6;
+}
 .confidential-checkbox {
     width: fit-content;
     margin-top: 4px;
@@ -264,6 +461,36 @@ th { background: #edf3ea; }
     color: var(--green-dark);
     font-weight: bold;
     text-decoration: none;
+}
+.common-welcome {
+    position: relative;
+}
+.welcome-store-name {
+    position: absolute;
+    right: 50%;
+    transform: translateX(50%);
+    color: var(--green-dark);
+    font-size: 18px;
+    font-weight: bold;
+    white-space: nowrap;
+}
+.home-icon-link {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid #b9ccb3;
+    border-radius: 9px;
+    background: #edf5ea;
+}
+.home-icon-link svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 .welcome-logout { margin: 0; }
 .welcome-logout button {
@@ -488,11 +715,17 @@ th { background: #edf3ea; }
     .dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .dashboard-layout { grid-template-columns: 210px minmax(0, 1fr); }
+    .login-page {
+        grid-template-columns: 1fr 360px;
+        gap: 20px;
+    }
+    .login-showcase { height: calc(100vh - 150px); min-height: 470px; }
 }
 @media (max-width: 650px) {
     .topbar { align-items: flex-start; flex-direction: column; }
     .topbar nav { flex-wrap: wrap; }
     .common-welcome { margin: 10px 16px 0; }
+    .welcome-store-name { position: static; transform: none; font-size: 15px; }
     .topbar-user { width: 100%; margin-right: 0; flex-wrap: wrap; }
     .welcome-panel { align-items: center; }
     .welcome-user { flex-wrap: wrap; }
@@ -505,4 +738,24 @@ th { background: #edf3ea; }
     .dashboard-main { grid-column: 1; }
     .operation-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .operation-action { min-width: 0; }
+    .login-page {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto auto;
+        gap: 16px;
+        margin: 12px auto;
+    }
+    .login-topbar { grid-column: 1; grid-row: 1; height: auto; }
+    .login-topbar-date { display: grid; text-align: left; }
+    .login-showcase { grid-column: 1; grid-row: 2; height: 250px; }
+    .login-box { grid-column: 1; grid-row: 3; }
+    .login-showcase {
+        min-height: 250px;
+        padding: 16px;
+    }
+    .login-brand h1 { font-size: 20px; }
+    .brand-mark { width: 48px; height: 48px; }
+    .plant-illustration { height: 150px; left: 10px; right: 10px; bottom: 6px; }
+    .plant-illustration svg { height: 100%; object-fit: contain; }
+    .login-date { top: 14px; left: 14px; }
+    .login-box { width: 100%; padding: 24px 20px; }
 }
