@@ -1,0 +1,27 @@
+@model Plant_Nursery.Controllers.UserPermissionsViewModel
+@{
+    ViewData["Title"] = "صلاحيات المستخدم";
+}
+
+<h1>صلاحيات المستخدم: @Model.UserName</h1>
+<form method="post" asp-action="Permissions" class="form-grid permissions-form">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="UserId" />
+
+    <fieldset class="permissions-fieldset">
+        <legend>الشاشات والعمليات المتاحة</legend>
+        @foreach (var permission in Plant_Nursery.Models.PermissionNames.Labels)
+        {
+            <label class="checkbox permission-checkbox">
+                <input type="checkbox"
+                       name="SelectedPermissions"
+                       value="@permission.Key"
+                       @(Model.SelectedPermissions.Contains(permission.Key) ? "checked" : "") />
+                <span>@permission.Value</span>
+            </label>
+        }
+    </fieldset>
+
+    <button type="submit">حفظ الصلاحيات</button>
+    <a href="/Users" class="button secondary">إلغاء</a>
+</form>

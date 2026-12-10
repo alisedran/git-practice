@@ -22,8 +22,12 @@
         {
             <tr>
                 <td>@user.UserName</td>
-                <td>@string.Join("، ", user.Roles.Select(role => role == "عامل سري" ? "عامل خاص" : role))</td>
                 <td>
+                    <div>@string.Join("، ", user.Roles.Select(role => role == "عامل سري" ? "عامل خاص" : role))</div>
+                    <small>@user.Permissions.Count صلاحية</small>
+                </td>
+                <td>
+                    <a href="/Users/Permissions/@user.Id" class="button secondary">تعديل الصلاحيات</a>
                     <a href="/Users/ChangePassword/@user.Id" class="button secondary">تغيير كلمة المرور</a>
                     @if (user.UserName != "admin")
                     {

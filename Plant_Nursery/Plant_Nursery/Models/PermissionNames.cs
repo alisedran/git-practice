@@ -1,0 +1,57 @@
+using System.Security.Claims;
+
+namespace Plant_Nursery.Models;
+
+public static class PermissionNames
+{
+    public const string ClaimType = "permission";
+
+    public const string Operations = "Operations";
+    public const string Purchase = "Purchase";
+    public const string Sale = "Sale";
+    public const string Expense = "Expense";
+    public const string Withdrawal = "Withdrawal";
+    public const string Repayment = "Repayment";
+    public const string PrivateOperations = "PrivateOperations";
+    public const string Products = "Products";
+    public const string DailyReport = "DailyReport";
+    public const string MonthlyReport = "MonthlyReport";
+    public const string Users = "Users";
+
+    public static readonly IReadOnlyDictionary<string, string> Labels =
+        new Dictionary<string, string>
+        {
+            [Operations] = "عرض العمليات",
+            [Purchase] = "تسجيل المشتريات",
+            [Sale] = "تسجيل المبيعات",
+            [Expense] = "تسجيل المصروفات",
+            [Withdrawal] = "تسجيل السحوبات",
+            [Repayment] = "تسجيل التسديدات",
+            [PrivateOperations] = "العمليات الخاصة",
+            [Products] = "المنتجات والخدمات",
+            [DailyReport] = "التقرير اليومي",
+            [MonthlyReport] = "التقرير الشهري",
+            [Users] = "الأدوار والمستخدمون"
+        };
+
+    public static bool HasPermission(ClaimsPrincipal user, string permission)
+    {
+        if (user.IsInRole("مدير"))
+        {
+            return true;
+        }
+
+        return user.HasClaim(ClaimType, permission)
+            || (permission == PrivateOperations && user.IsInRole("عامل سري"));
+    }
+
+    public static string PermissionFor(OperationType type) => type switch
+    {
+        OperationType.Purchase => Purchase,
+        OperationType.Sale => Sale,
+        OperationType.Expense => Expense,
+        OperationType.Withdrawal => Withdrawal,
+        OperationType.Repayment => Repayment,
+        _ => Operations
+    };
+}

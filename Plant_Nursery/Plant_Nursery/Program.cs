@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Plant_Nursery.Data;
 using Plant_Nursery.Models;
+using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -75,6 +76,13 @@ using (var scope = app.Services.CreateScope())
     if (!await userManager.IsInRoleAsync(manager, "مدير"))
     {
         await userManager.AddToRoleAsync(manager, "مدير");
+    }
+    await EnsureUserPermissionsAsync(userManager, roleManager, manager);
+
+    var users = await userManager.Users.ToListAsync();
+    foreach (var user in users)
+    {
+        await EnsureUserPermissionsAsync(userManager, roleManager, user);
     }
 
     if (!await db.Products.AnyAsync())
@@ -256,6 +264,52 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
     foreach (var statement in statements)
     {
         await db.Database.ExecuteSqlRawAsync(statement);
+    }
+}
+
+async Task EnsureUserPermissionsAsync(
+    UserManager<IdentityUser> userManager,
+    RoleManager<IdentityRole> roleManager,
+    IdentityUser user)
+{
+    var roles = await userManager.GetRolesAsync(user);
+    var existingClaims = await userManager.GetClaimsAsync(user);
+    var existingPermissionClaims = existingClaims
+        .Where(x => x.Type == PermissionNames.ClaimType)
+        .Select(x => x.Value)
+        .ToHashSet(StringComparer.Ordinal);
+
+    var defaultPermissions = new HashSet<string>(StringComparer.Ordinal);
+    if (roles.Contains("مدير"))
+    {
+        defaultPermissions.UnionWith(PermissionNames.Labels.Keys);
+    }
+    else
+    {
+        defaultPermissions.UnionWith(
+        [
+            PermissionNames.Operations,
+            PermissionNames.Purchase,
+            PermissionNames.Sale,
+            PermissionNames.Expense,
+            PermissionNames.Withdrawal,
+            PermissionNames.Repayment,
+            PermissionNames.Products,
+            PermissionNames.DailyReport,
+            PermissionNames.MonthlyReport
+        ]);
+        if (roles.Contains("عامل سري"))
+        {
+            defaultPermissions.Add(PermissionNames.PrivateOperations);
+        }
+    }
+
+    foreach (var permission in defaultPermissions)
+    {
+        if (!existingPermissionClaims.Contains(permission))
+        {
+            await userManager.AddClaimAsync(user, new Claim(PermissionNames.ClaimType, permission));
+        }
     }
 }
 

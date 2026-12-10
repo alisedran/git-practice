@@ -451,6 +451,29 @@ h1 { margin-top: 0; color: var(--green-dark); }
     color: #7d4545;
     font-size: 13px;
 }
+.permissions-fieldset {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 8px 0;
+    padding: 12px;
+    border: 1px solid #cbd8c6;
+    border-radius: 10px;
+    background: #fafcf9;
+}
+.permissions-fieldset legend {
+    padding: 0 6px;
+    color: var(--green-dark);
+    font-weight: bold;
+}
+.permission-checkbox {
+    width: 100%;
+    margin: 0;
+    padding: 8px;
+    border: 1px solid #dce6d8;
+    border-radius: 8px;
+    background: white;
+}
 .errors { color: #a92e2e; }
 .required-marker { color: #a92e2e; font-weight: bold; }
 .optional-marker { color: #69736b; font-size: 12px; font-weight: normal; }

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Plant_Nursery.Data;
+using Plant_Nursery.Models;
 
 namespace Plant_Nursery.Controllers;
 
@@ -12,7 +13,8 @@ public sealed class HomeController(PlantNurseryDbContext db) : Controller
     public async Task<IActionResult> Index()
     {
         var today = DateTime.Today;
-        var canViewConfidential = User.IsInRole("مدير");
+        var canViewConfidential = User.IsInRole("مدير")
+            || PermissionNames.HasPermission(User, PermissionNames.PrivateOperations);
 
         var operations = await db.Operations.AsNoTracking()
             .Where(x => !x.IsDeleted)
@@ -38,6 +40,16 @@ public sealed class HomeController(PlantNurseryDbContext db) : Controller
         ViewBag.MonthWithdrawals = monthlyOperations.Where(x => x.Type == Models.OperationType.Withdrawal).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
         ViewBag.MonthRepayments = monthlyOperations.Where(x => x.Type == Models.OperationType.Repayment).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
         ViewBag.CanViewConfidential = canViewConfidential;
+        ViewBag.CanOperations = PermissionNames.HasPermission(User, PermissionNames.Operations);
+        ViewBag.CanPurchase = PermissionNames.HasPermission(User, PermissionNames.Purchase);
+        ViewBag.CanSale = PermissionNames.HasPermission(User, PermissionNames.Sale);
+        ViewBag.CanExpense = PermissionNames.HasPermission(User, PermissionNames.Expense);
+        ViewBag.CanWithdrawal = PermissionNames.HasPermission(User, PermissionNames.Withdrawal);
+        ViewBag.CanRepayment = PermissionNames.HasPermission(User, PermissionNames.Repayment);
+        ViewBag.CanProducts = PermissionNames.HasPermission(User, PermissionNames.Products);
+        ViewBag.CanDailyReport = PermissionNames.HasPermission(User, PermissionNames.DailyReport);
+        ViewBag.CanMonthlyReport = PermissionNames.HasPermission(User, PermissionNames.MonthlyReport);
+        ViewBag.CanUsers = PermissionNames.HasPermission(User, PermissionNames.Users);
         ViewBag.IsManager = User.IsInRole("مدير");
         ViewBag.IsConfidentialWorker = User.IsInRole("عامل سري");
         ViewBag.UserRole = User.IsInRole("مدير")

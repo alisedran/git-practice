@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Plant_Nursery.Data;
+using Plant_Nursery.Models;
 
 namespace Plant_Nursery.Controllers;
 
@@ -12,8 +13,13 @@ public sealed class ReportsController(PlantNurseryDbContext db) : Controller
     [HttpGet]
     public async Task<IActionResult> Daily(DateTime? date)
     {
+        if (!PermissionNames.HasPermission(User, PermissionNames.DailyReport))
+        {
+            return Forbid();
+        }
         var selectedDate = date?.Date ?? DateTime.Today;
-        var canViewConfidential = User.IsInRole("مدير");
+        var canViewConfidential = User.IsInRole("مدير")
+            || PermissionNames.HasPermission(User, PermissionNames.PrivateOperations);
         var operations = await db.Operations.AsNoTracking()
             .Where(x => !x.IsDeleted)
             .Where(x => x.OperationDate == selectedDate)
@@ -38,11 +44,16 @@ public sealed class ReportsController(PlantNurseryDbContext db) : Controller
     [HttpGet]
     public async Task<IActionResult> Monthly(int? year, int? month)
     {
+        if (!PermissionNames.HasPermission(User, PermissionNames.MonthlyReport))
+        {
+            return Forbid();
+        }
         var selectedYear = year is >= 2020 and <= 2100 ? year.Value : DateTime.Today.Year;
         var selectedMonth = month is >= 1 and <= 12 ? month.Value : DateTime.Today.Month;
         var from = new DateTime(selectedYear, selectedMonth, 1);
         var to = from.AddMonths(1);
-        var canViewConfidential = User.IsInRole("مدير");
+        var canViewConfidential = User.IsInRole("مدير")
+            || PermissionNames.HasPermission(User, PermissionNames.PrivateOperations);
 
         var operations = await db.Operations.AsNoTracking()
             .Where(x => !x.IsDeleted)

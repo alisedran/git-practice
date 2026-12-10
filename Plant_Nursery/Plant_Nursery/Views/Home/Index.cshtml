@@ -16,6 +16,8 @@
     </div>
 </section>
 
+@if ((bool)ViewBag.CanDailyReport)
+{
 <section class="summary-frame" aria-labelledby="today-summary-title">
     <div class="frame-heading">
         <span class="frame-icon" aria-hidden="true">
@@ -76,6 +78,7 @@
         </article>
     </div>
 </section>
+}
 
 <section aria-labelledby="actions-title">
     <div class="frame-heading services-heading">
@@ -86,6 +89,8 @@
     </div>
 
     <div class="dashboard-layout">
+        @if ((bool)ViewBag.CanMonthlyReport)
+        {
         <aside class="monthly-summary" aria-labelledby="month-summary-title">
             <h2 id="month-summary-title">ملخص الشهر</h2>
             <article class="monthly-card month-sales">
@@ -109,8 +114,11 @@
                 <strong>@(((decimal)ViewBag.MonthRepayments).ToString("N2"))</strong>
             </article>
         </aside>
+        }
         <div class="dashboard-main">
         <div class="dashboard-grid">
+        @if ((bool)ViewBag.CanPurchase)
+        {
         <a class="dashboard-card" href="/Operations/Create?type=Purchase">
             <span class="dashboard-icon purchases-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M3 6h2l2 10h11l2-7H6M9 20h.01M17 20h.01"/></svg>
@@ -119,7 +127,10 @@
                 <strong>تسجيل شراء</strong>
             </span>
         </a>
+        }
 
+        @if ((bool)ViewBag.CanSale)
+        {
         <a class="dashboard-card" href="/Operations/Create?type=Sale">
             <span class="dashboard-icon sales-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M3 6h18v13H3zM7 6V4h10v2M3 10h18M8 14h3M14 14h3"/></svg>
@@ -128,7 +139,10 @@
                 <strong>تسجيل بيع</strong>
             </span>
         </a>
+        }
 
+        @if ((bool)ViewBag.CanExpense)
+        {
         <a class="dashboard-card" href="/Operations/Create?type=Expense">
             <span class="dashboard-icon expense-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM4 10h16M8 15h4"/></svg>
@@ -137,7 +151,10 @@
                 <strong>تسجيل مصروف</strong>
             </span>
         </a>
+        }
 
+        @if ((bool)ViewBag.CanWithdrawal)
+        {
         <a class="dashboard-card" href="/Operations/Create?type=Withdrawal">
             <span class="dashboard-icon withdrawals-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM8 11h8M12 7V3M9 5l3-2 3 2"/></svg>
@@ -146,7 +163,10 @@
                 <strong>تسجيل سحب</strong>
             </span>
         </a>
+        }
 
+        @if ((bool)ViewBag.CanRepayment)
+        {
         <a class="dashboard-card" href="/Operations/Create?type=Repayment">
             <span class="dashboard-icon repayment-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0015 6M18 18h-5v-5M21 12A9 9 0 006 6M6 6h5v5"/></svg>
@@ -155,7 +175,10 @@
                 <strong>تسجيل تسديد</strong>
             </span>
         </a>
+        }
 
+        @if ((bool)ViewBag.CanOperations)
+        {
         <a class="dashboard-card" href="/Operations">
             <span class="dashboard-icon operations-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg>
@@ -164,7 +187,10 @@
                 <strong>العمليات</strong>
             </span>
         </a>
+        }
 
+        @if ((bool)ViewBag.CanProducts)
+        {
         <a class="dashboard-card" href="/Products">
             <span class="dashboard-icon products-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M12 20V10M12 10C8 10 6 7 6 4c4 0 6 2 6 6zm0 0c4 0 6-3 6-6-4 0-6 2-6 6zM5 20h14"/></svg>
@@ -173,7 +199,10 @@
                 <strong>المنتجات والخدمات</strong>
             </span>
         </a>
+        }
 
+        @if ((bool)ViewBag.CanDailyReport)
+        {
         <a class="dashboard-card" href="/Reports/Daily">
             <span class="dashboard-icon daily-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M4 5h16v15H4zM4 9h16M8 3v4M16 3v4M8 13h3M13 13h3M8 16h3"/></svg>
@@ -182,7 +211,10 @@
                 <strong>التقرير اليومي</strong>
             </span>
         </a>
+        }
 
+        @if ((bool)ViewBag.CanMonthlyReport)
+        {
         <a class="dashboard-card" href="/Reports/Monthly">
             <span class="dashboard-icon monthly-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M4 19V8M9 19v-5M14 19V6M19 19V10M3 19h18"/></svg>
@@ -191,8 +223,9 @@
                 <strong>التقرير الشهري</strong>
             </span>
         </a>
+        }
 
-        @if ((bool)ViewBag.IsManager)
+        @if ((bool)ViewBag.CanUsers)
         {
             <a class="dashboard-card" href="/Users">
                 <span class="dashboard-icon users-icon" aria-hidden="true">

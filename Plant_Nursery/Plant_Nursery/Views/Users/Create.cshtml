@@ -22,5 +22,18 @@
         <option value="مدير">مدير</option>
     </select>
 
+    <fieldset class="permissions-fieldset">
+        <legend>صلاحيات المستخدم</legend>
+        @foreach (var permission in Plant_Nursery.Models.PermissionNames.Labels)
+        {
+            <label class="checkbox permission-checkbox">
+                <input type="checkbox"
+                       name="SelectedPermissions"
+                       value="@permission.Key" />
+                <span>@permission.Value</span>
+            </label>
+        }
+    </fieldset>
+
     <button type="submit">إنشاء المستخدم</button>
 </form>

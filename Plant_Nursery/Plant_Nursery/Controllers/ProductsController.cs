@@ -7,12 +7,16 @@ using Plant_Nursery.Models;
 namespace Plant_Nursery.Controllers;
 
 // إدارة المنتجات والخدمات متاحة للمدير والعامل المصرح لهما بالتسجيل.
-[Authorize(Roles = "مدير,عامل,عامل سري")]
+[Authorize]
 public sealed class ProductsController(PlantNurseryDbContext db) : Controller
 {
     // عرض جميع السلع والخدمات.
     public async Task<IActionResult> Index(string? search, CancellationToken cancellationToken)
     {
+        if (!PermissionNames.HasPermission(User, PermissionNames.Products))
+        {
+            return Forbid();
+        }
         var query = db.Products.AsNoTracking();
 
         if (!string.IsNullOrWhiteSpace(search))
@@ -25,12 +29,23 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
     }
 
     [HttpGet]
-    public IActionResult Create() => View(new Product());
+    public IActionResult Create()
+    {
+        if (!PermissionNames.HasPermission(User, PermissionNames.Products))
+        {
+            return Forbid();
+        }
+        return View(new Product());
+    }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([Bind("Name,Category,Price,IsService")] Product product)
     {
+        if (!PermissionNames.HasPermission(User, PermissionNames.Products))
+        {
+            return Forbid();
+        }
         product.Name = product.Name.Trim();
         product.Category = product.Category.Trim();
         if (await db.Products.AsNoTracking().AnyAsync(x => x.Name == product.Name))
@@ -64,6 +79,10 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
+        if (!PermissionNames.HasPermission(User, PermissionNames.Products))
+        {
+            return Forbid();
+        }
         var product = await db.Products.FindAsync(id);
         return product is null ? NotFound() : View(product);
     }
@@ -72,6 +91,10 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Category,Price,IsService")] Product product)
     {
+        if (!PermissionNames.HasPermission(User, PermissionNames.Products))
+        {
+            return Forbid();
+        }
         if (id != product.Id)
         {
             return BadRequest();

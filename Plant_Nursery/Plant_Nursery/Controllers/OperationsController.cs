@@ -13,7 +13,17 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
     // عرض العمليات مع إخفاء العمليات السرية من العامل العادي.
     public async Task<IActionResult> Index(OperationType? type, DateTime? date, bool? confidential)
     {
-        var canViewConfidential = User.IsInRole("مدير");
+        if (!PermissionNames.HasPermission(User, PermissionNames.Operations))
+        {
+            return Forbid();
+        }
+        var canViewConfidential = User.IsInRole("مدير")
+            || PermissionNames.HasPermission(User, PermissionNames.PrivateOperations);
+        if (confidential == true)
+        {
+            canViewConfidential = canViewConfidential
+                || PermissionNames.HasPermission(User, PermissionNames.PrivateOperations);
+        }
         var query = db.Operations.AsNoTracking()
             .Where(x => !x.IsDeleted)
             .Where(x => canViewConfidential || !x.IsConfidential);
@@ -46,7 +56,13 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
     [HttpGet]
     public async Task<IActionResult> Create(OperationType? type)
     {
-        ViewBag.CanMarkConfidential = User.IsInRole("مدير");
+        var permission = PermissionNames.PermissionFor(type ?? OperationType.Sale);
+        if (!PermissionNames.HasPermission(User, permission))
+        {
+            return Forbid();
+        }
+        ViewBag.CanMarkConfidential = User.IsInRole("مدير")
+            || PermissionNames.HasPermission(User, PermissionNames.PrivateOperations);
         var operation = new Operation
         {
             OperationDate = DateTime.Today,
@@ -63,7 +79,13 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         [Bind("Type,OperationDate,Category,Description,CashAmount,BankAmount,CreditAmount,TabbyAmount,TamaraAmount,IsConfidential,Party")]
         Operation operation)
     {
-        var canMarkConfidential = User.IsInRole("مدير");
+        var permission = PermissionNames.PermissionFor(operation.Type);
+        if (!PermissionNames.HasPermission(User, permission))
+        {
+            return Forbid();
+        }
+        var canMarkConfidential = User.IsInRole("مدير")
+            || PermissionNames.HasPermission(User, PermissionNames.PrivateOperations);
         if (!canMarkConfidential)
         {
             operation.IsConfidential = false;
@@ -137,7 +159,12 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
             return NotFound();
         }
 
-        var canViewConfidential = User.IsInRole("مدير");
+        var canViewConfidential = User.IsInRole("مدير")
+            || PermissionNames.HasPermission(User, PermissionNames.PrivateOperations);
+        if (!PermissionNames.HasPermission(User, PermissionNames.PermissionFor(operation.Type)))
+        {
+            return Forbid();
+        }
         if (operation.IsConfidential && !canViewConfidential)
         {
             return Forbid();
@@ -161,7 +188,12 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
             return NotFound();
         }
 
-        var canViewConfidential = User.IsInRole("مدير");
+        var canViewConfidential = User.IsInRole("مدير")
+            || PermissionNames.HasPermission(User, PermissionNames.PrivateOperations);
+        if (!PermissionNames.HasPermission(User, PermissionNames.PermissionFor(submitted.Type)))
+        {
+            return Forbid();
+        }
         if (!canViewConfidential)
         {
             submitted.IsConfidential = false;
@@ -242,6 +274,10 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)
     {
+        if (!PermissionNames.HasPermission(User, PermissionNames.Operations))
+        {
+            return Forbid();
+        }
         var operation = await db.Operations.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted);
         if (operation is null)
         {
