@@ -71,6 +71,11 @@ using (var scope = app.Services.CreateScope())
     if (!await db.Products.AnyAsync())
     {
         db.Products.AddRange(
+            new Product { Name = "نباتات الزينة", Category = "نباتات", Price = 0, IsService = false },
+            new Product { Name = "شتلات الفاكهة", Category = "نباتات", Price = 0, IsService = false },
+            new Product { Name = "أدوات الري", Category = "أدوات زراعية", Price = 0, IsService = false },
+            new Product { Name = "سماد عضوي", Category = "أسمدة", Price = 0, IsService = false },
+            new Product { Name = "مبيد زراعي", Category = "مبيدات", Price = 0, IsService = false },
             new Product { Name = "قص الزيل", Category = "خدمات الحدائق", Price = 0, IsService = true },
             new Product { Name = "الزراعة", Category = "خدمات الحدائق", Price = 0, IsService = true },
             new Product { Name = "مكافحة الآفات والأوبئة", Category = "خدمات الحدائق", Price = 0, IsService = true },
@@ -125,6 +130,9 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
         """,
         """
         ALTER TABLE [dbo].[Operations] ALTER COLUMN [Party] nvarchar(200) NULL;
+        """,
+        """
+        ALTER TABLE [dbo].[Operations] ALTER COLUMN [Description] nvarchar(300) NULL;
         """,
         """
         ALTER TABLE [dbo].[Products] ALTER COLUMN [Name] nvarchar(200) NOT NULL;

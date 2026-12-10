@@ -4,12 +4,27 @@
 }
 
 <h1>أحدث العمليات</h1>
-<div class="actions">
-    <a class="button" href="/Operations/Create?type=Purchase">شراء</a>
-    <a class="button" href="/Operations/Create?type=Sale">بيع</a>
-    <a class="button" href="/Operations/Create?type=Expense">مصروف</a>
-    <a class="button" href="/Operations/Create?type=Withdrawal">سحب</a>
-    <a class="button" href="/Operations/Create?type=Repayment">تسديد</a>
+<div class="operation-actions" aria-label="تسجيل العمليات">
+    <a class="operation-action purchase-action" href="/Operations/Create?type=Purchase" title="تسجيل مشتريات">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2l2 10h11l2-7H6M9 20h.01M17 20h.01"/></svg>
+        <span>مشتريات</span>
+    </a>
+    <a class="operation-action sale-action" href="/Operations/Create?type=Sale" title="تسجيل مبيعات">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v13H3zM7 6V4h10v2M3 10h18M8 14h3M14 14h3"/></svg>
+        <span>مبيعات</span>
+    </a>
+    <a class="operation-action expense-action" href="/Operations/Create?type=Expense" title="تسجيل مصروفات">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v12H4zM4 10h16M8 15h4"/></svg>
+        <span>مصروفات</span>
+    </a>
+    <a class="operation-action withdrawal-action" href="/Operations/Create?type=Withdrawal" title="تسجيل سحوبات">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v12H4zM8 11h8M12 7V3M9 5l3-2 3 2"/></svg>
+        <span>سحوبات</span>
+    </a>
+    <a class="operation-action repayment-action" href="/Operations/Create?type=Repayment" title="تسجيل تسديدات">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0015 6M18 18h-5v-5M21 12A9 9 0 006 6M6 6h5v5"/></svg>
+        <span>تسديدات</span>
+    </a>
 </div>
 
 <form method="get" class="filter">
@@ -38,7 +53,7 @@
     <table>
         <thead>
             <tr>
-                <th>التاريخ</th><th>النوع</th><th>التصنيف</th><th>الطرف</th><th>نقدا</th><th>بنك</th><th>أجل</th><th>سري</th><th>إجراءات</th>
+                <th>التاريخ</th><th>النوع</th><th>التصنيف</th><th>الطرف</th><th>نقدا</th><th>بنك</th><th>أجل</th><th>إجراءات</th>
             </tr>
         </thead>
         <tbody>
@@ -61,10 +76,9 @@
                 <td>@item.CashAmount.ToString("N2")</td>
                 <td>@item.BankAmount.ToString("N2")</td>
                 <td>@item.CreditAmount.ToString("N2")</td>
-                <td>@(item.IsConfidential ? "نعم" : "لا")</td>
                 <td>
                     <a href="/Operations/Edit/@item.Id">تعديل</a>
-                    @if (User.IsInRole("مدير") || User.IsInRole("عامل سري"))
+                    @if (User.IsInRole("مدير"))
                     {
                         <form method="post" action="/Operations/Delete/@item.Id" class="inline-form">
                             @Html.AntiForgeryToken()

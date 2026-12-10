@@ -3,31 +3,32 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>مشتل مشتل</title>
+    <title>الشاشة الرئيسية</title>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
-    <header class="topbar">
-        <a class="brand" href="/">مشتل مشتل</a>
+    @if (ViewContext.RouteData.Values["controller"]?.ToString() != "Home")
+    {
+    <section class="welcome-panel common-welcome" aria-label="لوحة التحكم">
+        <div class="welcome-user">
+            <a class="welcome-home-link" href="/">الشاشة الرئيسية</a>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <span class="role-badge">المستخدم: @User.Identity.Name</span>
+            }
+        </div>
         @if (User.Identity?.IsAuthenticated == true)
         {
-            <nav>
-                <a href="/Operations">العمليات</a>
-                <a href="/Operations/Create">تسجيل عملية</a>
-                <a href="/Reports/Daily">التقرير اليومي</a>
-                <a href="/Reports/Monthly">التقرير الشهري</a>
-                <a href="/Products">المنتجات والخدمات</a>
-                @if (User.IsInRole("مدير"))
-                {
-                    <a href="/Users">المستخدمون</a>
-                }
-                <form method="post" action="/Account/Logout">
+            <div class="welcome-actions">
+                <span class="today-date">@DateTime.Today.ToString("dddd، dd MMMM yyyy")</span>
+                <form method="post" action="/Account/Logout" class="welcome-logout">
                     @Html.AntiForgeryToken()
-                    <button type="submit">خروج (@User.Identity.Name)</button>
+                    <button type="submit">خروج</button>
                 </form>
-            </nav>
+            </div>
         }
-    </header>
+    </section>
+    }
     <main class="container">
         @RenderBody()
     </main>

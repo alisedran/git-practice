@@ -30,18 +30,19 @@ public sealed class Operation
     public string Category { get; set; } = string.Empty;
 
     [Display(Name = "البيان")]
-    public string Description { get; set; } = string.Empty;
+    [MaxLength(300)]
+    public string? Description { get; set; }
 
     [Display(Name = "مدفوع نقدا")]
-    [Range(0, double.MaxValue, ErrorMessage = "المبلغ غير صحيح")]
+    [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون المبلغ النقدي صفرًا أو أكبر")]
     public decimal CashAmount { get; set; }
 
     [Display(Name = "مدفوع بالبطاقة أو البنك")]
-    [Range(0, double.MaxValue, ErrorMessage = "المبلغ غير صحيح")]
+    [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون مبلغ البنك صفرًا أو أكبر")]
     public decimal BankAmount { get; set; }
 
     [Display(Name = "آجل")]
-    [Range(0, double.MaxValue, ErrorMessage = "المبلغ غير صحيح")]
+    [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون المبلغ الآجل صفرًا أو أكبر")]
     public decimal CreditAmount { get; set; }
 
     [Display(Name = "عملية سرية")]

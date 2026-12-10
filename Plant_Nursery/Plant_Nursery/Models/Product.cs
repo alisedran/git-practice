@@ -18,7 +18,7 @@ public sealed class Product
     public string Category { get; set; } = string.Empty;
 
     [Display(Name = "سعر البيع")]
-    [Range(0, double.MaxValue, ErrorMessage = "السعر غير صحيح")]
+    [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون سعر البيع صفرًا أو أكبر")]
     public decimal Price { get; set; }
 
     [Display(Name = "خدمة")]

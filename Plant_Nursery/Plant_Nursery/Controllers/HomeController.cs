@@ -12,17 +12,31 @@ public sealed class HomeController(PlantNurseryDbContext db) : Controller
     public async Task<IActionResult> Index()
     {
         var today = DateTime.Today;
-        var canViewConfidential = User.IsInRole("مدير") || User.IsInRole("عامل سري");
+        var canViewConfidential = User.IsInRole("مدير");
 
         var operations = await db.Operations
             .Where(x => !x.IsDeleted)
             .Where(x => x.OperationDate == today)
             .Where(x => canViewConfidential || !x.IsConfidential)
             .ToListAsync();
+        var monthStart = new DateTime(today.Year, today.Month, 1);
+        var monthEnd = monthStart.AddMonths(1);
+        var monthlyOperations = await db.Operations
+            .Where(x => !x.IsDeleted)
+            .Where(x => x.OperationDate >= monthStart && x.OperationDate < monthEnd)
+            .Where(x => canViewConfidential || !x.IsConfidential)
+            .ToListAsync();
 
         ViewBag.TodaySales = operations.Where(x => x.Type == Models.OperationType.Sale).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
         ViewBag.TodayExpenses = operations.Where(x => x.Type == Models.OperationType.Expense).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
         ViewBag.TodayPurchases = operations.Where(x => x.Type == Models.OperationType.Purchase).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
+        ViewBag.TodayWithdrawals = operations.Where(x => x.Type == Models.OperationType.Withdrawal).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
+        ViewBag.TodayRepayments = operations.Where(x => x.Type == Models.OperationType.Repayment).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
+        ViewBag.MonthSales = monthlyOperations.Where(x => x.Type == Models.OperationType.Sale).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
+        ViewBag.MonthPurchases = monthlyOperations.Where(x => x.Type == Models.OperationType.Purchase).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
+        ViewBag.MonthExpenses = monthlyOperations.Where(x => x.Type == Models.OperationType.Expense).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
+        ViewBag.MonthWithdrawals = monthlyOperations.Where(x => x.Type == Models.OperationType.Withdrawal).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
+        ViewBag.MonthRepayments = monthlyOperations.Where(x => x.Type == Models.OperationType.Repayment).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
         ViewBag.CanViewConfidential = canViewConfidential;
         ViewBag.IsManager = User.IsInRole("مدير");
         ViewBag.IsConfidentialWorker = User.IsInRole("عامل سري");

@@ -13,7 +13,7 @@ public sealed class ReportsController(PlantNurseryDbContext db) : Controller
     public async Task<IActionResult> Daily(DateTime? date)
     {
         var selectedDate = date?.Date ?? DateTime.Today;
-        var canViewConfidential = User.IsInRole("مدير") || User.IsInRole("عامل سري");
+        var canViewConfidential = User.IsInRole("مدير");
         var operations = await db.Operations
             .Where(x => !x.IsDeleted)
             .Where(x => x.OperationDate == selectedDate)
@@ -40,7 +40,7 @@ public sealed class ReportsController(PlantNurseryDbContext db) : Controller
         var selectedMonth = month is >= 1 and <= 12 ? month.Value : DateTime.Today.Month;
         var from = new DateTime(selectedYear, selectedMonth, 1);
         var to = from.AddMonths(1);
-        var canViewConfidential = User.IsInRole("مدير") || User.IsInRole("عامل سري");
+        var canViewConfidential = User.IsInRole("مدير");
 
         var operations = await db.Operations
             .Where(x => !x.IsDeleted)

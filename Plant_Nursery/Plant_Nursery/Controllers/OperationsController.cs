@@ -13,7 +13,7 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
     // عرض العمليات مع إخفاء العمليات السرية من العامل العادي.
     public async Task<IActionResult> Index(OperationType? type, DateTime? date, bool? confidential)
     {
-        var canViewConfidential = User.IsInRole("مدير") || User.IsInRole("عامل سري");
+        var canViewConfidential = User.IsInRole("مدير");
         var query = db.Operations
             .Where(x => !x.IsDeleted)
             .Where(x => canViewConfidential || !x.IsConfidential);
@@ -46,11 +46,12 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
     [HttpGet]
     public async Task<IActionResult> Create(OperationType? type)
     {
-        ViewBag.CanMarkConfidential = User.IsInRole("مدير") || User.IsInRole("عامل سري");
+        ViewBag.CanMarkConfidential = User.IsInRole("مدير");
         var operation = new Operation
         {
             OperationDate = DateTime.Today,
-            Type = type ?? OperationType.Sale
+            Type = type ?? OperationType.Sale,
+            Category = type == OperationType.Withdrawal ? "سحب المالك" : string.Empty
         };
         await PrepareCategoryOptionsAsync(operation.Type);
         return View(operation);
@@ -60,7 +61,26 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Operation operation)
     {
-        var canMarkConfidential = User.IsInRole("مدير") || User.IsInRole("عامل سري");
+        var canMarkConfidential = User.IsInRole("مدير");
+        if (!canMarkConfidential)
+        {
+            operation.IsConfidential = false;
+        }
+        operation.CashAmount = NormalizeAmount(operation.CashAmount);
+        operation.BankAmount = NormalizeAmount(operation.BankAmount);
+        operation.CreditAmount = NormalizeAmount(operation.CreditAmount);
+        if (operation.Type == OperationType.Withdrawal || operation.Type == OperationType.Repayment)
+        {
+            operation.CreditAmount = 0;
+        }
+        operation.Party = NormalizeOptionalText(operation.Party);
+        operation.Description = NormalizeOptionalText(operation.Description);
+        if (operation.CashAmount < 0)
+            ModelState.AddModelError(nameof(operation.CashAmount), "يجب أن يكون المبلغ النقدي صفرًا أو أكبر.");
+        if (operation.BankAmount < 0)
+            ModelState.AddModelError(nameof(operation.BankAmount), "يجب أن يكون مبلغ البنك صفرًا أو أكبر.");
+        if (operation.CreditAmount < 0)
+            ModelState.AddModelError(nameof(operation.CreditAmount), "يجب أن يكون المبلغ الآجل صفرًا أو أكبر.");
         if (operation.IsConfidential && !canMarkConfidential)
         {
             ModelState.AddModelError(nameof(operation.IsConfidential), "ليس لديك صلاحية لتسجيل عملية سرية");
@@ -103,7 +123,7 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
             return NotFound();
         }
 
-        var canViewConfidential = User.IsInRole("مدير") || User.IsInRole("عامل سري");
+        var canViewConfidential = User.IsInRole("مدير");
         if (operation.IsConfidential && !canViewConfidential)
         {
             return Forbid();
@@ -124,7 +144,27 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
             return NotFound();
         }
 
-        var canViewConfidential = User.IsInRole("مدير") || User.IsInRole("عامل سري");
+        var canViewConfidential = User.IsInRole("مدير");
+        if (!canViewConfidential)
+        {
+            submitted.IsConfidential = false;
+        }
+        submitted.CashAmount = NormalizeAmount(submitted.CashAmount);
+        submitted.BankAmount = NormalizeAmount(submitted.BankAmount);
+        submitted.CreditAmount = NormalizeAmount(submitted.CreditAmount);
+        if (submitted.Type == OperationType.Withdrawal || submitted.Type == OperationType.Repayment)
+        {
+            submitted.CreditAmount = 0;
+        }
+        submitted.Party = NormalizeOptionalText(submitted.Party);
+        submitted.Description = NormalizeOptionalText(submitted.Description);
+        if (submitted.CashAmount < 0)
+            ModelState.AddModelError(nameof(submitted.CashAmount), "يجب أن يكون المبلغ النقدي صفرًا أو أكبر.");
+        if (submitted.BankAmount < 0)
+            ModelState.AddModelError(nameof(submitted.BankAmount), "يجب أن يكون مبلغ البنك صفرًا أو أكبر.");
+        if (submitted.CreditAmount < 0)
+            ModelState.AddModelError(nameof(submitted.CreditAmount), "يجب أن يكون المبلغ الآجل صفرًا أو أكبر.");
+
         if (operation.IsConfidential && !canViewConfidential)
         {
             return Forbid();
@@ -167,7 +207,7 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    [Authorize(Roles = "مدير,عامل سري")]
+    [Authorize(Roles = "مدير")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)
@@ -178,7 +218,7 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
             return NotFound();
         }
 
-        if (operation.IsConfidential && !User.IsInRole("مدير") && !User.IsInRole("عامل سري"))
+        if (operation.IsConfidential && !User.IsInRole("مدير"))
         {
             return Forbid();
         }
@@ -200,20 +240,15 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
 
     private async Task<Dictionary<string, List<string>>> GetCategoryOptionsAsync()
     {
-        var products = await db.Products
-            .Where(x => !x.IsService)
-            .OrderBy(x => x.Name)
-            .Select(x => x.Name)
-            .ToListAsync();
-        var saleItems = await db.Products
+        var productOptions = await db.Products
             .OrderBy(x => x.Name)
             .Select(x => x.Name)
             .ToListAsync();
 
         return new Dictionary<string, List<string>>
         {
-            ["Purchase"] = products,
-            ["Sale"] = saleItems,
+            ["Purchase"] = productOptions,
+            ["Sale"] = productOptions,
             ["Expense"] =
             [
                 "السيارات",
@@ -238,5 +273,15 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         return options.TryGetValue(type.ToString(), out var categories)
             ? categories
             : [];
+    }
+
+    private static string? NormalizeOptionalText(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
+
+    private static decimal NormalizeAmount(decimal value)
+    {
+        return value;
     }
 }

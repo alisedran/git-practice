@@ -2,17 +2,25 @@
     ViewData["Title"] = "الرئيسية";
 }
 
-<section class="welcome-panel" aria-label="ملخص المستخدم">
-    <div>
-        <p class="eyebrow">لوحة التحكم</p>
+<section class="welcome-panel" aria-label="لوحة التحكم">
+    <div class="welcome-user">
         <h1>مرحبا، @User.Identity?.Name</h1>
         <span class="role-badge">@ViewBag.UserRole</span>
     </div>
-    <div class="today-date">@DateTime.Today.ToString("dddd، dd MMMM yyyy")</div>
+    <div class="welcome-actions">
+        <span class="today-date">@DateTime.Today.ToString("dddd، dd MMMM yyyy")</span>
+        <form method="post" action="/Account/Logout" class="welcome-logout">
+            @Html.AntiForgeryToken()
+            <button type="submit">خروج</button>
+        </form>
+    </div>
 </section>
 
-<section aria-labelledby="today-summary-title">
-    <div class="section-heading">
+<section class="summary-frame" aria-labelledby="today-summary-title">
+    <div class="frame-heading">
+        <span class="frame-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15v-3M12 15V8M16 15v-5"/></svg>
+        </span>
         <h2 id="today-summary-title">ملخص اليوم</h2>
     </div>
 
@@ -46,22 +54,105 @@
                 <strong>@(((decimal)ViewBag.TodayExpenses).ToString("N2"))</strong>
             </div>
         </article>
+
+        <article class="summary-card withdrawals">
+            <div class="summary-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM8 11h8M12 7V3M9 5l3-2 3 2"/></svg>
+            </div>
+            <div>
+                <span>السحوبات</span>
+                <strong>@(((decimal)ViewBag.TodayWithdrawals).ToString("N2"))</strong>
+            </div>
+        </article>
+
+        <article class="summary-card repayments">
+            <div class="summary-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0015 6M18 18h-5v-5M21 12A9 9 0 006 6M6 6h5v5"/></svg>
+            </div>
+            <div>
+                <span>التسديدات</span>
+                <strong>@(((decimal)ViewBag.TodayRepayments).ToString("N2"))</strong>
+            </div>
+        </article>
     </div>
 </section>
 
 <section aria-labelledby="actions-title">
-    <div class="section-heading">
+    <div class="frame-heading services-heading">
+        <span class="frame-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>
+        </span>
         <h2 id="actions-title">الخدمات المتاحة</h2>
     </div>
 
-    <div class="dashboard-grid">
-        <a class="dashboard-card" href="/Operations/Create">
-            <span class="dashboard-icon create-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+    <div class="dashboard-layout">
+        <aside class="monthly-summary" aria-labelledby="month-summary-title">
+            <h2 id="month-summary-title">ملخص الشهر</h2>
+            <article class="monthly-card month-sales">
+                <span>المبيعات</span>
+                <strong>@(((decimal)ViewBag.MonthSales).ToString("N2"))</strong>
+            </article>
+            <article class="monthly-card month-purchases">
+                <span>المشتريات</span>
+                <strong>@(((decimal)ViewBag.MonthPurchases).ToString("N2"))</strong>
+            </article>
+            <article class="monthly-card month-expenses">
+                <span>المصروفات</span>
+                <strong>@(((decimal)ViewBag.MonthExpenses).ToString("N2"))</strong>
+            </article>
+            <article class="monthly-card month-withdrawals">
+                <span>السحوبات</span>
+                <strong>@(((decimal)ViewBag.MonthWithdrawals).ToString("N2"))</strong>
+            </article>
+            <article class="monthly-card month-repayments">
+                <span>التسديدات</span>
+                <strong>@(((decimal)ViewBag.MonthRepayments).ToString("N2"))</strong>
+            </article>
+        </aside>
+        <div class="dashboard-main">
+        <div class="dashboard-grid">
+        <a class="dashboard-card" href="/Operations/Create?type=Purchase">
+            <span class="dashboard-icon purchases-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M3 6h2l2 10h11l2-7H6M9 20h.01M17 20h.01"/></svg>
             </span>
             <span>
-                <strong>تسجيل عملية</strong>
-                <small>شراء أو بيع أو مصروف أو تسديد</small>
+                <strong>تسجيل شراء</strong>
+            </span>
+        </a>
+
+        <a class="dashboard-card" href="/Operations/Create?type=Sale">
+            <span class="dashboard-icon sales-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M3 6h18v13H3zM7 6V4h10v2M3 10h18M8 14h3M14 14h3"/></svg>
+            </span>
+            <span>
+                <strong>تسجيل بيع</strong>
+            </span>
+        </a>
+
+        <a class="dashboard-card" href="/Operations/Create?type=Expense">
+            <span class="dashboard-icon expense-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM4 10h16M8 15h4"/></svg>
+            </span>
+            <span>
+                <strong>تسجيل مصروف</strong>
+            </span>
+        </a>
+
+        <a class="dashboard-card" href="/Operations/Create?type=Withdrawal">
+            <span class="dashboard-icon withdrawals-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM8 11h8M12 7V3M9 5l3-2 3 2"/></svg>
+            </span>
+            <span>
+                <strong>تسجيل سحب</strong>
+            </span>
+        </a>
+
+        <a class="dashboard-card" href="/Operations/Create?type=Repayment">
+            <span class="dashboard-icon repayment-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0015 6M18 18h-5v-5M21 12A9 9 0 006 6M6 6h5v5"/></svg>
+            </span>
+            <span>
+                <strong>تسجيل تسديد</strong>
             </span>
         </a>
 
@@ -71,7 +162,6 @@
             </span>
             <span>
                 <strong>العمليات</strong>
-                <small>@(ViewBag.CanViewConfidential ? "عرض كافة العمليات المتاحة" : "عرض العمليات غير السرية")</small>
             </span>
         </a>
 
@@ -81,7 +171,6 @@
             </span>
             <span>
                 <strong>المنتجات والخدمات</strong>
-                <small>النباتات والأدوات والأسمدة والمبيدات والخدمات</small>
             </span>
         </a>
 
@@ -91,7 +180,6 @@
             </span>
             <span>
                 <strong>التقرير اليومي</strong>
-                <small>إجماليات نقد وبنك وآجل لليوم</small>
             </span>
         </a>
 
@@ -101,7 +189,6 @@
             </span>
             <span>
                 <strong>التقرير الشهري</strong>
-                <small>مبيعات ومشتريات ومصروفات وتسديدات</small>
             </span>
         </a>
 
@@ -113,7 +200,6 @@
                 </span>
                 <span>
                     <strong>المستخدمون والأدوار</strong>
-                    <small>إدارة حسابات العاملين والصلاحيات</small>
                 </span>
             </a>
         }
@@ -126,9 +212,11 @@
                 </span>
                 <span>
                     <strong>العمليات السرية</strong>
-                    <small>متاح للمدير والعامل السري فقط</small>
                 </span>
             </a>
         }
+
+    </div>
+        </div>
     </div>
 </section>

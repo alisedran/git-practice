@@ -25,7 +25,7 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
         builder.Entity<Product>().Property(x => x.Price).HasPrecision(18, 2);
 
         builder.Entity<Operation>().Property(x => x.OperationDate).IsRequired();
-        builder.Entity<Operation>().Property(x => x.Description).HasMaxLength(300);
+        builder.Entity<Operation>().Property(x => x.Description).HasMaxLength(300).IsRequired(false);
         builder.Entity<Operation>().Property(x => x.Category).HasMaxLength(100).IsRequired();
         builder.Entity<Operation>().Property(x => x.Party).HasMaxLength(200);
         builder.Entity<Operation>().Property(x => x.CreatedBy).HasMaxLength(256).IsRequired();

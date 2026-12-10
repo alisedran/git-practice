@@ -31,6 +31,11 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Product product)
     {
+        if (product.Price < 0)
+        {
+            ModelState.AddModelError(nameof(product.Price), "يجب أن يكون سعر البيع صفرًا أو أكبر.");
+            product.Price = 0;
+        }
         if (!ModelState.IsValid)
         {
             return View(product);
@@ -58,6 +63,11 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
             return BadRequest();
         }
 
+        if (product.Price < 0)
+        {
+            ModelState.AddModelError(nameof(product.Price), "يجب أن يكون سعر البيع صفرًا أو أكبر.");
+            product.Price = 0;
+        }
         if (!ModelState.IsValid)
         {
             return View(product);
