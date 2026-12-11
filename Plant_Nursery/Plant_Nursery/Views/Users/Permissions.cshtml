@@ -9,11 +9,14 @@
         <h1>تعديل الصلاحيات</h1>
         <span class="permissions-user-name">@Model.UserName</span>
     </div>
-    <span class="users-permissions-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="M12 3 4 6v5c0 5 3.4 8.5 8 10 4.6-1.5 8-5 8-10V6zm-3 9 2 2 4-4"/></svg>
-    </span>
+    <div class="form-heading-actions">
+        <button type="submit" form="permissions-form" class="header-save-button">حفظ الصلاحيات</button>
+        <span class="users-permissions-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 3 4 6v5c0 5 3.4 8.5 8 10 4.6-1.5 8-5 8-10V6zm-3 9 2 2 4-4"/></svg>
+        </span>
+    </div>
 </header>
-<form method="post" asp-action="Permissions" class="form-grid permissions-form">
+<form id="permissions-form" method="post" asp-action="Permissions" class="form-grid permissions-form">
     @Html.AntiForgeryToken()
     <input type="hidden" asp-for="UserId" />
 
@@ -32,6 +35,5 @@
         }
     </fieldset>
 
-    <button type="submit">حفظ الصلاحيات</button>
     <a href="/Users" class="button secondary">إلغاء</a>
 </form>

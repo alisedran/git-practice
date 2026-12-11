@@ -153,6 +153,26 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
             ALTER TABLE [dbo].[Operations] ADD [IsDeleted] bit NOT NULL CONSTRAINT [DF_Operations_IsDeleted] DEFAULT(CAST(0 AS bit));
         """,
         """
+        IF OBJECT_ID(N'dbo.DailyOperationSheets', N'U') IS NULL
+            CREATE TABLE [dbo].[DailyOperationSheets] (
+                [Id] int IDENTITY(1,1) NOT NULL CONSTRAINT [PK_DailyOperationSheets] PRIMARY KEY,
+                [OperationDate] date NOT NULL,
+                [CreatedBy] nvarchar(256) NOT NULL,
+                [CreatedAt] datetime2 NOT NULL,
+                [UpdatedBy] nvarchar(256) NULL,
+                [UpdatedAt] datetime2 NULL
+            );
+        """,
+        """
+        IF COL_LENGTH('dbo.Operations', 'DailyOperationSheetId') IS NULL
+            ALTER TABLE [dbo].[Operations] ADD [DailyOperationSheetId] int NULL;
+        """,
+        """
+        IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name='FK_Operations_DailyOperationSheets_DailyOperationSheetId')
+            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [FK_Operations_DailyOperationSheets_DailyOperationSheetId]
+                FOREIGN KEY ([DailyOperationSheetId]) REFERENCES [dbo].[DailyOperationSheets] ([Id]);
+        """,
+        """
         ALTER TABLE [dbo].[Operations] ALTER COLUMN [Category] nvarchar(100) NOT NULL;
         """,
         """
@@ -260,6 +280,14 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
         """
         IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Operations_OperationDate_IsDeleted_IsConfidential')
             CREATE INDEX [IX_Operations_OperationDate_IsDeleted_IsConfidential] ON [dbo].[Operations] ([OperationDate], [IsDeleted], [IsConfidential]);
+        """,
+        """
+        IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Operations_DailyOperationSheetId')
+            CREATE INDEX [IX_Operations_DailyOperationSheetId] ON [dbo].[Operations] ([DailyOperationSheetId]) WHERE [DailyOperationSheetId] IS NOT NULL;
+        """,
+        """
+        IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_DailyOperationSheets_OperationDate')
+            CREATE UNIQUE INDEX [IX_DailyOperationSheets_OperationDate] ON [dbo].[DailyOperationSheets] ([OperationDate]);
         """,
         """
         IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Products_Name')

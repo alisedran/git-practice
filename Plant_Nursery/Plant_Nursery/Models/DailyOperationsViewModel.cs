@@ -1,0 +1,39 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace Plant_Nursery.Models;
+
+public sealed class DailyOperationsViewModel
+{
+    [Required(ErrorMessage = "التاريخ مطلوب")]
+    [DataType(DataType.Date)]
+    public DateTime OperationDate { get; set; } = DateTime.Today;
+
+    public List<DailyOperationRowViewModel> Rows { get; set; } = [];
+}
+
+public sealed class DailyOperationRowViewModel
+{
+    public OperationType Type { get; set; }
+
+    public string Label { get; set; } = string.Empty;
+
+    [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون المبلغ صفرًا أو أكبر")]
+    public decimal CashAmount { get; set; }
+
+    [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون المبلغ صفرًا أو أكبر")]
+    public decimal BankAmount { get; set; }
+
+    [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون المبلغ صفرًا أو أكبر")]
+    public decimal CreditAmount { get; set; }
+
+    [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون المبلغ صفرًا أو أكبر")]
+    public decimal TabbyAmount { get; set; }
+
+    [Range(typeof(decimal), "0", "79228162514264337543950335", ErrorMessage = "يجب أن يكون المبلغ صفرًا أو أكبر")]
+    public decimal TamaraAmount { get; set; }
+
+    [MaxLength(300, ErrorMessage = "التفاصيل يجب ألا تتجاوز 300 حرف")]
+    public string? Description { get; set; }
+
+    public decimal Total => CashAmount + BankAmount + CreditAmount + TabbyAmount + TamaraAmount;
+}

@@ -1,0 +1,90 @@
+@model DailyOperationsViewModel
+@{
+    ViewData["Title"] = "العمليات اليومية";
+}
+
+<header class="form-page-heading">
+    <div>
+        <h1>العمليات اليومية</h1>
+    </div>
+    <div class="form-heading-actions">
+        <button type="submit" form="daily-operations-form" class="header-save-button">حفظ العمليات اليومية</button>
+        <span class="form-heading-mark" aria-hidden="true">✦</span>
+    </div>
+</header>
+
+@if (TempData["Success"] is string success)
+{
+    <div class="daily-operations-success" role="status">@success</div>
+}
+
+<form id="daily-operations-form" method="post" action="/DailyOperations/Save" class="form-grid daily-operations-form">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="errors"></div>
+    <div class="field-row">
+        <label asp-for="OperationDate">التاريخ</label>
+        <div class="field-control">
+            <input asp-for="OperationDate" type="date" required />
+            <span asp-validation-for="OperationDate" class="errors"></span>
+        </div>
+    </div>
+
+    <div class="daily-operations-table-wrap">
+        <table class="daily-operations-table">
+            <thead>
+                <tr>
+                    <th scope="col">العملية</th>
+                    <th scope="col">نقدًا</th>
+                    <th scope="col">بنك</th>
+                    <th scope="col">آجل</th>
+                    <th scope="col">تابي</th>
+                    <th scope="col">تمارا</th>
+                    <th scope="col">التفاصيل</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (var index = 0; index < Model.Rows.Count; index++)
+                {
+                    var row = Model.Rows[index];
+                    <tr>
+                        <th scope="row">@row.Label</th>
+                        <td data-label="نقدًا"><input asp-for="Rows[index].CashAmount" type="number" step="0.01" min="0" aria-label="@($"{row.Label} - نقدًا")" /></td>
+                        <td data-label="بنك"><input asp-for="Rows[index].BankAmount" type="number" step="0.01" min="0" aria-label="@($"{row.Label} - بنك")" /></td>
+                        <td data-label="آجل">
+                            @if (row.Type is OperationType.Withdrawal or OperationType.Repayment)
+                            {
+                                <input asp-for="Rows[index].CreditAmount" type="number" step="0.01" min="0" disabled aria-label="@($"{row.Label} - آجل غير متاح")" />
+                            }
+                            else
+                            {
+                                <input asp-for="Rows[index].CreditAmount" type="number" step="0.01" min="0" aria-label="@($"{row.Label} - آجل")" />
+                            }
+                        </td>
+                        <td data-label="تابي">
+                            @if (row.Type != OperationType.Withdrawal)
+                            {
+                                <input asp-for="Rows[index].TabbyAmount" type="number" step="0.01" min="0" aria-label="@($"{row.Label} - تابي")" />
+                            }
+                            else
+                            {
+                                <input asp-for="Rows[index].TabbyAmount" type="number" step="0.01" min="0" disabled aria-label="@($"{row.Label} - تابي غير متاح")" />
+                            }
+                        </td>
+                        <td data-label="تمارا">
+                            @if (row.Type != OperationType.Withdrawal)
+                            {
+                                <input asp-for="Rows[index].TamaraAmount" type="number" step="0.01" min="0" aria-label="@($"{row.Label} - تمارا")" />
+                            }
+                            else
+                            {
+                                <input asp-for="Rows[index].TamaraAmount" type="number" step="0.01" min="0" disabled aria-label="@($"{row.Label} - تمارا غير متاح")" />
+                            }
+                        </td>
+                        <td data-label="التفاصيل"><input asp-for="Rows[index].Description" maxlength="300" aria-label="@($"{row.Label} - التفاصيل")" /></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+</form>

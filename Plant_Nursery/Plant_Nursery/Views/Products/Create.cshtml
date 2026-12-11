@@ -8,9 +8,12 @@
     <div>
         <h1>إضافة منتج أو خدمة</h1>
     </div>
-    <span class="form-heading-mark" aria-hidden="true">✦</span>
+    <div class="form-heading-actions">
+        <button type="submit" form="product-form" class="header-save-button">حفظ</button>
+        <span class="form-heading-mark" aria-hidden="true">✦</span>
+    </div>
 </header>
-<form method="post" class="form-grid">
+<form id="product-form" method="post" class="form-grid">
     @Html.AntiForgeryToken()
     <div asp-validation-summary="ModelOnly" class="errors"></div>
     <label asp-for="Name"></label>
@@ -40,7 +43,6 @@
         </span>
     </label>
 
-    <button type="submit">حفظ</button>
 </form>
 
 <script>

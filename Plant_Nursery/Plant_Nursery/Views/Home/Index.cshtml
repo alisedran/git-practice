@@ -29,67 +29,60 @@
 
     <div class="summary-grid">
         <article class="summary-card sales">
-            <div class="summary-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M3 6h18v13H3zM7 6V4h10v2M3 10h18M8 14h3M14 14h3"/></svg>
-            </div>
-            <div>
+            <div class="summary-card-top">
+                <div class="summary-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M3 6h18v13H3zM7 6V4h10v2M3 10h18M8 14h3M14 14h3"/></svg>
+                </div>
                 <span>المبيعات</span>
-                <strong>@(((decimal)ViewBag.TodaySales).ToString("N2"))</strong>
             </div>
+            <strong>@(((decimal)ViewBag.TodaySales).ToString("N2"))</strong>
         </article>
 
         <article class="summary-card purchases">
-            <div class="summary-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M3 6h2l2 10h11l2-7H6M9 20h.01M17 20h.01"/></svg>
-            </div>
-            <div>
+            <div class="summary-card-top">
+                <div class="summary-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M3 6h2l2 10h11l2-7H6M9 20h.01M17 20h.01"/></svg>
+                </div>
                 <span>المشتريات</span>
-                <strong>@(((decimal)ViewBag.TodayPurchases).ToString("N2"))</strong>
             </div>
+            <strong>@(((decimal)ViewBag.TodayPurchases).ToString("N2"))</strong>
         </article>
 
         <article class="summary-card expenses">
-            <div class="summary-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM4 10h16M8 15h4"/></svg>
-            </div>
-            <div>
+            <div class="summary-card-top">
+                <div class="summary-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM4 10h16M8 15h4"/></svg>
+                </div>
                 <span>المصروفات</span>
-                <strong>@(((decimal)ViewBag.TodayExpenses).ToString("N2"))</strong>
             </div>
+            <strong>@(((decimal)ViewBag.TodayExpenses).ToString("N2"))</strong>
         </article>
 
         <article class="summary-card withdrawals">
-            <div class="summary-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM8 11h8M12 7V3M9 5l3-2 3 2"/></svg>
-            </div>
-            <div>
+            <div class="summary-card-top">
+                <div class="summary-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM8 11h8M12 7V3M9 5l3-2 3 2"/></svg>
+                </div>
                 <span>السحوبات</span>
-                <strong>@(((decimal)ViewBag.TodayWithdrawals).ToString("N2"))</strong>
             </div>
+            <strong>@(((decimal)ViewBag.TodayWithdrawals).ToString("N2"))</strong>
         </article>
 
         <article class="summary-card repayments">
-            <div class="summary-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0015 6M18 18h-5v-5M21 12A9 9 0 006 6M6 6h5v5"/></svg>
-            </div>
-            <div>
+            <div class="summary-card-top">
+                <div class="summary-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0015 6M18 18h-5v-5M21 12A9 9 0 006 6M6 6h5v5"/></svg>
+                </div>
                 <span>التسديدات</span>
-                <strong>@(((decimal)ViewBag.TodayRepayments).ToString("N2"))</strong>
             </div>
+            <strong>@(((decimal)ViewBag.TodayRepayments).ToString("N2"))</strong>
         </article>
     </div>
 </section>
 }
 
 <section aria-labelledby="actions-title">
-    <div class="frame-heading services-heading">
-        <span class="frame-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>
-        </span>
-        <h2 id="actions-title">الخدمات المتاحة</h2>
-    </div>
-
-    <div class="dashboard-layout">
+    <div class="dashboard-layout @(!(bool)ViewBag.CanMonthlyReport ? "dashboard-layout-full" : "")">
         @if ((bool)ViewBag.CanMonthlyReport)
         {
         <aside class="monthly-summary" aria-labelledby="month-summary-title">
@@ -117,6 +110,12 @@
         </aside>
         }
         <div class="dashboard-main">
+        <div class="frame-heading services-heading">
+            <span class="frame-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>
+            </span>
+            <h2 id="actions-title">الخدمات المتاحة</h2>
+        </div>
         <div class="dashboard-grid">
         @if ((bool)ViewBag.CanPurchase)
         {
@@ -125,7 +124,7 @@
                 <svg viewBox="0 0 24 24"><path d="M3 6h2l2 10h11l2-7H6M9 20h.01M17 20h.01"/></svg>
             </span>
             <span>
-                <strong>تسجيل شراء</strong>
+                <strong>مشتريات</strong>
             </span>
         </a>
         }
@@ -137,7 +136,7 @@
                 <svg viewBox="0 0 24 24"><path d="M3 6h18v13H3zM7 6V4h10v2M3 10h18M8 14h3M14 14h3"/></svg>
             </span>
             <span>
-                <strong>تسجيل بيع</strong>
+                <strong>مبيعات</strong>
             </span>
         </a>
         }
@@ -149,7 +148,7 @@
                 <svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM4 10h16M8 15h4"/></svg>
             </span>
             <span>
-                <strong>تسجيل مصروف</strong>
+                <strong>مصروفات</strong>
             </span>
         </a>
         }
@@ -161,7 +160,7 @@
                 <svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM8 11h8M12 7V3M9 5l3-2 3 2"/></svg>
             </span>
             <span>
-                <strong>تسجيل سحب</strong>
+                <strong>سحوبات</strong>
             </span>
         </a>
         }
@@ -173,7 +172,7 @@
                 <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0015 6M18 18h-5v-5M21 12A9 9 0 006 6M6 6h5v5"/></svg>
             </span>
             <span>
-                <strong>تسجيل تسديد</strong>
+                <strong>تسديدات</strong>
             </span>
         </a>
         }
@@ -186,6 +185,18 @@
             </span>
             <span>
                 <strong>العمليات</strong>
+            </span>
+        </a>
+        }
+
+        @if ((bool)ViewBag.CanDailyOperations)
+        {
+        <a class="dashboard-card" href="/DailyOperations" aria-label="العمليات اليومية">
+            <span class="dashboard-icon operations-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M4 5h16v15H4zM8 3v4m8-4v4M4 9h16M8 13h3m2 0h3m-8 4h3m2 0h3"/></svg>
+            </span>
+            <span>
+                <strong>العمليات اليومية</strong>
             </span>
         </a>
         }

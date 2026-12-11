@@ -18,6 +18,8 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
     /// </summary>
     public DbSet<Operation> Operations => Set<Operation>();
 
+    public DbSet<DailyOperationSheet> DailyOperationSheets => Set<DailyOperationSheet>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         // تهيئة Identity أولًا حتى لا تتعارض الجداول الأساسية مع جداول الهوية.
@@ -32,6 +34,16 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
         builder.Entity<Product>().Property(x => x.Price).HasPrecision(18, 2);
 
         builder.Entity<Operation>().Property(x => x.OperationDate).IsRequired();
+        builder.Entity<Operation>()
+            .HasOne(x => x.DailyOperationSheet)
+            .WithMany(x => x.Operations)
+            .HasForeignKey(x => x.DailyOperationSheetId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<Operation>().HasIndex(x => x.DailyOperationSheetId);
+        builder.Entity<DailyOperationSheet>().Property(x => x.OperationDate).HasColumnType("date");
+        builder.Entity<DailyOperationSheet>().Property(x => x.CreatedBy).HasMaxLength(256).IsRequired();
+        builder.Entity<DailyOperationSheet>().Property(x => x.UpdatedBy).HasMaxLength(256);
+        builder.Entity<DailyOperationSheet>().HasIndex(x => x.OperationDate).IsUnique();
         builder.Entity<Operation>().Property(x => x.Description).HasMaxLength(300).IsRequired(false);
         builder.Entity<Operation>().Property(x => x.Category).HasMaxLength(100).IsRequired();
         builder.Entity<Operation>().Property(x => x.Party).HasMaxLength(200);

@@ -52,5 +52,12 @@
         @RenderBody()
     </main>
     @await RenderSectionAsync("Scripts", required: false)
+    <script>
+        document.querySelectorAll('input[type="number"][step="0.01"]').forEach(function (field) {
+            if (/^0+(?:\.0+)?$/.test(field.value)) {
+                field.value = "";
+            }
+        });
+    </script>
 </body>
 </html>

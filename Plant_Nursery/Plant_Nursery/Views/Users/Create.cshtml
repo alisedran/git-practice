@@ -10,9 +10,12 @@
         <h1>إضافة مستخدم</h1>
         <p class="page-description">أنشئ حسابًا وحدد الدور والصلاحيات المناسبة.</p>
     </div>
-    <span class="form-heading-mark" aria-hidden="true">✦</span>
+    <div class="form-heading-actions">
+        <button type="submit" form="create-user-form" class="header-save-button">إنشاء المستخدم</button>
+        <span class="form-heading-mark" aria-hidden="true">✦</span>
+    </div>
 </header>
-<form method="post" class="form-grid">
+<form id="create-user-form" method="post" class="form-grid">
     @Html.AntiForgeryToken()
     <div asp-validation-summary="ModelOnly" class="errors"></div>
     <label asp-for="UserName"></label>
@@ -44,5 +47,4 @@
         }
     </fieldset>
 
-    <button type="submit">إنشاء المستخدم</button>
 </form>

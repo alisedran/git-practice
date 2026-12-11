@@ -27,6 +27,10 @@ public sealed class Operation
     /// <summary>المعرّف الرقمي للسجل، وينشأ تلقائيًا عند الحفظ.</summary>
     public int Id { get; set; }
 
+    public int? DailyOperationSheetId { get; set; }
+
+    public DailyOperationSheet? DailyOperationSheet { get; set; }
+
     /// <summary>نوع العملية التشغيلية ويحدد التصنيفات وطرق التحصيل المتاحة.</summary>
     [Display(Name = "النوع")]
     [Required(ErrorMessage = "نوع العملية مطلوب")]
@@ -63,12 +67,12 @@ public sealed class Operation
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون المبلغ الآجل صفرًا أو أكبر")]
     public decimal CreditAmount { get; set; }
 
-    // المبلغ الذي تم تحصيله عبر شركة تابي ويخص عمليات البيع فقط.
+    // المبلغ المدفوع أو المحصل عبر تابي.
     [Display(Name = "تابي")]
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون مبلغ تابي صفرًا أو أكبر")]
     public decimal TabbyAmount { get; set; }
 
-    // المبلغ الذي تم تحصيله عبر شركة تمارا ويخص عمليات البيع فقط.
+    // المبلغ المدفوع أو المحصل عبر تمارا.
     [Display(Name = "تمارا")]
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون مبلغ تمارا صفرًا أو أكبر")]
     public decimal TamaraAmount { get; set; }

@@ -30,10 +30,10 @@ public sealed class ReportPdfService
             .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
         var purchases = operations
             .Where(x => x.Type == OperationType.Purchase)
-            .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
+            .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
         var expenses = operations
             .Where(x => x.Type == OperationType.Expense)
-            .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
+            .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
         var net = sales - purchases - expenses;
 
         return GenerateDocument(
@@ -69,16 +69,16 @@ public sealed class ReportPdfService
             .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
         var purchases = operations
             .Where(x => x.Type == OperationType.Purchase)
-            .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
+            .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
         var expenses = operations
             .Where(x => x.Type == OperationType.Expense)
-            .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
+            .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
         var withdrawals = operations
             .Where(x => x.Type == OperationType.Withdrawal)
             .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
         var repayments = operations
             .Where(x => x.Type == OperationType.Repayment)
-            .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
+            .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
         var net = sales - purchases - expenses;
 
         var monthName = new DateTime(year, month, 1)

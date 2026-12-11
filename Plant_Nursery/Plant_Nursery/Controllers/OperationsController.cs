@@ -75,7 +75,7 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         {
             OperationDate = DateTime.Today,
             Type = type ?? OperationType.Sale,
-            Category = type == OperationType.Withdrawal ? "سحب المالك" : string.Empty
+            Category = type == OperationType.Withdrawal ? "سحوبات المالك" : string.Empty
         };
         await PrepareCategoryOptionsAsync(operation.Type);
         return View(operation);
@@ -110,8 +110,8 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         operation.CashAmount = NormalizeAmount(operation.CashAmount);
         operation.BankAmount = NormalizeAmount(operation.BankAmount);
         operation.CreditAmount = NormalizeAmount(operation.CreditAmount);
-        operation.TabbyAmount = operation.Type == OperationType.Sale ? NormalizeAmount(operation.TabbyAmount) : 0;
-        operation.TamaraAmount = operation.Type == OperationType.Sale ? NormalizeAmount(operation.TamaraAmount) : 0;
+        operation.TabbyAmount = operation.Type != OperationType.Withdrawal ? NormalizeAmount(operation.TabbyAmount) : 0;
+        operation.TamaraAmount = operation.Type != OperationType.Withdrawal ? NormalizeAmount(operation.TamaraAmount) : 0;
         if (operation.Type == OperationType.Withdrawal || operation.Type == OperationType.Repayment)
         {
             operation.CreditAmount = 0;
@@ -218,8 +218,8 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         submitted.CashAmount = NormalizeAmount(submitted.CashAmount);
         submitted.BankAmount = NormalizeAmount(submitted.BankAmount);
         submitted.CreditAmount = NormalizeAmount(submitted.CreditAmount);
-        submitted.TabbyAmount = submitted.Type == OperationType.Sale ? NormalizeAmount(submitted.TabbyAmount) : 0;
-        submitted.TamaraAmount = submitted.Type == OperationType.Sale ? NormalizeAmount(submitted.TamaraAmount) : 0;
+        submitted.TabbyAmount = submitted.Type != OperationType.Withdrawal ? NormalizeAmount(submitted.TabbyAmount) : 0;
+        submitted.TamaraAmount = submitted.Type != OperationType.Withdrawal ? NormalizeAmount(submitted.TamaraAmount) : 0;
         if (submitted.Type == OperationType.Withdrawal || submitted.Type == OperationType.Repayment)
         {
             submitted.CreditAmount = 0;
@@ -354,7 +354,7 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
                 "الكهرباء",
                 "أخرى"
             ],
-            ["Withdrawal"] = ["سحب المالك", "سحب العامل"],
+            ["Withdrawal"] = ["سحوبات المالك", "سحب العامل"],
             ["Repayment"] = ["تسديد للبنك", "تسديد للمورد"]
         };
     }

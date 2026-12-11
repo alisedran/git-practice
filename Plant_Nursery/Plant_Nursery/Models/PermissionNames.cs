@@ -17,6 +17,7 @@ public static class PermissionNames
     public const string Expense = "Expense";
     public const string Withdrawal = "Withdrawal";
     public const string Repayment = "Repayment";
+    public const string DailyOperations = "DailyOperations";
     public const string PrivateOperations = "PrivateOperations";
     public const string Products = "Products";
     public const string DailyReport = "DailyReport";
@@ -32,6 +33,7 @@ public static class PermissionNames
             [Expense] = "تسجيل المصروفات",
             [Withdrawal] = "تسجيل السحوبات",
             [Repayment] = "تسجيل التسديدات",
+            [DailyOperations] = "العمليات اليومية",
             [PrivateOperations] = "العمليات الخاصة",
             [Products] = "المنتجات والخدمات",
             [DailyReport] = "التقرير اليومي",
