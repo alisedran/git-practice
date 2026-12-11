@@ -4,7 +4,28 @@
     ViewData["Title"] = "تعديل عملية";
 }
 
-<h1>تعديل عملية</h1>
+<header class="form-page-heading operation-heading" id="operation-heading">
+    <div>
+        <h1>تعديل عملية</h1>
+    </div>
+    <span class="operation-type-icon" aria-hidden="true">
+        <svg data-operation-icon="Purchase" class="@(Model.Type == OperationType.Purchase ? "" : "is-hidden")" viewBox="0 0 64 64">
+            <path d="M12 27 32 16l20 11v25H12zM12 27l20 12 20-12M32 39v13M32 8v12m-7-7 7 7 7-7"/>
+        </svg>
+        <svg data-operation-icon="Sale" class="@(Model.Type == OperationType.Sale ? "" : "is-hidden")" viewBox="0 0 64 64">
+            <path d="M18 22h28l-3 31H21zM24 22v-5a8 8 0 0 1 16 0v5M25 38l5 5 10-11"/>
+        </svg>
+        <svg data-operation-icon="Expense" class="@(Model.Type == OperationType.Expense ? "" : "is-hidden")" viewBox="0 0 64 64">
+            <path d="M12 19h36a4 4 0 0 1 4 4v28H12zM12 19v-5h32M40 36h12M15 27h29M27 36l5 5 5-5"/>
+        </svg>
+        <svg data-operation-icon="Withdrawal" class="@(Model.Type == OperationType.Withdrawal ? "" : "is-hidden")" viewBox="0 0 64 64">
+            <path d="M10 36h12l8 7h17a5 5 0 0 0 0-10H35l-7-5H17zM19 48l-4 5M33 16v16m-7-7 7 7 7-7M47 13v9m-4-5h8"/>
+        </svg>
+        <svg data-operation-icon="Repayment" class="@(Model.Type == OperationType.Repayment ? "" : "is-hidden")" viewBox="0 0 64 64">
+            <path d="M49 24a19 19 0 0 0-33-7l-4 5m0-10v10h10M15 40a19 19 0 0 0 33 7l4-5m0 10V42H42M32 25v15m-5-5 5 5 5-5"/>
+        </svg>
+    </span>
+</header>
 <form method="post" asp-action="Edit" asp-route-id="@Model.Id" class="form-grid operation-form">
     @Html.AntiForgeryToken()
     <input type="hidden" asp-for="Id" />
@@ -109,6 +130,12 @@
         function updateOperationForm() {
             const type = document.getElementById("operation-type").value;
             const labels = operationLabels[type];
+            const operationHeading = document.getElementById("operation-heading");
+            operationHeading.dataset.operationType = type;
+            document.querySelector(".operation-form").dataset.operationType = type;
+            operationHeading.querySelectorAll("[data-operation-icon]").forEach(function (icon) {
+                icon.classList.toggle("is-hidden", icon.dataset.operationIcon !== type);
+            });
             const categoryField = document.getElementById("category-field");
             const previousCategory = categoryField.value || initialCategory;
             document.getElementById("category-label").innerHTML = '<span class="required-marker">*</span> ' + labels.category;

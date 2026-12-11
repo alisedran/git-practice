@@ -4,7 +4,14 @@
     ViewData["Title"] = "تعديل منتج أو خدمة";
 }
 
-<h1>تعديل منتج أو خدمة</h1>
+<header class="form-page-heading">
+    <div>
+        <p class="eyebrow">إدارة المخزون</p>
+        <h1>تعديل منتج أو خدمة</h1>
+        <p class="page-description">حدّث بيانات الصنف وسعره وتصنيفه.</p>
+    </div>
+    <span class="form-heading-mark" aria-hidden="true">✦</span>
+</header>
 <form method="post" asp-action="Edit" asp-route-id="@Model.Id" class="form-grid">
     @Html.AntiForgeryToken()
     <input type="hidden" asp-for="Id" />
@@ -31,9 +38,12 @@
     <span asp-validation-for="Price" class="errors"></span>
     <span id="price-error" class="errors" role="alert"></span>
 
-    <label class="checkbox">
+    <label class="checkbox product-service-toggle">
         <input asp-for="IsService" />
-        <span>هذه الخدمة تقدم كمنتج</span>
+        <span class="service-choice">
+            <strong>خدمة</strong>
+            <small>حدد هذا الخيار إذا كان السجل خدمة وليس منتجًا.</small>
+        </span>
     </label>
 
     <button type="submit">حفظ التعديل</button>

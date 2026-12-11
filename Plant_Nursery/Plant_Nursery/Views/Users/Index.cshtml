@@ -1,45 +1,113 @@
 @model IEnumerable<Plant_Nursery.Controllers.UserListItem>
-@* إدارة المستخدمين: تعرض الأدوار وعدد الصلاحيات وأزرار تعديل كلمة المرور والصلاحيات والحذف. *@
 @{
-    ViewData["Title"] = "المستخدمون";
+    var users = Model.ToList();
+    ViewData["Title"] = "المستخدمون والأدوار";
 }
 
-<h1>المستخدمون والأدوار</h1>
-@if (TempData["Success"] is string success)
-{
-    <p class="success">@success</p>
-}
-@if (TempData["Error"] is string error)
-{
-    <p class="errors">@error</p>
-}
-<div class="actions"><a class="button" href="/Users/Create">إضافة مستخدم</a></div>
+<section class="list-page users-list-page">
+    <header class="list-page-heading">
+        <div>
+            <p class="list-eyebrow">إدارة الفريق</p>
+            <h1>المستخدمون والأدوار</h1>
+            <p>إدارة الحسابات والصلاحيات في مكان واحد.</p>
+        </div>
+        <span class="list-heading-mark users-heading-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M16 20v-1.5a4.5 4.5 0 0 0-4.5-4.5h-3A4.5 4.5 0 0 0 4 18.5V20m6-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm7-7.5a4 4 0 0 1 0 7.7m3 10v-1.5a4.5 4.5 0 0 0-3.5-4.4"/></svg>
+        </span>
+    </header>
 
-<div class="table-wrap">
-    <table>
-        <thead><tr><th>اسم المستخدم</th><th>الأدوار</th><th>إجراء</th></tr></thead>
-        <tbody>
-        @foreach (var user in Model)
-        {
-            <tr>
-                <td>@user.UserName</td>
-                <td>
-                    <div>@string.Join("، ", user.Roles.Select(role => role == "عامل سري" ? "عامل خاص" : role))</div>
-                    <small>@user.Permissions.Count صلاحية</small>
-                </td>
-                <td>
-                    <a href="/Users/Permissions/@user.Id" class="button secondary">تعديل الصلاحيات</a>
-                    <a href="/Users/ChangePassword/@user.Id" class="button secondary">تغيير كلمة المرور</a>
-                    @if (user.UserName != "admin")
-                    {
-                        <form method="post" action="/Users/Delete/@user.Id" class="inline-form">
-                            @Html.AntiForgeryToken()
-                            <button type="submit" class="danger" onclick="return confirm('هل تريد حذف المستخدم؟')">حذف</button>
-                        </form>
-                    }
-                </td>
-            </tr>
-        }
-        </tbody>
-    </table>
-</div>
+    @if (TempData["Success"] is string success)
+    {
+        <div class="users-alert users-alert-success" role="status">@success</div>
+    }
+    @if (TempData["Error"] is string error)
+    {
+        <div class="users-alert users-alert-error" role="alert">@error</div>
+    }
+
+    <div class="users-toolbar">
+        <div class="users-count">
+            <span class="users-count-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M16 20v-1.5a4.5 4.5 0 0 0-4.5-4.5h-3A4.5 4.5 0 0 0 4 18.5V20m6-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm7-7.5a4 4 0 0 1 0 7.7m3 10v-1.5a4.5 4.5 0 0 0-3.5-4.4"/></svg>
+            </span>
+            <span>الحسابات المسجلة</span>
+            <strong>@users.Count</strong>
+        </div>
+        <a class="button new-record-link users-add-link" href="/Users/Create">
+            <span aria-hidden="true">+</span> إضافة مستخدم
+        </a>
+    </div>
+
+    @if (users.Count == 0)
+    {
+        <div class="users-empty-state">
+            <strong>لا يوجد مستخدمون لعرضهم</strong>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap users-table-wrap">
+            <table class="data-table users-table">
+                <thead>
+                    <tr><th>المستخدم</th><th>الدور</th><th>الصلاحيات</th><th>الإجراءات</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var user in users)
+                {
+                    <tr>
+                        <td>
+                            <div class="user-name-cell">
+                                <span class="user-avatar" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0m8-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+                                </span>
+                                <strong>@user.UserName</strong>
+                            </div>
+                        </td>
+                        <td>
+                            @if (user.Roles.Count == 0)
+                            {
+                                <span class="role-pill role-none">بدون دور</span>
+                            }
+                            else
+                            {
+                                <div class="role-pills">
+                                    @foreach (var role in user.Roles)
+                                    {
+                                        var roleLabel = role == "عامل سري" ? "عامل خاص" : role;
+                                        var roleClass = role switch
+                                        {
+                                            "مدير" => "role-admin",
+                                            "عامل سري" => "role-private",
+                                            _ => "role-worker"
+                                        };
+                                        <span class="role-pill @roleClass">@roleLabel</span>
+                                    }
+                                </div>
+                            }
+                        </td>
+                        <td>
+                            <span class="permission-count">
+                                <strong>@user.Permissions.Count</strong>
+                                <span>صلاحية</span>
+                            </span>
+                        </td>
+                        <td>
+                            <div class="table-actions user-actions">
+                                <a href="/Users/Permissions/@user.Id" class="table-action permissions-action">الصلاحيات</a>
+                                <a href="/Users/ChangePassword/@user.Id" class="table-action edit-action">كلمة المرور</a>
+                                @if (user.UserName != "admin")
+                                {
+                                    <form method="post" action="/Users/Delete/@user.Id" class="inline-form">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="table-action danger" onclick="return confirm('هل تريد حذف المستخدم؟')">حذف</button>
+                                    </form>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

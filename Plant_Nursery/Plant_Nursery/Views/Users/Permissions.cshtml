@@ -1,17 +1,25 @@
 @model Plant_Nursery.Controllers.UserPermissionsViewModel
 @* شاشة منح الصلاحيات: تربط المستخدم الحالي بكل claim أو إذن تختاره الإدارة. *@
 @{
-    ViewData["Title"] = "صلاحيات المستخدم";
+    ViewData["Title"] = "تعديل الصلاحيات";
 }
 
-<h1>صلاحيات المستخدم: @Model.UserName</h1>
+<header class="form-page-heading users-permissions-heading">
+    <div>
+        <h1>تعديل الصلاحيات</h1>
+        <span class="permissions-user-name">@Model.UserName</span>
+    </div>
+    <span class="users-permissions-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 3 4 6v5c0 5 3.4 8.5 8 10 4.6-1.5 8-5 8-10V6zm-3 9 2 2 4-4"/></svg>
+    </span>
+</header>
 <form method="post" asp-action="Permissions" class="form-grid permissions-form">
     @Html.AntiForgeryToken()
     <input type="hidden" asp-for="UserId" />
 
     @* يعيد تحديد مربعات الصلاحيات بناءً على Claims المخزنة للمستخدم الحالي. *@
     <fieldset class="permissions-fieldset">
-        <legend>الشاشات والعمليات المتاحة</legend>
+        <legend>الصلاحيات</legend>
         @foreach (var permission in Plant_Nursery.Models.PermissionNames.Labels)
         {
             <label class="checkbox permission-checkbox">

@@ -4,7 +4,14 @@
     ViewData["Title"] = "إضافة مستخدم";
 }
 
-<h1>إضافة مستخدم</h1>
+<header class="form-page-heading">
+    <div>
+        <p class="eyebrow">إدارة الفريق</p>
+        <h1>إضافة مستخدم</h1>
+        <p class="page-description">أنشئ حسابًا وحدد الدور والصلاحيات المناسبة.</p>
+    </div>
+    <span class="form-heading-mark" aria-hidden="true">✦</span>
+</header>
 <form method="post" class="form-grid">
     @Html.AntiForgeryToken()
     <div asp-validation-summary="ModelOnly" class="errors"></div>

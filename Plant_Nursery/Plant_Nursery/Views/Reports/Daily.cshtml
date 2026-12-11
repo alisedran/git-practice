@@ -1,55 +1,241 @@
 @model IEnumerable<Operation>
-@* التقرير اليومي: يعرض الإجماليات حسب وسائل التحصيل وتفاصيل العمليات المرئية فقط. *@
 @{
     var selectedDate = (DateTime)ViewBag.SelectedDate;
+    var operations = Model.ToList();
+    var net = (decimal)ViewBag.Net;
+    var revenueOperations = operations.Where(operation => operation.Type == OperationType.Sale).ToList();
+    var paymentOperations = operations.Where(operation => operation.Type != OperationType.Sale).ToList();
+    var paymentMethods = new[]
+    {
+        new { Name = "نقدا", Revenue = revenueOperations.Sum(operation => operation.CashAmount), Payment = paymentOperations.Sum(operation => operation.CashAmount) },
+        new { Name = "بنك", Revenue = revenueOperations.Sum(operation => operation.BankAmount), Payment = paymentOperations.Sum(operation => operation.BankAmount) },
+        new { Name = "آجل", Revenue = revenueOperations.Sum(operation => operation.CreditAmount), Payment = paymentOperations.Sum(operation => operation.CreditAmount) },
+        new { Name = "تابي", Revenue = revenueOperations.Sum(operation => operation.TabbyAmount), Payment = paymentOperations.Sum(operation => operation.TabbyAmount) },
+        new { Name = "تمارا", Revenue = revenueOperations.Sum(operation => operation.TamaraAmount), Payment = paymentOperations.Sum(operation => operation.TamaraAmount) }
+    };
+    var outgoingRows = new[]
+    {
+        new { Name = "المشتريات", Operations = operations.Where(operation => operation.Type == OperationType.Purchase).ToList() },
+        new { Name = "المصروفات", Operations = operations.Where(operation => operation.Type == OperationType.Expense).ToList() },
+        new { Name = "السحوبات", Operations = operations.Where(operation => operation.Type == OperationType.Withdrawal).ToList() },
+        new { Name = "التسديدات", Operations = operations.Where(operation => operation.Type == OperationType.Repayment).ToList() }
+    }.Select(group => new
+    {
+        group.Name,
+        Cash = group.Operations.Sum(operation => operation.CashAmount),
+        Bank = group.Operations.Sum(operation => operation.BankAmount),
+        Credit = group.Operations.Sum(operation => operation.CreditAmount),
+        Tabby = group.Operations.Sum(operation => operation.TabbyAmount),
+        Tamara = group.Operations.Sum(operation => operation.TamaraAmount)
+    }).ToList();
+    var revenueTotal = paymentMethods.Sum(method => method.Revenue);
+    var paymentTotal = paymentMethods.Sum(method => method.Payment);
+    ViewData["Title"] = "التقرير اليومي";
 }
 
-@if (TempData["Error"] is string error)
-{
-    <div class="errors" role="alert">@error</div>
-}
+<section class="report-page report-daily">
+    @if (TempData["Error"] is string error)
+    {
+        <div class="report-alert" role="alert">@error</div>
+    }
 
-<h1>التقرير اليومي</h1>
-<form method="get" class="filter">
-    <label for="date">التاريخ</label>
-    <input id="date" name="date" type="date" value="@selectedDate.ToString("yyyy-MM-dd")" />
-    <button type="submit">عرض</button>
-    <a class="button secondary" href="/Reports/ExportDailyPdf?date=@selectedDate.ToString("yyyy-MM-dd")">تصدير PDF</a>
-</form>
+    <header class="report-heading">
+        <span class="report-brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 64 64">
+                <path d="M32 55V29M32 29C20 29 14 20 14 11c12 0 18 7 18 18zm0 0c12 0 18-9 18-18-12 0-18 7-18 18zM15 55h34"/>
+            </svg>
+        </span>
+        <div class="report-heading-copy">
+            <h1>التقرير اليومي</h1>
+        </div>
+    </header>
 
-<div class="cards">
-    <section class="card"><span>المبيعات</span><strong>@(((decimal)ViewBag.Sales).ToString("N2"))</strong></section>
-    <section class="card"><span>المشتريات</span><strong>@(((decimal)ViewBag.Purchases).ToString("N2"))</strong></section>
-    <section class="card"><span>المصروفات</span><strong>@(((decimal)ViewBag.Expenses).ToString("N2"))</strong></section>
-    <section class="card"><span>النتيجة قبل السحوبات والتسديدات</span><strong>@(((decimal)ViewBag.Net).ToString("N2"))</strong></section>
-</div>
+    <form method="get" class="report-toolbar">
+        <div class="report-control">
+            <label class="visually-hidden" for="date">التاريخ</label>
+            <input id="date" name="date" type="date" value="@selectedDate.ToString("yyyy-MM-dd")" />
+        </div>
+        <button type="submit" class="report-button report-primary-button">عرض التقرير</button>
+        <a class="report-button report-export-button" href="/Reports/ExportDailyPdf?date=@selectedDate.ToString("yyyy-MM-dd")">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 17v4h14v-4"/></svg>
+            تصدير PDF
+        </a>
+    </form>
 
-<div class="cards">
-    <section class="card"><span>النقد</span><strong>@(((decimal)ViewBag.Cash).ToString("N2"))</strong></section>
-    <section class="card"><span>البنك</span><strong>@(((decimal)ViewBag.Bank).ToString("N2"))</strong></section>
-    <section class="card"><span>آجل</span><strong>@(((decimal)ViewBag.Credit).ToString("N2"))</strong></section>
-    <section class="card"><span>تابي</span><strong>@(((decimal)ViewBag.Tabby).ToString("N2"))</strong></section>
-    <section class="card"><span>تمارا</span><strong>@(((decimal)ViewBag.Tamara).ToString("N2"))</strong></section>
-</div>
+    <section class="report-section" aria-labelledby="daily-summary-title">
+        <div class="report-section-heading">
+            <div>
+                <h2 id="daily-summary-title">ملخص اليوم</h2>
+            </div>
+            <span class="report-count">@operations.Count عملية</span>
+        </div>
+        <div class="report-kpi-grid report-daily-kpis">
+            <article class="report-kpi report-sales-kpi">
+                <span class="report-kpi-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M4 18V8m5 10V5m5 13v-7m5 7V3M2 21h20"/></svg>
+                </span>
+                <div><span class="report-kpi-label">المبيعات</span><strong class="report-kpi-value">@(((decimal)ViewBag.Sales).ToString("N2"))</strong></div>
+            </article>
+            <article class="report-kpi report-purchases-kpi">
+                <span class="report-kpi-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="m3 8 9-5 9 5v11H3zM3 8l9 5 9-5M12 13v6"/></svg>
+                </span>
+                <div><span class="report-kpi-label">المشتريات</span><strong class="report-kpi-value">@(((decimal)ViewBag.Purchases).ToString("N2"))</strong></div>
+            </article>
+            <article class="report-kpi report-expenses-kpi">
+                <span class="report-kpi-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M4 5h16v15H4zM4 9h16m-11 5h6"/></svg>
+                </span>
+                <div><span class="report-kpi-label">المصروفات</span><strong class="report-kpi-value">@(((decimal)ViewBag.Expenses).ToString("N2"))</strong></div>
+            </article>
+            <article class="report-kpi report-net-kpi @(net >= 0 ? "is-positive" : "is-negative")">
+                <span class="report-kpi-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M4 17 9 12l4 4 7-9M14 7h6v6"/></svg>
+                </span>
+                <div>
+                    <span class="report-kpi-label">النتيجة قبل السحوبات والتسديدات</span>
+                    <strong class="report-kpi-value">@net.ToString("N2")</strong>
+                </div>
+            </article>
+        </div>
+    </section>
 
-<h2>تفاصيل اليوم</h2>
-<div class="table-wrap">
-    <table>
-        <thead><tr><th>البيان</th><th>التصنيف</th><th>الطرف</th><th>نقدا</th><th>بنك</th><th>آجل</th><th>تابي</th><th>تمارا</th></tr></thead>
-        <tbody>
-        @foreach (var operation in Model)
+    <section class="report-section report-payment-section" aria-labelledby="daily-payment-title">
+        <div class="report-section-heading">
+            <div>
+                <h2 id="daily-payment-title">ملخص الإيرادات والمدفوعات</h2>
+            </div>
+        </div>
+        <div class="report-payment-groups">
+            <section class="report-payment-frame report-revenue-frame" aria-labelledby="daily-revenue-title">
+                <div class="report-frame-heading">
+                    <div class="report-frame-title">
+                        <span class="report-frame-icon" aria-hidden="true">↗</span>
+                        <div>
+                            <h3 id="daily-revenue-title">الإيرادات</h3>
+                        </div>
+                    </div>
+                    <div class="report-frame-total">
+                        <span>الإجمالي</span>
+                        <strong>@revenueTotal.ToString("N2")</strong>
+                    </div>
+                </div>
+                <div class="report-payment-grid">
+                    @foreach (var method in paymentMethods)
+                    {
+                        <div class="report-payment-item"><span>@method.Name</span><strong>@method.Revenue.ToString("N2")</strong></div>
+                    }
+                </div>
+            </section>
+            <section class="report-payment-frame report-outgoing-frame" aria-labelledby="daily-outgoing-title">
+                <div class="report-frame-heading">
+                    <div class="report-frame-title">
+                        <span class="report-frame-icon" aria-hidden="true">↙</span>
+                        <div>
+                            <h3 id="daily-outgoing-title">المدفوعات</h3>
+                        </div>
+                    </div>
+                    <div class="report-frame-total">
+                        <span>الإجمالي</span>
+                        <strong>@paymentTotal.ToString("N2")</strong>
+                    </div>
+                </div>
+                <div class="table-wrap report-payment-table-wrap">
+                    <table class="data-table report-table report-outgoing-table">
+                        <thead>
+                            <tr>
+                                <th>نوع العملية</th><th>نقدا</th><th>بنك</th><th>آجل</th><th>تابي</th><th>تمارا</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var row in outgoingRows)
+                        {
+                            <tr>
+                                <th scope="row">@row.Name</th>
+                                <td class="numeric-cell">@row.Cash.ToString("N2")</td>
+                                <td class="numeric-cell">@row.Bank.ToString("N2")</td>
+                                <td class="numeric-cell">@row.Credit.ToString("N2")</td>
+                                <td class="numeric-cell">@row.Tabby.ToString("N2")</td>
+                                <td class="numeric-cell">@row.Tamara.ToString("N2")</td>
+                            </tr>
+                        }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th scope="row">إجمالي المدفوعات</th>
+                                @foreach (var method in paymentMethods)
+                                {
+                                    <td class="numeric-cell">@method.Payment.ToString("N2")</td>
+                                }
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </section>
+
+    <section class="report-section report-details-section" aria-labelledby="daily-details-title">
+        <div class="report-section-heading">
+            <div>
+                <h2 id="daily-details-title">تفاصيل العمليات</h2>
+            </div>
+            <span class="report-count">@operations.Count سجل</span>
+        </div>
+        @if (operations.Count == 0)
         {
-            <tr>
-                <td>@operation.Description</td>
-                <td>@operation.Category</td>
-                <td>@operation.Party</td>
-                <td>@operation.CashAmount.ToString("N2")</td>
-                <td>@operation.BankAmount.ToString("N2")</td>
-                <td>@operation.CreditAmount.ToString("N2")</td>
-                <td>@operation.TabbyAmount.ToString("N2")</td>
-                <td>@operation.TamaraAmount.ToString("N2")</td>
-            </tr>
+            <div class="report-empty-state">
+                <span aria-hidden="true">—</span>
+                <strong>لا توجد عمليات لهذا اليوم</strong>
+                <p>اختر تاريخا آخر لعرض سجلاته.</p>
+            </div>
         }
-        </tbody>
-    </table>
-</div>
+        else
+        {
+            <div class="table-wrap report-table-wrap">
+                <table class="data-table report-table">
+                    <thead>
+                        <tr>
+                            <th>النوع</th><th>البيان</th><th>التصنيف</th><th>الطرف</th>
+                            <th>نقدا</th><th>بنك</th><th>آجل</th><th>تابي</th><th>تمارا</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var operation in operations)
+                    {
+                        var typeName = operation.Type switch
+                        {
+                            OperationType.Purchase => "شراء",
+                            OperationType.Sale => "بيع",
+                            OperationType.Expense => "مصروف",
+                            OperationType.Withdrawal => "سحب",
+                            OperationType.Repayment => "تسديد",
+                            _ => operation.Type.ToString()
+                        };
+                        var typeClass = operation.Type switch
+                        {
+                            OperationType.Purchase => "purchase",
+                            OperationType.Sale => "sale",
+                            OperationType.Expense => "expense",
+                            OperationType.Withdrawal => "withdrawal",
+                            OperationType.Repayment => "repayment",
+                            _ => "other"
+                        };
+                        <tr>
+                            <td><span class="type-badge @typeClass">@typeName</span></td>
+                            <td>@operation.Description</td>
+                            <td>@operation.Category</td>
+                            <td>@operation.Party</td>
+                            <td class="numeric-cell">@operation.CashAmount.ToString("N2")</td>
+                            <td class="numeric-cell">@operation.BankAmount.ToString("N2")</td>
+                            <td class="numeric-cell">@operation.CreditAmount.ToString("N2")</td>
+                            <td class="numeric-cell">@operation.TabbyAmount.ToString("N2")</td>
+                            <td class="numeric-cell">@operation.TamaraAmount.ToString("N2")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</section>

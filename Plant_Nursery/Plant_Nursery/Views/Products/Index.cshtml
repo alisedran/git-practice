@@ -4,41 +4,104 @@
     ViewData["Title"] = "المنتجات والخدمات";
 }
 
-<h1>المنتجات والخدمات</h1>
-@if (TempData["Success"] is string message)
-{
-    <p class="success">@message</p>
+<section class="list-page products-list-page">
+    <header class="list-page-heading">
+        <div>
+            <h1>المنتجات والخدمات</h1>
+        </div>
+        <span class="list-heading-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 21V11m0 4c-4.5 0-7-2.7-7-7 4.5 0 7 2.5 7 7zm0-2c4.5 0 7-2.7 7-7-4.5 0-7 2.5-7 7z"/></svg>
+        </span>
+    </header>
+    @if (TempData["Success"] is string message)
+    {
+        <p class="success">@message</p>
+    }
+
+    <form method="get" class="filter list-filter products-filter">
+        <label class="visually-hidden" for="product-search">البحث عن منتج أو خدمة</label>
+        <input id="product-search" name="search" value="@ViewBag.Search" placeholder="ابحث بالاسم أو التصنيف" />
+        <button type="submit">بحث</button>
+        <a class="button new-record-link" href="/Products/Create"><span aria-hidden="true">+</span> إضافة منتج</a>
+    </form>
+
+    <div class="table-wrap products-table-wrap">
+        <table class="data-table products-table">
+            <thead>
+                <tr>
+                    <th>الاسم</th>
+                    <th aria-sort="ascending">
+                        <button type="button"
+                                class="category-sort-button"
+                                data-sort-direction="ascending"
+                                aria-label="ترتيب التصنيف تنازليًا">
+                            التصنيف <span aria-hidden="true">↑</span>
+                        </button>
+                    </th>
+                    <th>السعر</th><th>النوع</th><th>إجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var product in Model)
+            {
+                <tr>
+                    <td class="product-name">@product.Name</td>
+                    <td data-sort-value="@product.Category">@product.Category</td>
+                    <td class="numeric-cell">@product.Price.ToString("N2")</td>
+                    <td><span class="type-badge @(product.IsService ? "service" : "product")">@(product.IsService ? "خدمة" : "منتج")</span></td>
+                    <td>
+                        <div class="table-actions">
+                            <a class="table-action edit-action" href="/Products/Edit/@product.Id">تعديل</a>
+                            @if (User.IsInRole("مدير"))
+                            {
+                                <form method="post" action="/Products/Delete/@product.Id" class="inline-form">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="table-action danger" onclick="return confirm('هل تريد حذف هذا السجل؟')">حذف</button>
+                                </form>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        const categorySortButton = document.querySelector(".category-sort-button");
+        const categorySortHeading = categorySortButton.closest("th");
+        const productRows = document.querySelector(".products-table tbody");
+        const arabicCollator = new Intl.Collator("ar", { sensitivity: "base", numeric: true });
+
+        categorySortButton.addEventListener("click", function () {
+            const direction = categorySortButton.dataset.sortDirection === "ascending" ? -1 : 1;
+            const directionName = direction === 1 ? "ascending" : "descending";
+            const rows = Array.from(productRows.rows);
+
+            rows.sort(function (left, right) {
+                const categoryOrder = arabicCollator.compare(
+                    left.cells[1].dataset.sortValue,
+                    right.cells[1].dataset.sortValue
+                );
+                if (categoryOrder !== 0) return categoryOrder * direction;
+
+                const nameOrder = arabicCollator.compare(left.cells[0].textContent, right.cells[0].textContent);
+                return nameOrder * direction;
+            });
+
+            rows.forEach(function (row) {
+                productRows.appendChild(row);
+            });
+
+            categorySortButton.dataset.sortDirection = directionName;
+            categorySortButton.querySelector("span").textContent = direction === 1 ? "↑" : "↓";
+            categorySortButton.setAttribute(
+                "aria-label",
+                direction === 1 ? "ترتيب التصنيف تنازليًا" : "ترتيب التصنيف تصاعديًا"
+            );
+            categorySortHeading.setAttribute("aria-sort", directionName);
+        });
+    </script>
 }
-
-<form method="get" class="filter">
-    <input name="search" value="@ViewBag.Search" placeholder="ابحث بالاسم أو التصنيف" />
-    <button type="submit">بحث</button>
-    <a class="button" href="/Products/Create">إضافة جديد</a>
-</form>
-
-<div class="table-wrap">
-    <table>
-        <thead><tr><th>الاسم</th><th>التصنيف</th><th>السعر</th><th>النوع</th><th>إجراءات</th></tr></thead>
-        <tbody>
-        @foreach (var product in Model)
-        {
-            <tr>
-                <td>@product.Name</td>
-                <td>@product.Category</td>
-                <td>@product.Price.ToString("N2")</td>
-                <td>@(product.IsService ? "خدمة" : "منتج")</td>
-                <td>
-                    <a href="/Products/Edit/@product.Id">تعديل</a>
-                    @if (User.IsInRole("مدير"))
-                    {
-                        <form method="post" action="/Products/Delete/@product.Id" class="inline-form">
-                            @Html.AntiForgeryToken()
-                            <button type="submit" class="danger" onclick="return confirm('هل تريد حذف هذا السجل؟')">حذف</button>
-                        </form>
-                    }
-                </td>
-            </tr>
-        }
-        </tbody>
-    </table>
-</div>
