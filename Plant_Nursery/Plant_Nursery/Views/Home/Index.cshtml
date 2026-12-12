@@ -3,19 +3,26 @@
     ViewData["Title"] = "الرئيسية";
 }
 
-<section class="welcome-panel" aria-label="لوحة التحكم">
+<section class="welcome-panel home-welcome-panel" aria-label="لوحة التحكم">
     <div class="welcome-user">
         <h1>مرحبا، @User.Identity?.Name</h1>
         <span class="role-badge">@ViewBag.UserRole</span>
     </div>
     <div class="welcome-actions">
         <span class="today-date">@DateTime.Today.ToString("dddd، dd MMMM yyyy")</span>
+        <button id="dashboard-voice-button" class="dashboard-voice-button" type="button" aria-describedby="dashboard-voice-status">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm-7-3a7 7 0 0 0 14 0M12 18v4m-4 0h8"/>
+            </svg>
+            <span>أوامر صوتية</span>
+        </button>
         <form method="post" action="/Account/Logout" class="welcome-logout">
             @Html.AntiForgeryToken()
             <button type="submit">خروج</button>
         </form>
     </div>
 </section>
+<p id="dashboard-voice-status" class="dashboard-voice-status" role="status" aria-live="polite"></p>
 
 @if ((bool)ViewBag.CanDailyReport)
 {
@@ -265,3 +272,7 @@
         </div>
     </div>
 </section>
+
+@section Scripts {
+    <script src="~/js/dashboard-voice-navigation.js" asp-append-version="true"></script>
+}

@@ -30,7 +30,7 @@ builder.Services
         options.Password.RequireLowercase = false;
         options.Password.RequireUppercase = false;
         options.Password.RequireNonAlphanumeric = false;
-        options.Password.RequiredLength = 8;
+        options.Password.RequiredLength = 4;
         options.Password.RequiredUniqueChars = 1;
     })
     .AddEntityFrameworkStores<PlantNurseryDbContext>()
@@ -56,7 +56,7 @@ using (var scope = app.Services.CreateScope())
     await EnsureDatabaseIntegrityAsync(db);
 
     var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-    foreach (var roleName in new[] { "مدير", "عامل", "عامل سري" })
+    foreach (var roleName in new[] { "مدير", "عامل", "عامل خاص" })
     {
         if (!await roleManager.RoleExistsAsync(roleName))
         {

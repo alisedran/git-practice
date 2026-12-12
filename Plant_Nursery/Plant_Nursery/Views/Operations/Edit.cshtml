@@ -10,6 +10,12 @@
     </div>
     <div class="form-heading-actions">
         <button type="submit" form="operation-form" class="header-save-button">حفظ التعديل</button>
+        <button id="voice-input-button" class="voice-input-button" type="button" aria-controls="operation-form" aria-describedby="voice-input-status">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm-7-3a7 7 0 0 0 14 0M12 18v4m-4 0h8"/>
+            </svg>
+            <span>إملاء</span>
+        </button>
         <span class="operation-type-icon" aria-hidden="true">
             <svg data-operation-icon="Purchase" class="@(Model.Type == OperationType.Purchase ? "" : "is-hidden")" viewBox="0 0 64 64">
                 <path d="M12 27 32 16l20 11v25H12zM12 27l20 12 20-12M32 39v13M32 8v12m-7-7 7 7 7-7"/>
@@ -33,6 +39,7 @@
     @Html.AntiForgeryToken()
     <input type="hidden" asp-for="Id" />
     <div asp-validation-summary="ModelOnly" class="errors"></div>
+    <div id="voice-input-status" class="voice-input-status" role="status" aria-live="polite"></div>
     <div class="field-row">
         <label asp-for="Type"><span class="required-marker">*</span> النوع</label>
         <div class="field-control">
@@ -120,6 +127,7 @@
 </form>
 
 @section Scripts {
+    <script src="~/js/voice-input.js" asp-append-version="true"></script>
     <script>
         const categoryOptions = @Html.Raw(ViewBag.CategoryOptionsJson ?? "{}");
         const initialCategory = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Category));

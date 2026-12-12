@@ -391,6 +391,48 @@ h1 { margin-top: 0; color: var(--green-dark); }
 .payment-field {
     min-width: 0;
 }
+.operation-heading .voice-input-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 92px;
+    height: 44px;
+    margin: 0;
+    padding: 8px 12px;
+    border: 1px solid var(--operation-border);
+    border-radius: 8px;
+    background: var(--operation-tint);
+    color: var(--operation-color);
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: none;
+}
+.voice-input-button svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+.voice-input-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+.operation-form .voice-input-status {
+    display: block;
+    grid-column: 1 / -1;
+    margin: 0;
+    color: #506253;
+    font-size: 12px;
+    line-height: 1.4;
+}
+.operation-form .voice-input-status:empty {
+    display: none;
+}
 .payment-field label {
     display: block;
     margin: 0 0 5px;
@@ -668,6 +710,52 @@ th { background: #edf3ea; }
 .welcome-panel h1 { margin: 0; font-size: 19px; }
 .welcome-user { display: flex; align-items: center; gap: 10px; }
 .welcome-actions { display: flex; align-items: center; gap: 12px; }
+.dashboard-voice-button,
+.site-home-voice-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 6px 10px;
+    border: 1px solid #b9ccb3;
+    border-radius: 9px;
+    background: #edf5ea;
+    color: var(--green-dark);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.dashboard-voice-button svg,
+.site-home-voice-button svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+.dashboard-voice-button:disabled,
+.site-home-voice-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+.dashboard-voice-button[aria-pressed="true"],
+.site-home-voice-button[aria-pressed="true"] {
+    background: #dcebd8;
+}
+.dashboard-voice-status,
+.site-home-voice-status {
+    max-width: 1128px;
+    margin: 0 auto 12px;
+    color: #506253;
+    font-size: 12px;
+}
+.dashboard-voice-status:empty,
+.site-home-voice-status:empty {
+    display: none;
+}
 .common-welcome {
     max-width: 1100px;
     margin: 12px auto 0;
@@ -981,6 +1069,10 @@ th { background: #edf3ea; }
     .topbar { align-items: flex-start; flex-direction: column; }
     .topbar nav { flex-wrap: wrap; }
     .common-welcome { margin: 10px 16px 0; }
+    .home-welcome-panel { flex-wrap: wrap; }
+    .home-welcome-panel .welcome-actions { width: 100%; justify-content: space-between; }
+    .dashboard-voice-status { margin-right: 16px; margin-left: 16px; }
+    .site-home-voice-status { margin-right: 16px; margin-left: 16px; }
     .welcome-store-name { position: static; transform: none; font-size: 15px; }
     .topbar-user { width: 100%; margin-right: 0; flex-wrap: wrap; }
     .welcome-panel { align-items: center; }
@@ -1562,6 +1654,13 @@ body {
         padding: 7px 9px;
         border-radius: 9px;
         font-size: 12px;
+    }
+
+    .operation-heading .voice-input-button {
+        min-width: 0;
+        height: 40px;
+        padding: 7px 8px;
+        font-size: 11px;
     }
 
     .operation-heading {
