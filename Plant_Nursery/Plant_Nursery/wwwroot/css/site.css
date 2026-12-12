@@ -3143,3 +3143,11 @@ body {
         width: 100%;
     }
 }
+
+body :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
+    select,
+    textarea
+) {
+    font-size: 16px;
+}
