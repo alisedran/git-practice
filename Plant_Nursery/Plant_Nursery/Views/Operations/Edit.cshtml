@@ -134,11 +134,11 @@
         const preservedCategory = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.PreservedCategory ?? string.Empty));
         const preservedCategoryType = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.PreservedCategoryType ?? string.Empty));
         const operationLabels = {
-            Purchase: { category: "فئة المنتج أو الخدمة المشتراة", party: "اسم المورد", description: "تفاصيل المشتريات", cash: "المبلغ النقدي للمورد", bank: "المبلغ المدفوع للمورد بالبنك", credit: "المبلغ المؤجل للمورد" },
-            Sale: { category: "فئة المنتج أو الخدمة المباعة", party: "اسم العميل", description: "تفاصيل المبيعات", cash: "المبلغ النقدي من العميل", bank: "المبلغ المدفوع بالبطاقة أو البنك", credit: "المبلغ الآجل على العميل" },
-            Expense: { category: "نوع المصروف", party: "جهة أو شخص المصروف", description: "تفاصيل المصروف", cash: "المصروف النقدي", bank: "المصروف المدفوع بالبنك", credit: "المصروف المؤجل" },
-            Withdrawal: { category: "نوع السحب", party: "المالك أو العامل", description: "تفاصيل السحب", cash: "السحب النقدي", bank: "السحب من البنك", credit: "السحب الآجل" },
-            Repayment: { category: "جهة التسديد", party: "اسم البنك أو المورد", description: "تفاصيل التسديد", cash: "التسديد النقدي", bank: "التسديد بالبطاقة أو البنك", credit: "التسديد المؤجل" }
+            Purchase: { category: "فئة المنتج أو الخدمة المشتراة", party: "اسم المورد", description: "تفاصيل المشتريات" },
+            Sale: { category: "فئة المنتج أو الخدمة المباعة", party: "اسم العميل", description: "تفاصيل المبيعات" },
+            Expense: { category: "نوع المصروف", party: "جهة أو شخص المصروف", description: "تفاصيل المصروف" },
+            Withdrawal: { category: "نوع السحب", party: "المالك أو العامل", description: "تفاصيل السحب" },
+            Repayment: { category: "جهة التسديد", party: "اسم البنك أو المورد", description: "تفاصيل التسديد" }
         };
 
         function updateOperationForm() {
@@ -155,9 +155,6 @@
             document.getElementById("category-label").innerHTML = '<span class="required-marker">*</span> ' + labels.category;
             document.getElementById("party-label").textContent = labels.party;
             document.getElementById("description-label").textContent = labels.description;
-            document.getElementById("cash-label").textContent = "نقدا";
-            document.getElementById("bank-label").textContent = "بنك";
-            document.getElementById("credit-label").textContent = "أجل";
             const creditGroup = document.getElementById("credit-group");
             const creditField = document.getElementById("credit-field");
             const tabbyGroup = document.getElementById("tabby-group");

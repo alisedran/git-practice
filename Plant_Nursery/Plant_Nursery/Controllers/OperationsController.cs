@@ -69,8 +69,6 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         {
             return Forbid();
         }
-        ViewBag.CanMarkConfidential = User.IsInRole("مدير")
-            || PermissionNames.HasPermission(User, PermissionNames.PrivateOperations);
         var operationType = type ?? OperationType.Sale;
         var categories = await GetAllowedCategoriesAsync(operationType);
         var operation = new Operation
@@ -83,7 +81,7 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
                     ? categories.FirstOrDefault() ?? string.Empty
                     : string.Empty
         };
-        await PrepareCategoryOptionsAsync(operation.Type);
+        await PrepareCategoryOptionsAsync();
         return View(operation);
     }
 
@@ -113,11 +111,11 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         operation.CreatedAt = DateTime.UtcNow;
         operation.UpdatedBy = null;
         operation.UpdatedAt = null;
-        operation.CashAmount = NormalizeAmount(operation.CashAmount);
-        operation.BankAmount = NormalizeAmount(operation.BankAmount);
-        operation.CreditAmount = NormalizeAmount(operation.CreditAmount);
-        operation.TabbyAmount = operation.Type != OperationType.Withdrawal ? NormalizeAmount(operation.TabbyAmount) : 0;
-        operation.TamaraAmount = operation.Type != OperationType.Withdrawal ? NormalizeAmount(operation.TamaraAmount) : 0;
+        if (operation.Type == OperationType.Withdrawal)
+        {
+            operation.TabbyAmount = 0;
+            operation.TamaraAmount = 0;
+        }
         if (operation.Type == OperationType.Withdrawal || operation.Type == OperationType.Repayment)
         {
             operation.CreditAmount = 0;
@@ -161,8 +159,7 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
 
         if (!ModelState.IsValid)
         {
-            ViewBag.CanMarkConfidential = canMarkConfidential;
-            await PrepareCategoryOptionsAsync(operation.Type);
+            await PrepareCategoryOptionsAsync();
             return View(operation);
         }
 
@@ -197,10 +194,9 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
             return Forbid();
         }
 
-        ViewBag.CanMarkConfidential = canViewConfidential;
         ViewBag.PreservedCategory = operation.Category;
         ViewBag.PreservedCategoryType = operation.Type.ToString();
-        await PrepareCategoryOptionsAsync(operation.Type);
+        await PrepareCategoryOptionsAsync();
         return View(operation);
     }
 
@@ -230,11 +226,11 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         {
             submitted.IsConfidential = false;
         }
-        submitted.CashAmount = NormalizeAmount(submitted.CashAmount);
-        submitted.BankAmount = NormalizeAmount(submitted.BankAmount);
-        submitted.CreditAmount = NormalizeAmount(submitted.CreditAmount);
-        submitted.TabbyAmount = submitted.Type != OperationType.Withdrawal ? NormalizeAmount(submitted.TabbyAmount) : 0;
-        submitted.TamaraAmount = submitted.Type != OperationType.Withdrawal ? NormalizeAmount(submitted.TamaraAmount) : 0;
+        if (submitted.Type == OperationType.Withdrawal)
+        {
+            submitted.TabbyAmount = 0;
+            submitted.TamaraAmount = 0;
+        }
         if (submitted.Type == OperationType.Withdrawal || submitted.Type == OperationType.Repayment)
         {
             submitted.CreditAmount = 0;
@@ -293,10 +289,9 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
 
         if (!ModelState.IsValid)
         {
-            ViewBag.CanMarkConfidential = canViewConfidential;
             ViewBag.PreservedCategory = operation.Category;
             ViewBag.PreservedCategoryType = operation.Type.ToString();
-            await PrepareCategoryOptionsAsync(submitted.Type);
+            await PrepareCategoryOptionsAsync();
             return View(submitted);
         }
 
@@ -354,11 +349,10 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
     /// <summary>
     /// يجهز قائمة التصنيفات الحالية ويحولها إلى بيانات JSON تستخدمها واجهة المستخدم ديناميكيًا.
     /// </summary>
-    private async Task PrepareCategoryOptionsAsync(OperationType type)
+    private async Task PrepareCategoryOptionsAsync()
     {
         var options = await GetCategoryOptionsAsync();
         ViewBag.CategoryOptionsJson = JsonSerializer.Serialize(options);
-        ViewBag.CategoryOptions = await GetAllowedCategoriesAsync(type);
     }
 
     /// <summary>
@@ -421,11 +415,4 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
 
-    /// <summary>
-    /// نقطة توحيد معالجة المبالغ حتى يبقى التحويل مستقلاً في مكان واحد عند تطوير قواعد المبلغ لاحقًا.
-    /// </summary>
-    private static decimal NormalizeAmount(decimal value)
-    {
-        return value;
-    }
 }
