@@ -1,0 +1,17 @@
+IF DB_ID(N'Mashtal') IS NULL
+    CREATE DATABASE [Mashtal];
+GO
+
+IF SUSER_ID(N'IIS APPPOOL\PlantNursery') IS NULL
+    CREATE LOGIN [IIS APPPOOL\PlantNursery] FROM WINDOWS;
+GO
+
+USE [Mashtal];
+GO
+
+IF USER_ID(N'IIS APPPOOL\PlantNursery') IS NULL
+    CREATE USER [IIS APPPOOL\PlantNursery] FOR LOGIN [IIS APPPOOL\PlantNursery];
+GO
+
+ALTER ROLE [db_owner] ADD MEMBER [IIS APPPOOL\PlantNursery];
+GO
