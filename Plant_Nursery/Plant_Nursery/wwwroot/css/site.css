@@ -1997,10 +1997,10 @@ body {
 }
 
 .type-badge.purchase { border-color: #d3e2ef; background: #edf4fa; color: #416d96; }
-.type-badge.sale, .type-badge.product { border-color: #d3e5d0; background: #eff7ed; color: #397449; }
+.type-badge.sale { border-color: #d3e5d0; background: #eff7ed; color: #397449; }
 .type-badge.expense { border-color: #ebddcd; background: #fbf4eb; color: #966744; }
 .type-badge.withdrawal { border-color: #ded6e8; background: #f4f0f8; color: #75618c; }
-.type-badge.repayment, .type-badge.service { border-color: #cfe2e1; background: #eff7f6; color: #3e777b; }
+.type-badge.repayment { border-color: #cfe2e1; background: #eff7f6; color: #3e777b; }
 .type-badge.other { border-color: #e2e7e0; background: #f5f7f4; color: #5d695f; }
 
 .category-sort-button {
@@ -2090,45 +2090,6 @@ body {
     clip-path: inset(50%);
 }
 
-.form-grid .product-service-toggle {
-    width: 100%;
-    min-height: 64px;
-    align-items: center;
-    gap: 13px;
-    padding: 10px 14px;
-    border: 1px solid #d6e5d2;
-    border-radius: 12px;
-    background: linear-gradient(110deg, #f8fbf6, #edf5e9);
-    color: #315c3a;
-    transition: border-color 150ms ease, background-color 150ms ease;
-}
-
-.form-grid .product-service-toggle:hover {
-    border-color: #adc8a8;
-    background: #f1f7ee;
-}
-
-.form-grid .product-service-toggle input {
-    width: 21px;
-    height: 21px;
-    flex: 0 0 21px;
-}
-
-.service-choice {
-    display: grid;
-    gap: 1px;
-}
-
-.service-choice strong {
-    color: #2f653a;
-    font-size: 14px;
-}
-
-.service-choice small {
-    color: #708073;
-    font-size: 12px;
-    font-weight: 400;
-}
 
 @media (max-width: 900px) {
     .operation-actions {

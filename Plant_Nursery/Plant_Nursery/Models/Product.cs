@@ -33,7 +33,4 @@ public sealed class Product
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون سعر البيع صفرًا أو أكبر")]
     public decimal Price { get; set; }
 
-    // يحدد هل السجل خدمة تقدم كمنتج أم سلعة مادية.
-    [Display(Name = "خدمة")]
-    public bool IsService { get; set; }
 }

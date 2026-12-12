@@ -38,7 +38,7 @@
                             التصنيف <span aria-hidden="true">↑</span>
                         </button>
                     </th>
-                    <th>السعر</th><th>النوع</th><th>إجراءات</th>
+                    <th>السعر</th><th>إجراءات</th>
                 </tr>
             </thead>
             <tbody>
@@ -48,7 +48,6 @@
                     <td class="product-name">@product.Name</td>
                     <td data-sort-value="@product.Category!.Name">@product.Category!.Name</td>
                     <td class="numeric-cell">@product.Price.ToString("N2")</td>
-                    <td><span class="type-badge @(product.IsService ? "service" : "product")">@(product.IsService ? "خدمة" : "منتج")</span></td>
                     <td>
                         <div class="table-actions">
                             <a class="table-action edit-action" href="/Products/Edit/@product.Id">تعديل</a>

@@ -99,16 +99,16 @@ using (var scope = app.Services.CreateScope())
     {
         var categoryIds = await db.Categories.ToDictionaryAsync(x => x.Name, x => x.Id);
         db.Products.AddRange(
-            new Product { Name = "نباتات الزينة", CategoryId = categoryIds["نباتات"], LegacyCategory = "نباتات", Price = 0, IsService = false },
-            new Product { Name = "شتلات الفاكهة", CategoryId = categoryIds["نباتات"], LegacyCategory = "نباتات", Price = 0, IsService = false },
-            new Product { Name = "أدوات الري", CategoryId = categoryIds["أدوات زراعية"], LegacyCategory = "أدوات زراعية", Price = 0, IsService = false },
-            new Product { Name = "سماد عضوي", CategoryId = categoryIds["أسمدة"], LegacyCategory = "أسمدة", Price = 0, IsService = false },
-            new Product { Name = "مبيد زراعي", CategoryId = categoryIds["مبيدات"], LegacyCategory = "مبيدات", Price = 0, IsService = false },
-            new Product { Name = "قص الزيل", CategoryId = categoryIds["خدمات"], LegacyCategory = "خدمات", Price = 0, IsService = true },
-            new Product { Name = "الزراعة", CategoryId = categoryIds["خدمات"], LegacyCategory = "خدمات", Price = 0, IsService = true },
-            new Product { Name = "مكافحة الآفات والأوبئة", CategoryId = categoryIds["خدمات"], LegacyCategory = "خدمات", Price = 0, IsService = true },
-            new Product { Name = "التسميد", CategoryId = categoryIds["خدمات"], LegacyCategory = "خدمات", Price = 0, IsService = true },
-            new Product { Name = "العناية بالحدائق", CategoryId = categoryIds["خدمات"], LegacyCategory = "خدمات", Price = 0, IsService = true });
+            new Product { Name = "نباتات الزينة", CategoryId = categoryIds["نباتات"], LegacyCategory = "نباتات", Price = 0 },
+            new Product { Name = "شتلات الفاكهة", CategoryId = categoryIds["نباتات"], LegacyCategory = "نباتات", Price = 0 },
+            new Product { Name = "أدوات الري", CategoryId = categoryIds["أدوات زراعية"], LegacyCategory = "أدوات زراعية", Price = 0 },
+            new Product { Name = "سماد عضوي", CategoryId = categoryIds["أسمدة"], LegacyCategory = "أسمدة", Price = 0 },
+            new Product { Name = "مبيد زراعي", CategoryId = categoryIds["مبيدات"], LegacyCategory = "مبيدات", Price = 0 },
+            new Product { Name = "قص الزيل", CategoryId = categoryIds["خدمات"], LegacyCategory = "خدمات", Price = 0 },
+            new Product { Name = "الزراعة", CategoryId = categoryIds["خدمات"], LegacyCategory = "خدمات", Price = 0 },
+            new Product { Name = "مكافحة الآفات والأوبئة", CategoryId = categoryIds["خدمات"], LegacyCategory = "خدمات", Price = 0 },
+            new Product { Name = "التسميد", CategoryId = categoryIds["خدمات"], LegacyCategory = "خدمات", Price = 0 },
+            new Product { Name = "العناية بالحدائق", CategoryId = categoryIds["خدمات"], LegacyCategory = "خدمات", Price = 0 });
         await db.SaveChangesAsync();
     }
 }
@@ -231,6 +231,20 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
         """,
         """
         ALTER TABLE [dbo].[Products] ALTER COLUMN [Category] nvarchar(100) NOT NULL;
+        """,
+        """
+        DECLARE @isServiceDefaultConstraint sysname;
+        SELECT @isServiceDefaultConstraint = constraintDefinition.[name]
+        FROM sys.default_constraints constraintDefinition
+        INNER JOIN sys.columns columnDefinition
+            ON columnDefinition.[object_id] = constraintDefinition.[parent_object_id]
+            AND columnDefinition.[column_id] = constraintDefinition.[parent_column_id]
+        WHERE constraintDefinition.[parent_object_id] = OBJECT_ID(N'dbo.Products')
+            AND columnDefinition.[name] = N'IsService';
+        IF @isServiceDefaultConstraint IS NOT NULL
+            EXEC(N'ALTER TABLE [dbo].[Products] DROP CONSTRAINT ' + QUOTENAME(@isServiceDefaultConstraint));
+        IF COL_LENGTH('dbo.Products', 'IsService') IS NOT NULL
+            EXEC(N'ALTER TABLE [dbo].[Products] DROP COLUMN [IsService]');
         """,
         """
         IF COL_LENGTH('dbo.Products', 'CategoryId') IS NULL

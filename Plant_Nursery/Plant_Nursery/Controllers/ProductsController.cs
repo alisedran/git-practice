@@ -51,7 +51,7 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     /// <summary>يتحقق من بيانات المنتج ويمنع تكرار الاسم ويعامل أخطاء الحفظ بأمان.</summary>
-    public async Task<IActionResult> Create([Bind("Name,CategoryId,Price,IsService")] Product product, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create([Bind("Name,CategoryId,Price")] Product product, CancellationToken cancellationToken)
     {
         if (!PermissionNames.HasPermission(User, PermissionNames.Products))
         {
@@ -118,7 +118,7 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     /// <summary>يحدث سجلًا موجودًا ويمنع تعارض الاسم مع منتج آخر ويعرض الأخطاء عربية.</summary>
-    public async Task<IActionResult> Edit(int id, [Bind("Id,Name,CategoryId,Price,IsService")] Product product, CancellationToken cancellationToken)
+    public async Task<IActionResult> Edit(int id, [Bind("Id,Name,CategoryId,Price")] Product product, CancellationToken cancellationToken)
     {
         if (!PermissionNames.HasPermission(User, PermissionNames.Products))
         {
@@ -165,8 +165,6 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
         existingProduct.CategoryId = product.CategoryId;
         existingProduct.LegacyCategory = product.LegacyCategory;
         existingProduct.Price = product.Price;
-        existingProduct.IsService = product.IsService;
-
         try
         {
             await db.SaveChangesAsync();
