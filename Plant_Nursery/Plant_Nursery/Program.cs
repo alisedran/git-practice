@@ -242,7 +242,11 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
         WHERE constraintDefinition.[parent_object_id] = OBJECT_ID(N'dbo.Products')
             AND columnDefinition.[name] = N'IsService';
         IF @isServiceDefaultConstraint IS NOT NULL
-            EXEC(N'ALTER TABLE [dbo].[Products] DROP CONSTRAINT ' + QUOTENAME(@isServiceDefaultConstraint));
+        BEGIN
+            DECLARE @dropConstraintSql nvarchar(max) =
+                N'ALTER TABLE [dbo].[Products] DROP CONSTRAINT ' + QUOTENAME(@isServiceDefaultConstraint);
+            EXEC sp_executesql @dropConstraintSql;
+        END;
         IF COL_LENGTH('dbo.Products', 'IsService') IS NOT NULL
             EXEC(N'ALTER TABLE [dbo].[Products] DROP COLUMN [IsService]');
         """,

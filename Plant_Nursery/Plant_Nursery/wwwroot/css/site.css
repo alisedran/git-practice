@@ -710,8 +710,7 @@ th { background: #edf3ea; }
 .welcome-panel h1 { margin: 0; font-size: 19px; }
 .welcome-user { display: flex; align-items: center; gap: 10px; }
 .welcome-actions { display: flex; align-items: center; gap: 12px; }
-.dashboard-voice-button,
-.site-home-voice-button {
+.dashboard-voice-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -726,8 +725,7 @@ th { background: #edf3ea; }
     font-weight: 700;
     white-space: nowrap;
 }
-.dashboard-voice-button svg,
-.site-home-voice-button svg {
+.dashboard-voice-button svg {
     width: 17px;
     height: 17px;
     fill: none;
@@ -736,24 +734,20 @@ th { background: #edf3ea; }
     stroke-linejoin: round;
     stroke-width: 1.8;
 }
-.dashboard-voice-button:disabled,
-.site-home-voice-button:disabled {
+.dashboard-voice-button:disabled {
     cursor: not-allowed;
     opacity: 0.65;
 }
-.dashboard-voice-button[aria-pressed="true"],
-.site-home-voice-button[aria-pressed="true"] {
+.dashboard-voice-button[aria-pressed="true"] {
     background: #dcebd8;
 }
-.dashboard-voice-status,
-.site-home-voice-status {
+.dashboard-voice-status {
     max-width: 1128px;
     margin: 0 auto 12px;
     color: #506253;
     font-size: 12px;
 }
-.dashboard-voice-status:empty,
-.site-home-voice-status:empty {
+.dashboard-voice-status:empty {
     display: none;
 }
 .common-welcome {
@@ -1072,7 +1066,6 @@ th { background: #edf3ea; }
     .home-welcome-panel { flex-wrap: wrap; }
     .home-welcome-panel .welcome-actions { width: 100%; justify-content: space-between; }
     .dashboard-voice-status { margin-right: 16px; margin-left: 16px; }
-    .site-home-voice-status { margin-right: 16px; margin-left: 16px; }
     .welcome-store-name { position: static; transform: none; font-size: 15px; }
     .topbar-user { width: 100%; margin-right: 0; flex-wrap: wrap; }
     .welcome-panel { align-items: center; }
