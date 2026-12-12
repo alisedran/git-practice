@@ -131,9 +131,11 @@
     <script>
         const categoryOptions = @Html.Raw(ViewBag.CategoryOptionsJson ?? "{}");
         const initialCategory = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Category));
+        const preservedCategory = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.PreservedCategory ?? string.Empty));
+        const preservedCategoryType = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.PreservedCategoryType ?? string.Empty));
         const operationLabels = {
-            Purchase: { category: "المنتج الذي تم شراؤه", party: "اسم المورد", description: "تفاصيل المشتريات", cash: "المبلغ النقدي للمورد", bank: "المبلغ المدفوع للمورد بالبنك", credit: "المبلغ المؤجل للمورد" },
-            Sale: { category: "المنتج أو الخدمة المباعة", party: "اسم العميل", description: "تفاصيل المبيعات", cash: "المبلغ النقدي من العميل", bank: "المبلغ المدفوع بالبطاقة أو البنك", credit: "المبلغ الآجل على العميل" },
+            Purchase: { category: "فئة المنتج أو الخدمة المشتراة", party: "اسم المورد", description: "تفاصيل المشتريات", cash: "المبلغ النقدي للمورد", bank: "المبلغ المدفوع للمورد بالبنك", credit: "المبلغ المؤجل للمورد" },
+            Sale: { category: "فئة المنتج أو الخدمة المباعة", party: "اسم العميل", description: "تفاصيل المبيعات", cash: "المبلغ النقدي من العميل", bank: "المبلغ المدفوع بالبطاقة أو البنك", credit: "المبلغ الآجل على العميل" },
             Expense: { category: "نوع المصروف", party: "جهة أو شخص المصروف", description: "تفاصيل المصروف", cash: "المصروف النقدي", bank: "المصروف المدفوع بالبنك", credit: "المصروف المؤجل" },
             Withdrawal: { category: "نوع السحب", party: "المالك أو العامل", description: "تفاصيل السحب", cash: "السحب النقدي", bank: "السحب من البنك", credit: "السحب الآجل" },
             Repayment: { category: "جهة التسديد", party: "اسم البنك أو المورد", description: "تفاصيل التسديد", cash: "التسديد النقدي", bank: "التسديد بالبطاقة أو البنك", credit: "التسديد المؤجل" }
@@ -176,15 +178,25 @@
                 creditGroup.style.display = "";
             }
             categoryField.innerHTML = '<option value="">اختر التصنيف</option>';
-            (categoryOptions[type] || []).forEach(function (name) {
+            const options = categoryOptions[type] || [];
+            options.forEach(function (name) {
                 const option = document.createElement("option");
                 option.value = name;
                 option.textContent = name;
                 categoryField.appendChild(option);
             });
-            if ((categoryOptions[type] || []).includes(previousCategory)) {
+
+            if (type === preservedCategoryType && preservedCategory && !options.includes(preservedCategory)) {
+                const legacyOption = document.createElement("option");
+                legacyOption.value = preservedCategory;
+                legacyOption.textContent = preservedCategory;
+                categoryField.appendChild(legacyOption);
+            }
+
+            if (options.includes(previousCategory)
+                || (type === preservedCategoryType && previousCategory === preservedCategory)) {
                 categoryField.value = previousCategory;
-            } else if (type === "Withdrawal" && (categoryOptions[type] || []).includes("سحب المالك")) {
+            } else if (type === "Withdrawal" && options.includes("سحب المالك")) {
                 categoryField.value = "سحب المالك";
             }
         }

@@ -47,6 +47,10 @@ public sealed class Operation
     [Required(ErrorMessage = "التصنيف مطلوب")]
     public string Category { get; set; } = string.Empty;
 
+    public int? ProductCategoryId { get; set; }
+
+    public Category? ProductCategory { get; set; }
+
     // بيان وصفي اختياري يشرح تفاصيل العملية.
     [Display(Name = "البيان")]
     [MaxLength(300)]

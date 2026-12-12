@@ -46,7 +46,7 @@
             {
                 <tr>
                     <td class="product-name">@product.Name</td>
-                    <td data-sort-value="@product.Category">@product.Category</td>
+                    <td data-sort-value="@product.Category!.Name">@product.Category!.Name</td>
                     <td class="numeric-cell">@product.Price.ToString("N2")</td>
                     <td><span class="type-badge @(product.IsService ? "service" : "product")">@(product.IsService ? "خدمة" : "منتج")</span></td>
                     <td>

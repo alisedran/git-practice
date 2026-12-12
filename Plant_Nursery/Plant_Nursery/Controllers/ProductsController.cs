@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Plant_Nursery.Data;
 using Plant_Nursery.Models;
@@ -20,39 +21,53 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
         {
             return Forbid();
         }
-        var query = db.Products.AsNoTracking();
+        IQueryable<Product> query = db.Products.AsNoTracking().Include(x => x.Category);
 
         if (!string.IsNullOrWhiteSpace(search))
         {
-            query = query.Where(x => x.Name.Contains(search) || x.Category.Contains(search));
+            query = query.Where(x => x.Name.Contains(search) || x.Category!.Name.Contains(search));
         }
 
         ViewBag.Search = search;
-        return View(await query.OrderBy(x => x.Category).ThenBy(x => x.Name).ToListAsync(cancellationToken));
+        return View(await query
+            .OrderBy(x => x.Category!.SortOrder)
+            .ThenBy(x => x.Name)
+            .ToListAsync(cancellationToken));
     }
 
     [HttpGet]
     /// <summary>يعرض نموذج إنشاء سلعة أو خدمة جديدة بعد التحقق من الصلاحية.</summary>
-    public IActionResult Create()
+    public async Task<IActionResult> Create(CancellationToken cancellationToken)
     {
         if (!PermissionNames.HasPermission(User, PermissionNames.Products))
         {
             return Forbid();
         }
-        return View(new Product());
+        var categories = await GetCategoriesAsync(cancellationToken);
+        ViewBag.CategoryOptions = new SelectList(categories, nameof(Category.Id), nameof(Category.Name), categories[0].Id);
+        return View(new Product { CategoryId = categories[0].Id });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     /// <summary>يتحقق من بيانات المنتج ويمنع تكرار الاسم ويعامل أخطاء الحفظ بأمان.</summary>
-    public async Task<IActionResult> Create([Bind("Name,Category,Price,IsService")] Product product)
+    public async Task<IActionResult> Create([Bind("Name,CategoryId,Price,IsService")] Product product, CancellationToken cancellationToken)
     {
         if (!PermissionNames.HasPermission(User, PermissionNames.Products))
         {
             return Forbid();
         }
         product.Name = product.Name.Trim();
-        product.Category = product.Category.Trim();
+        var category = await db.Categories.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Id == product.CategoryId, cancellationToken);
+        if (category is null)
+        {
+            ModelState.AddModelError(nameof(product.CategoryId), "اختر تصنيفًا موجودًا");
+        }
+        else
+        {
+            product.LegacyCategory = category.Name;
+        }
         if (await db.Products.AsNoTracking().AnyAsync(x => x.Name == product.Name))
         {
             ModelState.AddModelError(nameof(product.Name), "اسم المنتج موجود مسبقا");
@@ -64,6 +79,7 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
         }
         if (!ModelState.IsValid)
         {
+            await PrepareCategoryOptionsAsync(product.CategoryId, cancellationToken);
             return View(product);
         }
 
@@ -75,6 +91,7 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
         catch (DbUpdateException)
         {
             ModelState.AddModelError(nameof(product.Name), "تعذر حفظ المنتج؛ تحقق من الاسم والتصنيف.");
+            await PrepareCategoryOptionsAsync(product.CategoryId, cancellationToken);
             return View(product);
         }
         TempData["Success"] = "تمت إضافة المنتج أو الخدمة بنجاح";
@@ -83,20 +100,25 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
 
     [HttpGet]
     /// <summary>يجلب بيانات المنتج المطلوب للتعديل ويرفض الطلب إذا لم يوجد السجل.</summary>
-    public async Task<IActionResult> Edit(int id)
+    public async Task<IActionResult> Edit(int id, CancellationToken cancellationToken)
     {
         if (!PermissionNames.HasPermission(User, PermissionNames.Products))
         {
             return Forbid();
         }
-        var product = await db.Products.FindAsync(id);
-        return product is null ? NotFound() : View(product);
+        var product = await db.Products.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id);
+        if (product is null)
+        {
+            return NotFound();
+        }
+        await PrepareCategoryOptionsAsync(product.CategoryId, cancellationToken);
+        return View(product);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     /// <summary>يحدث سجلًا موجودًا ويمنع تعارض الاسم مع منتج آخر ويعرض الأخطاء عربية.</summary>
-    public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Category,Price,IsService")] Product product)
+    public async Task<IActionResult> Edit(int id, [Bind("Id,Name,CategoryId,Price,IsService")] Product product, CancellationToken cancellationToken)
     {
         if (!PermissionNames.HasPermission(User, PermissionNames.Products))
         {
@@ -107,8 +129,23 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
             return BadRequest();
         }
 
+        var existingProduct = await db.Products.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+        if (existingProduct is null)
+        {
+            return NotFound();
+        }
+
         product.Name = product.Name.Trim();
-        product.Category = product.Category.Trim();
+        var category = await db.Categories.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Id == product.CategoryId, cancellationToken);
+        if (category is null)
+        {
+            ModelState.AddModelError(nameof(product.CategoryId), "اختر تصنيفًا موجودًا");
+        }
+        else
+        {
+            product.LegacyCategory = category.Name;
+        }
         if (await db.Products.AsNoTracking().AnyAsync(x => x.Id != id && x.Name == product.Name))
         {
             ModelState.AddModelError(nameof(product.Name), "اسم المنتج موجود مسبقا");
@@ -120,21 +157,51 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
         }
         if (!ModelState.IsValid)
         {
+            await PrepareCategoryOptionsAsync(product.CategoryId, cancellationToken);
             return View(product);
         }
 
+        existingProduct.Name = product.Name;
+        existingProduct.CategoryId = product.CategoryId;
+        existingProduct.LegacyCategory = product.LegacyCategory;
+        existingProduct.Price = product.Price;
+        existingProduct.IsService = product.IsService;
+
         try
         {
-            db.Products.Update(product);
             await db.SaveChangesAsync();
         }
         catch (DbUpdateException)
         {
             ModelState.AddModelError(nameof(product.Name), "تعذر حفظ التعديل؛ تحقق من الاسم والتصنيف.");
+            await PrepareCategoryOptionsAsync(product.CategoryId, cancellationToken);
             return View(product);
         }
         TempData["Success"] = "تم تعديل بيانات المنتج أو الخدمة بنجاح";
         return RedirectToAction(nameof(Index));
+    }
+
+    private async Task<List<Category>> GetCategoriesAsync(CancellationToken cancellationToken)
+    {
+        var categories = await db.Categories.AsNoTracking()
+            .OrderBy(x => x.SortOrder)
+            .ThenBy(x => x.Id)
+            .ToListAsync(cancellationToken);
+        if (categories.Count == 0)
+        {
+            throw new InvalidOperationException("لم يتم إعداد تصنيفات المنتجات في قاعدة البيانات.");
+        }
+        return categories;
+    }
+
+    private async Task PrepareCategoryOptionsAsync(int? selectedCategoryId, CancellationToken cancellationToken)
+    {
+        var categories = await GetCategoriesAsync(cancellationToken);
+        ViewBag.CategoryOptions = new SelectList(
+            categories,
+            nameof(Category.Id),
+            nameof(Category.Name),
+            selectedCategoryId ?? categories[0].Id);
     }
 
     [Authorize(Roles = "مدير")]

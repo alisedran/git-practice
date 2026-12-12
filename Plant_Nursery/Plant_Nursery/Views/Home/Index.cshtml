@@ -3,10 +3,18 @@
     ViewData["Title"] = "الرئيسية";
 }
 
-<section class="welcome-panel home-welcome-panel" aria-label="لوحة التحكم">
+<section class="welcome-panel common-welcome home-welcome-panel" aria-label="لوحة التحكم">
     <div class="welcome-user">
         <h1>مرحبا، @User.Identity?.Name</h1>
         <span class="role-badge">@ViewBag.UserRole</span>
+    </div>
+    <div class="welcome-store-name">
+        <span class="brand-mark welcome-brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 64 64">
+                <path d="M32 55V29M32 29C20 29 14 20 14 11c12 0 18 7 18 18zm0 0c12 0 18-9 18-18-12 0-18 7-18 18zM15 55h34"/>
+            </svg>
+        </span>
+        <span>مشتل حقول الجنوب</span>
     </div>
     <div class="welcome-actions">
         <span class="today-date">@DateTime.Today.ToString("dddd، dd MMMM yyyy")</span>

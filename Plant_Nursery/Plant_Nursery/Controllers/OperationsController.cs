@@ -71,11 +71,17 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         }
         ViewBag.CanMarkConfidential = User.IsInRole("مدير")
             || PermissionNames.HasPermission(User, PermissionNames.PrivateOperations);
+        var operationType = type ?? OperationType.Sale;
+        var categories = await GetAllowedCategoriesAsync(operationType);
         var operation = new Operation
         {
             OperationDate = DateTime.Today,
-            Type = type ?? OperationType.Sale,
-            Category = type == OperationType.Withdrawal ? "سحوبات المالك" : string.Empty
+            Type = operationType,
+            Category = operationType == OperationType.Withdrawal
+                ? "سحوبات المالك"
+                : operationType is OperationType.Purchase or OperationType.Sale
+                    ? categories.FirstOrDefault() ?? string.Empty
+                    : string.Empty
         };
         await PrepareCategoryOptionsAsync(operation.Type);
         return View(operation);
@@ -145,6 +151,13 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         {
             ModelState.AddModelError(nameof(operation.Category), "اختر تصنيفا مناسبا لنوع العملية");
         }
+        operation.ProductCategoryId = operation.Type is OperationType.Purchase or OperationType.Sale
+            ? await FindProductCategoryIdAsync(operation.Category)
+            : null;
+        if ((operation.Type is OperationType.Purchase or OperationType.Sale) && operation.ProductCategoryId is null)
+        {
+            ModelState.AddModelError(nameof(operation.Category), "اختر تصنيفًا موجودًا");
+        }
 
         if (!ModelState.IsValid)
         {
@@ -185,6 +198,8 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         }
 
         ViewBag.CanMarkConfidential = canViewConfidential;
+        ViewBag.PreservedCategory = operation.Category;
+        ViewBag.PreservedCategoryType = operation.Type.ToString();
         await PrepareCategoryOptionsAsync(operation.Type);
         return View(operation);
     }
@@ -254,15 +269,33 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
             ModelState.AddModelError(nameof(submitted.OperationDate), "لا يمكن تسجيل عملية بتاريخ مستقبلي");
         }
         var allowedCategories = await GetAllowedCategoriesAsync(submitted.Type);
+        var isPreservedLegacyCategory = submitted.Type == operation.Type
+            && submitted.Category == operation.Category;
         if (string.IsNullOrWhiteSpace(submitted.Category)
-            || (!allowedCategories.Contains(submitted.Category) && submitted.Category != operation.Category))
+            || (!allowedCategories.Contains(submitted.Category) && !isPreservedLegacyCategory))
         {
             ModelState.AddModelError(nameof(submitted.Category), "اختر تصنيفا مناسبا لنوع العملية");
+        }
+
+        var productCategoryId = submitted.Type is OperationType.Purchase or OperationType.Sale
+            ? allowedCategories.Contains(submitted.Category)
+                ? await FindProductCategoryIdAsync(submitted.Category)
+                : isPreservedLegacyCategory
+                    ? operation.ProductCategoryId
+                    : null
+            : null;
+        if ((submitted.Type is OperationType.Purchase or OperationType.Sale)
+            && allowedCategories.Contains(submitted.Category)
+            && productCategoryId is null)
+        {
+            ModelState.AddModelError(nameof(submitted.Category), "اختر تصنيفًا موجودًا");
         }
 
         if (!ModelState.IsValid)
         {
             ViewBag.CanMarkConfidential = canViewConfidential;
+            ViewBag.PreservedCategory = operation.Category;
+            ViewBag.PreservedCategoryType = operation.Type.ToString();
             await PrepareCategoryOptionsAsync(submitted.Type);
             return View(submitted);
         }
@@ -270,6 +303,7 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         operation.Type = submitted.Type;
         operation.OperationDate = submitted.OperationDate;
         operation.Category = submitted.Category;
+        operation.ProductCategoryId = productCategoryId;
         operation.Description = submitted.Description;
         operation.CashAmount = submitted.CashAmount;
         operation.BankAmount = submitted.BankAmount;
@@ -332,8 +366,9 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
     /// </summary>
     private async Task<Dictionary<string, List<string>>> GetCategoryOptionsAsync()
     {
-        var productOptions = await db.Products
-            .OrderBy(x => x.Name)
+        var productOptions = await db.Categories.AsNoTracking()
+            .OrderBy(x => x.SortOrder)
+            .ThenBy(x => x.Id)
             .Select(x => x.Name)
             .ToListAsync();
 
@@ -357,6 +392,14 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
             ["Withdrawal"] = ["سحوبات المالك", "سحب العامل"],
             ["Repayment"] = ["تسديد للبنك", "تسديد للمورد"]
         };
+    }
+
+    private Task<int?> FindProductCategoryIdAsync(string categoryName)
+    {
+        return db.Categories.AsNoTracking()
+            .Where(x => x.Name == categoryName)
+            .Select(x => (int?)x.Id)
+            .SingleOrDefaultAsync();
     }
 
     /// <summary>

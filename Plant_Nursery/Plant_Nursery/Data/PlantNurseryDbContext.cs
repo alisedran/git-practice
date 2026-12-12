@@ -9,6 +9,11 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
     : IdentityDbContext<IdentityUser>(options)
 {
     /// <summary>
+    /// مجموعة التصنيفات الرئيسية للمنتجات والخدمات.
+    /// </summary>
+    public DbSet<Category> Categories => Set<Category>();
+
+    /// <summary>
     /// مجموعة السلع والخدمات المستخدمة في واجهة المحل وتصنيفات العمليات.
     /// </summary>
     public DbSet<Product> Products => Set<Product>();
@@ -32,6 +37,11 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
         builder.Entity<Operation>().Property(x => x.TabbyAmount).HasPrecision(18, 2);
         builder.Entity<Operation>().Property(x => x.TamaraAmount).HasPrecision(18, 2);
         builder.Entity<Product>().Property(x => x.Price).HasPrecision(18, 2);
+        builder.Entity<Category>().Property(x => x.Name).HasMaxLength(100).IsRequired();
+        builder.Entity<Product>().Property(x => x.LegacyCategory)
+            .HasColumnName("Category")
+            .HasMaxLength(100)
+            .IsRequired();
 
         builder.Entity<Operation>().Property(x => x.OperationDate).IsRequired();
         builder.Entity<Operation>()
@@ -40,6 +50,12 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
             .HasForeignKey(x => x.DailyOperationSheetId)
             .OnDelete(DeleteBehavior.Restrict);
         builder.Entity<Operation>().HasIndex(x => x.DailyOperationSheetId);
+        builder.Entity<Operation>()
+            .HasOne(x => x.ProductCategory)
+            .WithMany(x => x.Operations)
+            .HasForeignKey(x => x.ProductCategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<Operation>().HasIndex(x => x.ProductCategoryId);
         builder.Entity<DailyOperationSheet>().Property(x => x.OperationDate).HasColumnType("date");
         builder.Entity<DailyOperationSheet>().Property(x => x.CreatedBy).HasMaxLength(256).IsRequired();
         builder.Entity<DailyOperationSheet>().Property(x => x.UpdatedBy).HasMaxLength(256);
@@ -50,7 +66,11 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
         builder.Entity<Operation>().Property(x => x.CreatedBy).HasMaxLength(256).IsRequired();
         builder.Entity<Operation>().Property(x => x.UpdatedBy).HasMaxLength(256);
         builder.Entity<Product>().Property(x => x.Name).HasMaxLength(200).IsRequired();
-        builder.Entity<Product>().Property(x => x.Category).HasMaxLength(100).IsRequired();
+        builder.Entity<Product>()
+            .HasOne(x => x.Category)
+            .WithMany(x => x.Products)
+            .HasForeignKey(x => x.CategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         // قيود تتكامل مع قيود SQL وتمنع القيم المالية أو الأنواع غير المعروفة من التطبيق.
         builder.Entity<Operation>().ToTable(t =>
@@ -74,10 +94,12 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
         });
 
         builder.Entity<Product>().HasIndex(x => x.Name).IsUnique();
+        builder.Entity<Category>().HasIndex(x => x.Name).IsUnique();
+        builder.Entity<Category>().HasIndex(x => x.SortOrder);
         builder.Entity<Operation>().HasIndex(x => x.OperationDate);
         builder.Entity<Operation>().HasIndex(x => new { x.Type, x.OperationDate, x.IsDeleted });
         builder.Entity<Operation>().HasIndex(x => x.IsConfidential);
         builder.Entity<Operation>().HasIndex(x => new { x.OperationDate, x.IsDeleted, x.IsConfidential });
-        builder.Entity<Product>().HasIndex(x => new { x.Category, x.Name });
+        builder.Entity<Product>().HasIndex(x => new { x.CategoryId, x.Name });
     }
 }

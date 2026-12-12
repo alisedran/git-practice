@@ -97,17 +97,18 @@ using (var scope = app.Services.CreateScope())
 
     if (!await db.Products.AnyAsync())
     {
+        var categoryIds = await db.Categories.ToDictionaryAsync(x => x.Name, x => x.Id);
         db.Products.AddRange(
-            new Product { Name = "نباتات الزينة", Category = "نباتات", Price = 0, IsService = false },
-            new Product { Name = "شتلات الفاكهة", Category = "نباتات", Price = 0, IsService = false },
-            new Product { Name = "أدوات الري", Category = "أدوات زراعية", Price = 0, IsService = false },
-            new Product { Name = "سماد عضوي", Category = "أسمدة", Price = 0, IsService = false },
-            new Product { Name = "مبيد زراعي", Category = "مبيدات", Price = 0, IsService = false },
-            new Product { Name = "قص الزيل", Category = "خدمات الحدائق", Price = 0, IsService = true },
-            new Product { Name = "الزراعة", Category = "خدمات الحدائق", Price = 0, IsService = true },
-            new Product { Name = "مكافحة الآفات والأوبئة", Category = "خدمات الحدائق", Price = 0, IsService = true },
-            new Product { Name = "التسميد", Category = "خدمات الحدائق", Price = 0, IsService = true },
-            new Product { Name = "العناية بالحدائق", Category = "خدمات الحدائق", Price = 0, IsService = true });
+            new Product { Name = "نباتات الزينة", CategoryId = categoryIds["نباتات"], LegacyCategory = "نباتات", Price = 0, IsService = false },
+            new Product { Name = "شتلات الفاكهة", CategoryId = categoryIds["نباتات"], LegacyCategory = "نباتات", Price = 0, IsService = false },
+            new Product { Name = "أدوات الري", CategoryId = categoryIds["أدوات زراعية"], LegacyCategory = "أدوات زراعية", Price = 0, IsService = false },
+            new Product { Name = "سماد عضوي", CategoryId = categoryIds["أسمدة"], LegacyCategory = "أسمدة", Price = 0, IsService = false },
+            new Product { Name = "مبيد زراعي", CategoryId = categoryIds["مبيدات"], LegacyCategory = "مبيدات", Price = 0, IsService = false },
+            new Product { Name = "قص الزيل", CategoryId = categoryIds["خدمات"], LegacyCategory = "خدمات", Price = 0, IsService = true },
+            new Product { Name = "الزراعة", CategoryId = categoryIds["خدمات"], LegacyCategory = "خدمات", Price = 0, IsService = true },
+            new Product { Name = "مكافحة الآفات والأوبئة", CategoryId = categoryIds["خدمات"], LegacyCategory = "خدمات", Price = 0, IsService = true },
+            new Product { Name = "التسميد", CategoryId = categoryIds["خدمات"], LegacyCategory = "خدمات", Price = 0, IsService = true },
+            new Product { Name = "العناية بالحدائق", CategoryId = categoryIds["خدمات"], LegacyCategory = "خدمات", Price = 0, IsService = true });
         await db.SaveChangesAsync();
     }
 }
@@ -132,6 +133,42 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
     // يضيف الأعمدة والقيود والفهارس المفقودة للقاعدة المنشأة سابقًا دون الاعتماد على ترحيلات خارجية.
     var statements = new[]
     {
+        """
+        IF OBJECT_ID(N'dbo.Categories', N'U') IS NULL
+            CREATE TABLE [dbo].[Categories] (
+                [Id] int IDENTITY(1,1) NOT NULL CONSTRAINT [PK_Categories] PRIMARY KEY,
+                [Name] nvarchar(100) NOT NULL,
+                [SortOrder] int NOT NULL
+            );
+        """,
+        """
+        INSERT INTO [dbo].[Categories] ([Name], [SortOrder])
+        SELECT seed.[Name], seed.[SortOrder]
+        FROM (VALUES
+            (N'منتجات وخدمات متنوعه', 1),
+            (N'نباتات', 2),
+            (N'أسمدة', 3),
+            (N'أدوات زراعية', 4),
+            (N'بذور', 5),
+            (N'خدمات', 6),
+            (N'مبيدات', 7)
+        ) AS seed([Name], [SortOrder])
+        WHERE NOT EXISTS (
+            SELECT 1 FROM [dbo].[Categories] category WHERE category.[Name] = seed.[Name]
+        );
+        UPDATE category
+        SET [SortOrder] = seed.[SortOrder]
+        FROM [dbo].[Categories] category
+        INNER JOIN (VALUES
+            (N'منتجات وخدمات متنوعه', 1),
+            (N'نباتات', 2),
+            (N'أسمدة', 3),
+            (N'أدوات زراعية', 4),
+            (N'بذور', 5),
+            (N'خدمات', 6),
+            (N'مبيدات', 7)
+        ) AS seed([Name], [SortOrder]) ON category.[Name] = seed.[Name];
+        """,
         """
         IF COL_LENGTH('dbo.Operations', 'CreatedBy') IS NULL
             ALTER TABLE [dbo].[Operations] ADD [CreatedBy] nvarchar(256) NOT NULL CONSTRAINT [DF_Operations_CreatedBy] DEFAULT(N'');
@@ -194,6 +231,54 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
         """,
         """
         ALTER TABLE [dbo].[Products] ALTER COLUMN [Category] nvarchar(100) NOT NULL;
+        """,
+        """
+        IF COL_LENGTH('dbo.Products', 'CategoryId') IS NULL
+            ALTER TABLE [dbo].[Products] ADD [CategoryId] int NULL;
+        """,
+        """
+        UPDATE product
+        SET [CategoryId] = category.[Id]
+        FROM [dbo].[Products] product
+        INNER JOIN [dbo].[Categories] category
+            ON category.[Name] = CASE
+                WHEN LTRIM(RTRIM(product.[Category])) = N'خدمات الحدائق' THEN N'خدمات'
+                ELSE LTRIM(RTRIM(product.[Category]))
+            END
+        WHERE product.[CategoryId] IS NULL;
+        UPDATE product
+        SET [CategoryId] = category.[Id]
+        FROM [dbo].[Products] product
+        CROSS JOIN [dbo].[Categories] category
+        WHERE product.[CategoryId] IS NULL
+            AND category.[Name] = N'منتجات وخدمات متنوعه';
+        IF EXISTS (
+            SELECT 1 FROM sys.columns
+            WHERE object_id = OBJECT_ID(N'dbo.Products') AND name = N'CategoryId' AND is_nullable = 1
+        )
+            ALTER TABLE [dbo].[Products] ALTER COLUMN [CategoryId] int NOT NULL;
+        IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name='FK_Products_Categories_CategoryId')
+            ALTER TABLE [dbo].[Products] ADD CONSTRAINT [FK_Products_Categories_CategoryId]
+                FOREIGN KEY ([CategoryId]) REFERENCES [dbo].[Categories] ([Id]);
+        """,
+        """
+        IF COL_LENGTH('dbo.Operations', 'ProductCategoryId') IS NULL
+            ALTER TABLE [dbo].[Operations] ADD [ProductCategoryId] int NULL;
+        """,
+        """
+        UPDATE operation
+        SET [ProductCategoryId] = product.[CategoryId]
+        FROM [dbo].[Operations] operation
+        INNER JOIN [dbo].[Products] product ON product.[Name] = operation.[Category]
+        WHERE operation.[Type] IN (0, 1) AND operation.[ProductCategoryId] IS NULL;
+        UPDATE operation
+        SET [ProductCategoryId] = category.[Id]
+        FROM [dbo].[Operations] operation
+        INNER JOIN [dbo].[Categories] category ON category.[Name] = operation.[Category]
+        WHERE operation.[Type] IN (0, 1) AND operation.[ProductCategoryId] IS NULL;
+        IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name='FK_Operations_Categories_ProductCategoryId')
+            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [FK_Operations_Categories_ProductCategoryId]
+                FOREIGN KEY ([ProductCategoryId]) REFERENCES [dbo].[Categories] ([Id]);
         """,
         """
         IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_CashAmount_NonNegative')
@@ -294,8 +379,16 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
             CREATE UNIQUE INDEX [IX_Products_Name] ON [dbo].[Products] ([Name]);
         """,
         """
-        IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Products_Category_Name')
-            CREATE INDEX [IX_Products_Category_Name] ON [dbo].[Products] ([Category], [Name]);
+        IF EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Products_Category_Name')
+            DROP INDEX [IX_Products_Category_Name] ON [dbo].[Products];
+        IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Products_CategoryId_Name')
+            CREATE INDEX [IX_Products_CategoryId_Name] ON [dbo].[Products] ([CategoryId], [Name]);
+        IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Categories_Name')
+            CREATE UNIQUE INDEX [IX_Categories_Name] ON [dbo].[Categories] ([Name]);
+        IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Categories_SortOrder')
+            CREATE INDEX [IX_Categories_SortOrder] ON [dbo].[Categories] ([SortOrder]);
+        IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Operations_ProductCategoryId')
+            CREATE INDEX [IX_Operations_ProductCategoryId] ON [dbo].[Operations] ([ProductCategoryId]);
         """
     };
 
