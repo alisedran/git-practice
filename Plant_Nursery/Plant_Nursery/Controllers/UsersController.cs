@@ -105,19 +105,6 @@ public sealed class UsersController(
             selectedPermissions = model.Role switch
             {
                 "مدير" => PermissionNames.Labels.Keys.ToArray(),
-                "عامل سري" =>
-                [
-                    PermissionNames.Operations,
-                    PermissionNames.Purchase,
-                    PermissionNames.Sale,
-                    PermissionNames.Expense,
-                    PermissionNames.Withdrawal,
-                    PermissionNames.Repayment,
-                    PermissionNames.PrivateOperations,
-                    PermissionNames.Products,
-                    PermissionNames.DailyReport,
-                    PermissionNames.MonthlyReport
-                ],
                 _ =>
                 [
                     PermissionNames.Operations,
@@ -333,7 +320,7 @@ public sealed class UserListItem
     public string Id { get; set; } = string.Empty;
     // اسم المستخدم الذي يظهر في القوائم والتدقيق.
     public string UserName { get; set; } = string.Empty;
-    // الأدوار المخولة للحساب مثل المدير والعامل والعامل الخاص.
+    // الأدوار المخولة للحساب مثل المدير والعامل.
     public IList<string> Roles { get; set; } = [];
     // عدد وطبيعة Claims الصلاحيات المخولة له في الشاشات والعمليات.
     public IList<string> Permissions { get; set; } = [];

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Plant_Nursery.Data;
 using Plant_Nursery.Models;
+using Plant_Nursery.Services;
 
 namespace Plant_Nursery.Controllers;
 
@@ -28,6 +29,7 @@ public sealed class DailyOperationsController(PlantNurseryDbContext db) : Contro
         }
 
         var selectedDate = date?.Date ?? DateTime.Today;
+        ViewBag.CanViewBank2 = PermissionNames.HasPermission(User, PermissionNames.Bank2);
         var model = CreateViewModel(selectedDate);
         var sheet = await db.DailyOperationSheets.AsNoTracking()
             .SingleOrDefaultAsync(x => x.OperationDate == selectedDate);
@@ -37,11 +39,6 @@ public sealed class DailyOperationsController(PlantNurseryDbContext db) : Contro
             var operations = await db.Operations.AsNoTracking()
                 .Where(x => x.DailyOperationSheetId == sheet.Id && !x.IsDeleted)
                 .ToListAsync();
-            if (operations.Any(x => x.IsConfidential)
-                && !PermissionNames.HasPermission(User, PermissionNames.PrivateOperations))
-            {
-                return Forbid();
-            }
             LoadRows(model, operations);
         }
 
@@ -62,11 +59,52 @@ public sealed class DailyOperationsController(PlantNurseryDbContext db) : Contro
             return Forbid();
         }
 
+        EmptyAmountModelStateNormalizer.Normalize(ModelState);
         NormalizeRows(model);
         model.OperationDate = model.OperationDate.Date;
+        var canUseBank2 = PermissionNames.HasPermission(User, PermissionNames.Bank2);
+        ViewBag.CanViewBank2 = canUseBank2;
+        if (!canUseBank2)
+        {
+            EmptyAmountModelStateNormalizer.RemoveBank2Entries(ModelState);
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var sheet = await db.DailyOperationSheets
+            .SingleOrDefaultAsync(x => x.OperationDate == model.OperationDate);
+        List<Operation> existingOperations = sheet is null
+            ? []
+            : await db.Operations
+                .Where(x => x.DailyOperationSheetId == sheet.Id)
+                .ToListAsync();
+
+        if (!canUseBank2)
+        {
+            var savedBank2Amount = existingOperations
+                .FirstOrDefault(x => x.Type == OperationType.Sale)?.Bank2Amount ?? 0;
+            var saleRow = model.Rows.FirstOrDefault(x => x.Type == OperationType.Sale);
+            if (saleRow is not null)
+            {
+                saleRow.Bank2Amount = savedBank2Amount;
+            }
+
+            foreach (var row in model.Rows.Where(x => x.Type != OperationType.Sale))
+            {
+                row.Bank2Amount = 0;
+            }
+        }
+
         if (model.OperationDate > DateTime.Today)
         {
             ModelState.AddModelError(nameof(model.OperationDate), "لا يمكن تسجيل عمليات بتاريخ مستقبلي");
+        }
+
+        foreach (var row in model.Rows)
+        {
+            if (row.Type != OperationType.Sale && row.Bank2Amount != 0)
+            {
+                ModelState.AddModelError(string.Empty, "بنك 2 متاح للمبيعات فقط");
+            }
         }
 
         var rowsWithAmounts = model.Rows.Where(HasAmounts).ToList();
@@ -95,10 +133,6 @@ public sealed class DailyOperationsController(PlantNurseryDbContext db) : Contro
 
         var userName = User.Identity?.Name ?? "غير معروف";
         var now = DateTime.UtcNow;
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-        var sheet = await db.DailyOperationSheets
-            .SingleOrDefaultAsync(x => x.OperationDate == model.OperationDate);
-        var isNewSheet = sheet is null;
         if (sheet is null)
         {
             sheet = new DailyOperationSheet
@@ -113,18 +147,6 @@ public sealed class DailyOperationsController(PlantNurseryDbContext db) : Contro
         {
             sheet.UpdatedBy = userName;
             sheet.UpdatedAt = now;
-        }
-
-        List<Operation> existingOperations = isNewSheet
-            ? []
-            : await db.Operations
-                .Where(x => x.DailyOperationSheetId == sheet.Id)
-                .ToListAsync();
-
-        if (existingOperations.Any(x => x.IsConfidential)
-            && !PermissionNames.HasPermission(User, PermissionNames.PrivateOperations))
-        {
-            return Forbid();
         }
 
         foreach (var row in model.Rows)
@@ -166,6 +188,7 @@ public sealed class DailyOperationsController(PlantNurseryDbContext db) : Contro
             operation.Description = NormalizeOptionalText(row.Description);
             operation.CashAmount = row.CashAmount;
             operation.BankAmount = row.BankAmount;
+            operation.Bank2Amount = row.Type == OperationType.Sale ? row.Bank2Amount : 0;
             operation.CreditAmount = row.Type is OperationType.Withdrawal or OperationType.Repayment
                 ? 0
                 : row.CreditAmount;
@@ -177,7 +200,7 @@ public sealed class DailyOperationsController(PlantNurseryDbContext db) : Contro
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         TempData["Success"] = "تم حفظ العمليات اليومية";
-        return RedirectToAction(nameof(Index), new { date = model.OperationDate.ToString("yyyy-MM-dd") });
+        return RedirectToAction("Index", "Home");
     }
 
     private bool CanManageDailyOperations()
@@ -212,6 +235,7 @@ public sealed class DailyOperationsController(PlantNurseryDbContext db) : Contro
             var submitted = submittedRows[index];
             rows[index].CashAmount = submitted.CashAmount;
             rows[index].BankAmount = submitted.BankAmount;
+            rows[index].Bank2Amount = submitted.Bank2Amount;
             rows[index].CreditAmount = submitted.CreditAmount;
             rows[index].TabbyAmount = submitted.TabbyAmount;
             rows[index].TamaraAmount = submitted.TamaraAmount;
@@ -232,6 +256,7 @@ public sealed class DailyOperationsController(PlantNurseryDbContext db) : Contro
 
             row.CashAmount = operation.CashAmount;
             row.BankAmount = operation.BankAmount;
+            row.Bank2Amount = operation.Bank2Amount;
             row.CreditAmount = operation.CreditAmount;
             row.TabbyAmount = operation.TabbyAmount;
             row.TamaraAmount = operation.TamaraAmount;
@@ -243,6 +268,7 @@ public sealed class DailyOperationsController(PlantNurseryDbContext db) : Contro
     {
         return row.CashAmount > 0
             || row.BankAmount > 0
+            || row.Bank2Amount > 0
             || row.CreditAmount > 0
             || row.TabbyAmount > 0
             || row.TamaraAmount > 0;

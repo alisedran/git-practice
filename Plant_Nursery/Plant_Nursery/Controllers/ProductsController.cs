@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Plant_Nursery.Data;
 using Plant_Nursery.Models;
+using Plant_Nursery.Services;
 
 namespace Plant_Nursery.Controllers;
 
@@ -57,6 +58,7 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
         {
             return Forbid();
         }
+        EmptyAmountModelStateNormalizer.Normalize(ModelState);
         product.Name = product.Name.Trim();
         var category = await db.Categories.AsNoTracking()
             .SingleOrDefaultAsync(x => x.Id == product.CategoryId, cancellationToken);
@@ -124,6 +126,7 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
         {
             return Forbid();
         }
+        EmptyAmountModelStateNormalizer.Normalize(ModelState);
         if (id != product.Id)
         {
             return BadRequest();

@@ -20,7 +20,7 @@ public enum OperationType
 }
 
 /// <summary>
-/// السجل المالي الموحد لكل العمليات التشغيلية، ويجمع طرق الدفع والحالة الخاصة وبيانات التدقيق.
+/// السجل المالي الموحد للعمليات التشغيلية وطرق الدفع وبيانات التدقيق.
 /// </summary>
 public sealed class Operation
 {
@@ -66,6 +66,10 @@ public sealed class Operation
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون مبلغ البنك صفرًا أو أكبر")]
     public decimal BankAmount { get; set; }
 
+    [Display(Name = "بنك 2")]
+    [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون مبلغ بنك 2 صفرًا أو أكبر")]
+    public decimal Bank2Amount { get; set; }
+
     // المبلغ المؤجل الذي يبقى مستحقًا ولا يظهر للسحب والتسديد.
     [Display(Name = "آجل")]
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون المبلغ الآجل صفرًا أو أكبر")]
@@ -80,10 +84,6 @@ public sealed class Operation
     [Display(Name = "تمارا")]
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون مبلغ تمارا صفرًا أو أكبر")]
     public decimal TamaraAmount { get; set; }
-
-    // يميز العملية بأنها خاصة ولا تظهر إلا للمخولين بصلاحيتها.
-    [Display(Name = "عملية خاصة")]
-    public bool IsConfidential { get; set; }
 
     // الطرف المرتبط بالعملية مثل المورد أو العميل أو جهة السحب.
     [Display(Name = "الطرف")]

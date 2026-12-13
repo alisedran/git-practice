@@ -1,6 +1,7 @@
 @model DailyOperationsViewModel
 @{
     ViewData["Title"] = "العمليات اليومية";
+    var canViewBank2 = ViewBag.CanViewBank2 is bool allowed && allowed;
 }
 
 <header class="form-page-heading">
@@ -13,29 +14,34 @@
     </div>
 </header>
 
-@if (TempData["Success"] is string success)
-{
-    <div class="daily-operations-success" role="status">@success</div>
-}
+<form id="daily-date-navigation" method="get" action="/DailyOperations" class="daily-date-navigation">
+    <label for="daily-operation-date">التاريخ</label>
+    <input id="daily-operation-date"
+           name="date"
+           type="date"
+           value="@Model.OperationDate.ToString("yyyy-MM-dd")"
+           max="@DateTime.Today.ToString("yyyy-MM-dd")"
+           required />
+    <button type="submit">عرض اليوم</button>
+    <span asp-validation-for="OperationDate" class="errors"></span>
+</form>
 
 <form id="daily-operations-form" method="post" action="/DailyOperations/Save" class="form-grid daily-operations-form">
     @Html.AntiForgeryToken()
+    <input type="hidden" name="OperationDate" value="@Model.OperationDate.ToString("yyyy-MM-dd")" />
     <div asp-validation-summary="All" class="errors"></div>
-    <div class="field-row">
-        <label asp-for="OperationDate">التاريخ</label>
-        <div class="field-control">
-            <input asp-for="OperationDate" type="date" required />
-            <span asp-validation-for="OperationDate" class="errors"></span>
-        </div>
-    </div>
 
     <div class="daily-operations-table-wrap">
-        <table class="daily-operations-table">
+        <table class="daily-operations-table @(canViewBank2 ? "has-bank2" : "")">
             <thead>
                 <tr>
                     <th scope="col">العملية</th>
                     <th scope="col">نقدًا</th>
                     <th scope="col">بنك</th>
+                    @if (canViewBank2)
+                    {
+                        <th scope="col">بنك 2</th>
+                    }
                     <th scope="col">آجل</th>
                     <th scope="col">تابي</th>
                     <th scope="col">تمارا</th>
@@ -50,6 +56,17 @@
                         <th scope="row">@row.Label</th>
                         <td data-label="نقدًا"><input asp-for="Rows[index].CashAmount" type="number" step="0.01" min="0" aria-label="@($"{row.Label} - نقدًا")" /></td>
                         <td data-label="بنك"><input asp-for="Rows[index].BankAmount" type="number" step="0.01" min="0" aria-label="@($"{row.Label} - بنك")" /></td>
+                        @if (canViewBank2)
+                        {
+                            if (row.Type == OperationType.Sale)
+                            {
+                                <td data-label="بنك 2"><input asp-for="Rows[index].Bank2Amount" type="number" step="0.01" min="0" aria-label="@($"{row.Label} - بنك 2")" /></td>
+                            }
+                            else
+                            {
+                                <td data-label="بنك 2"><span aria-hidden="true">—</span></td>
+                            }
+                        }
                         <td data-label="آجل">
                             @if (row.Type is OperationType.Withdrawal or OperationType.Repayment)
                             {
@@ -88,3 +105,28 @@
     </div>
 
 </form>
+
+@section Scripts {
+    <script>
+        const dailyForm = document.getElementById("daily-operations-form");
+        const dateForm = document.getElementById("daily-date-navigation");
+        const dateInput = document.getElementById("daily-operation-date");
+        const selectedDate = dateInput.value;
+        let hasUnsavedChanges = false;
+
+        dailyForm.addEventListener("input", function () {
+            hasUnsavedChanges = true;
+        });
+
+        dateInput.addEventListener("change", function () {
+            dateForm.requestSubmit();
+        });
+
+        dateForm.addEventListener("submit", function (event) {
+            if (hasUnsavedChanges && !window.confirm("لديك تغييرات غير محفوظة. هل تريد تغيير التاريخ وفقدانها؟")) {
+                event.preventDefault();
+                dateInput.value = selectedDate;
+            }
+        });
+    </script>
+}

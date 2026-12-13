@@ -23,6 +23,9 @@ public sealed class DailyOperationRowViewModel
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون المبلغ صفرًا أو أكبر")]
     public decimal BankAmount { get; set; }
 
+    [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون مبلغ بنك 2 صفرًا أو أكبر")]
+    public decimal Bank2Amount { get; set; }
+
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون المبلغ صفرًا أو أكبر")]
     public decimal CreditAmount { get; set; }
 
@@ -35,5 +38,5 @@ public sealed class DailyOperationRowViewModel
     [MaxLength(300, ErrorMessage = "التفاصيل يجب ألا تتجاوز 300 حرف")]
     public string? Description { get; set; }
 
-    public decimal Total => CashAmount + BankAmount + CreditAmount + TabbyAmount + TamaraAmount;
+    public decimal Total => CashAmount + BankAmount + Bank2Amount + CreditAmount + TabbyAmount + TamaraAmount;
 }

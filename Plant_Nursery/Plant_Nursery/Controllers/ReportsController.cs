@@ -9,7 +9,7 @@ namespace Plant_Nursery.Controllers;
 
 [Authorize]
 /// <summary>
-/// ينشئ تقارير يومية وشهرية ويحسب المبالغ بعد استبعاد العمليات المحظورة للمستخدم الحالي.
+/// ينشئ تقارير يومية وشهرية ويخفي مبلغ بنك 2 عن المستخدم غير المخول.
 /// </summary>
 public sealed class ReportsController(
     PlantNurseryDbContext db,
@@ -17,7 +17,7 @@ public sealed class ReportsController(
 {
     [HttpGet]
     /// <summary>
-    /// يعرض التقرير اليومي المحدد ويقفل العمليات الخاصة للمستخدم غير المخول.
+    /// يعرض التقرير اليومي المحدد ويخفي مبلغ بنك 2 عن المستخدم غير المخول.
     /// </summary>
     public async Task<IActionResult> Daily(DateTime? date)
     {
@@ -26,16 +26,15 @@ public sealed class ReportsController(
             return Forbid();
         }
         var selectedDate = date?.Date ?? DateTime.Today;
-        var canViewConfidential = User.IsInRole("مدير")
-            || PermissionNames.HasPermission(User, PermissionNames.PrivateOperations);
+        var canViewBank2 = PermissionNames.HasPermission(User, PermissionNames.Bank2);
         var operations = await db.Operations.AsNoTracking()
             .Where(x => !x.IsDeleted)
             .Where(x => x.OperationDate == selectedDate)
-            .Where(x => canViewConfidential || !x.IsConfidential)
             .ToListAsync();
 
         ViewBag.SelectedDate = selectedDate;
-        ViewBag.Sales = operations.Where(x => x.Type == Models.OperationType.Sale).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
+        ViewBag.CanViewBank2 = canViewBank2;
+        ViewBag.Sales = operations.Where(x => x.Type == Models.OperationType.Sale).Sum(x => x.CashAmount + x.BankAmount + (canViewBank2 ? x.Bank2Amount : 0) + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
         ViewBag.Purchases = operations.Where(x => x.Type == Models.OperationType.Purchase).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
         ViewBag.Expenses = operations.Where(x => x.Type == Models.OperationType.Expense).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
         ViewBag.Cash = operations.Sum(x => x.CashAmount);
@@ -62,18 +61,17 @@ public sealed class ReportsController(
         var selectedMonth = month is >= 1 and <= 12 ? month.Value : DateTime.Today.Month;
         var from = new DateTime(selectedYear, selectedMonth, 1);
         var to = from.AddMonths(1);
-        var canViewConfidential = User.IsInRole("مدير")
-            || PermissionNames.HasPermission(User, PermissionNames.PrivateOperations);
+        var canViewBank2 = PermissionNames.HasPermission(User, PermissionNames.Bank2);
 
         var operations = await db.Operations.AsNoTracking()
             .Where(x => !x.IsDeleted)
             .Where(x => x.OperationDate >= from && x.OperationDate < to)
-            .Where(x => canViewConfidential || !x.IsConfidential)
             .ToListAsync();
 
         ViewBag.SelectedYear = selectedYear;
         ViewBag.SelectedMonth = selectedMonth;
-        ViewBag.Sales = operations.Where(x => x.Type == Models.OperationType.Sale).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
+        ViewBag.CanViewBank2 = canViewBank2;
+        ViewBag.Sales = operations.Where(x => x.Type == Models.OperationType.Sale).Sum(x => x.CashAmount + x.BankAmount + (canViewBank2 ? x.Bank2Amount : 0) + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
         ViewBag.Purchases = operations.Where(x => x.Type == Models.OperationType.Purchase).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
         ViewBag.Expenses = operations.Where(x => x.Type == Models.OperationType.Expense).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
         ViewBag.Withdrawals = operations.Where(x => x.Type == Models.OperationType.Withdrawal).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
@@ -100,12 +98,10 @@ public sealed class ReportsController(
         }
 
         var selectedDate = date?.Date ?? DateTime.Today;
-        var canViewConfidential = User.IsInRole("مدير")
-            || PermissionNames.HasPermission(User, PermissionNames.PrivateOperations);
+        var canViewBank2 = PermissionNames.HasPermission(User, PermissionNames.Bank2);
         var operations = await db.Operations.AsNoTracking()
             .Where(x => !x.IsDeleted)
             .Where(x => x.OperationDate == selectedDate)
-            .Where(x => canViewConfidential || !x.IsConfidential)
             .OrderByDescending(x => x.Id)
             .ToListAsync();
 
@@ -114,7 +110,8 @@ public sealed class ReportsController(
             var pdf = pdfService.GenerateDaily(
                 selectedDate,
                 operations,
-                User.Identity?.Name ?? "غير معروف");
+                User.Identity?.Name ?? "غير معروف",
+                canViewBank2);
 
             return File(pdf, "application/pdf", $"Daily-Report-{selectedDate:yyyy-MM-dd}.pdf");
         }
@@ -140,12 +137,10 @@ public sealed class ReportsController(
         var selectedMonth = month is >= 1 and <= 12 ? month.Value : DateTime.Today.Month;
         var from = new DateTime(selectedYear, selectedMonth, 1);
         var to = from.AddMonths(1);
-        var canViewConfidential = User.IsInRole("مدير")
-            || PermissionNames.HasPermission(User, PermissionNames.PrivateOperations);
+        var canViewBank2 = PermissionNames.HasPermission(User, PermissionNames.Bank2);
         var operations = await db.Operations.AsNoTracking()
             .Where(x => !x.IsDeleted)
             .Where(x => x.OperationDate >= from && x.OperationDate < to)
-            .Where(x => canViewConfidential || !x.IsConfidential)
             .OrderByDescending(x => x.OperationDate)
             .ThenByDescending(x => x.Id)
             .ToListAsync();
@@ -156,7 +151,8 @@ public sealed class ReportsController(
                 selectedYear,
                 selectedMonth,
                 operations,
-                User.Identity?.Name ?? "غير معروف");
+                User.Identity?.Name ?? "غير معروف",
+                canViewBank2);
 
             return File(pdf, "application/pdf", $"Monthly-Report-{selectedYear}-{selectedMonth:00}.pdf");
         }

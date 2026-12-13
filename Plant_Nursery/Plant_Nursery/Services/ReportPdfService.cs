@@ -23,11 +23,12 @@ public sealed class ReportPdfService
     public byte[] GenerateDaily(
         DateTime date,
         IReadOnlyCollection<Operation> operations,
-        string preparedBy)
+        string preparedBy,
+        bool canViewBank2)
     {
         var sales = operations
             .Where(x => x.Type == OperationType.Sale)
-            .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
+            .Sum(x => x.CashAmount + x.BankAmount + (canViewBank2 ? x.Bank2Amount : 0) + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
         var purchases = operations
             .Where(x => x.Type == OperationType.Purchase)
             .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
@@ -36,23 +37,30 @@ public sealed class ReportPdfService
             .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
         var net = sales - purchases - expenses;
 
+        var totals = new Dictionary<string, decimal>
+        {
+            ["المبيعات"] = sales,
+            ["المشتريات"] = purchases,
+            ["المصروفات"] = expenses,
+            ["النتيجة"] = net,
+            ["النقد"] = operations.Sum(x => x.CashAmount),
+            ["البنك"] = operations.Sum(x => x.BankAmount),
+            ["آجل"] = operations.Sum(x => x.CreditAmount),
+            ["تابي"] = operations.Sum(x => x.TabbyAmount),
+            ["تمارا"] = operations.Sum(x => x.TamaraAmount)
+        };
+        if (canViewBank2)
+        {
+            totals["بنك 2"] = operations.Where(x => x.Type == OperationType.Sale).Sum(x => x.Bank2Amount);
+        }
+
         return GenerateDocument(
             "التقرير اليومي",
             date.ToString("dddd، dd MMMM yyyy", NumberCulture),
             operations,
-            new Dictionary<string, decimal>
-            {
-                ["المبيعات"] = sales,
-                ["المشتريات"] = purchases,
-                ["المصروفات"] = expenses,
-                ["النتيجة"] = net,
-                ["النقد"] = operations.Sum(x => x.CashAmount),
-                ["البنك"] = operations.Sum(x => x.BankAmount),
-                ["آجل"] = operations.Sum(x => x.CreditAmount),
-                ["تابي"] = operations.Sum(x => x.TabbyAmount),
-                ["تمارا"] = operations.Sum(x => x.TamaraAmount)
-            },
-            preparedBy);
+            totals,
+            preparedBy,
+            canViewBank2);
     }
 
     /// <summary>
@@ -62,11 +70,12 @@ public sealed class ReportPdfService
         int year,
         int month,
         IReadOnlyCollection<Operation> operations,
-        string preparedBy)
+        string preparedBy,
+        bool canViewBank2)
     {
         var sales = operations
             .Where(x => x.Type == OperationType.Sale)
-            .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
+            .Sum(x => x.CashAmount + x.BankAmount + (canViewBank2 ? x.Bank2Amount : 0) + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
         var purchases = operations
             .Where(x => x.Type == OperationType.Purchase)
             .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
@@ -84,25 +93,32 @@ public sealed class ReportPdfService
         var monthName = new DateTime(year, month, 1)
             .ToString("MMMM yyyy", NumberCulture);
 
+        var totals = new Dictionary<string, decimal>
+        {
+            ["المبيعات"] = sales,
+            ["المشتريات"] = purchases,
+            ["المصروفات"] = expenses,
+            ["السحوبات"] = withdrawals,
+            ["التسديدات"] = repayments,
+            ["النتيجة"] = net,
+            ["النقد"] = operations.Sum(x => x.CashAmount),
+            ["البنك"] = operations.Sum(x => x.BankAmount),
+            ["آجل"] = operations.Sum(x => x.CreditAmount),
+            ["تابي"] = operations.Sum(x => x.TabbyAmount),
+            ["تمارا"] = operations.Sum(x => x.TamaraAmount)
+        };
+        if (canViewBank2)
+        {
+            totals["بنك 2"] = operations.Where(x => x.Type == OperationType.Sale).Sum(x => x.Bank2Amount);
+        }
+
         return GenerateDocument(
             "التقرير الشهري",
             monthName,
             operations,
-            new Dictionary<string, decimal>
-            {
-                ["المبيعات"] = sales,
-                ["المشتريات"] = purchases,
-                ["المصروفات"] = expenses,
-                ["السحوبات"] = withdrawals,
-                ["التسديدات"] = repayments,
-                ["النتيجة"] = net,
-                ["النقد"] = operations.Sum(x => x.CashAmount),
-                ["البنك"] = operations.Sum(x => x.BankAmount),
-                ["آجل"] = operations.Sum(x => x.CreditAmount),
-                ["تابي"] = operations.Sum(x => x.TabbyAmount),
-                ["تمارا"] = operations.Sum(x => x.TamaraAmount)
-            },
-            preparedBy);
+            totals,
+            preparedBy,
+            canViewBank2);
     }
 
     private static byte[] GenerateDocument(
@@ -110,7 +126,8 @@ public sealed class ReportPdfService
         string period,
         IReadOnlyCollection<Operation> operations,
         IReadOnlyDictionary<string, decimal> totals,
-        string preparedBy)
+        string preparedBy,
+        bool includeBank2)
     {
         return Document.Create(container =>
         {
@@ -194,6 +211,10 @@ public sealed class ReportPdfService
                             columns.RelativeColumn(3);
                             columns.RelativeColumn(1.2f);
                             columns.RelativeColumn(1.2f);
+                            if (includeBank2)
+                            {
+                                columns.RelativeColumn(1.2f);
+                            }
                             columns.RelativeColumn(1.2f);
                             columns.RelativeColumn(1.2f);
                             columns.RelativeColumn(1.2f);
@@ -207,6 +228,10 @@ public sealed class ReportPdfService
                             header.Cell().Element(HeaderCell).AlignRight().Text("الطرف").FontColor(Colors.White).SemiBold();
                             header.Cell().Element(HeaderCell).AlignLeft().Text("نقدا").FontColor(Colors.White).SemiBold();
                             header.Cell().Element(HeaderCell).AlignLeft().Text("بنك").FontColor(Colors.White).SemiBold();
+                            if (includeBank2)
+                            {
+                                header.Cell().Element(HeaderCell).AlignLeft().Text("بنك 2").FontColor(Colors.White).SemiBold();
+                            }
                             header.Cell().Element(HeaderCell).AlignLeft().Text("آجل").FontColor(Colors.White).SemiBold();
                             header.Cell().Element(HeaderCell).AlignLeft().Text("تابي").FontColor(Colors.White).SemiBold();
                             header.Cell().Element(HeaderCell).AlignLeft().Text("تمارا").FontColor(Colors.White).SemiBold();
@@ -220,6 +245,10 @@ public sealed class ReportPdfService
                             table.Cell().Element(BodyCell).AlignRight().Text(operation.Party ?? "");
                             table.Cell().Element(BodyCell).AlignLeft().Text(FormatAmount(operation.CashAmount));
                             table.Cell().Element(BodyCell).AlignLeft().Text(FormatAmount(operation.BankAmount));
+                            if (includeBank2)
+                            {
+                                table.Cell().Element(BodyCell).AlignLeft().Text(FormatAmount(operation.Bank2Amount));
+                            }
                             table.Cell().Element(BodyCell).AlignLeft().Text(FormatAmount(operation.CreditAmount));
                             table.Cell().Element(BodyCell).AlignLeft().Text(FormatAmount(operation.TabbyAmount));
                             table.Cell().Element(BodyCell).AlignLeft().Text(FormatAmount(operation.TamaraAmount));

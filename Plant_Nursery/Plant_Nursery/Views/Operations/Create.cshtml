@@ -1,6 +1,7 @@
 @model Operation
 @* نموذج إنشاء العملية: يربط النوع المخفي والتصنيف والطرق المالية والبيانات الاختيارية. *@
 @{
+    var canViewBank2 = ViewBag.CanViewBank2 is bool allowed && allowed;
     var initialTitle = Model.Type switch
     {
         OperationType.Purchase => "تسجيل مشتريات",
@@ -99,6 +100,14 @@
                 <input asp-for="BankAmount" id="bank-field" type="number" step="0.01" min="0" />
                 <span asp-validation-for="BankAmount" class="errors"></span>
             </div>
+            @if (canViewBank2)
+            {
+                <div class="payment-field" id="bank2-group">
+                    <label asp-for="Bank2Amount"></label>
+                    <input asp-for="Bank2Amount" id="bank2-field" type="number" step="0.01" min="0" />
+                    <span asp-validation-for="Bank2Amount" class="errors"></span>
+                </div>
+            }
             <div class="payment-field" id="credit-group">
                 <label asp-for="CreditAmount" id="credit-label">أجل</label>
                 <input asp-for="CreditAmount" id="credit-field" type="number" step="0.01" min="0" />
@@ -117,14 +126,6 @@
         </fieldset>
     </div>
     <span id="amount-error" class="errors" role="alert"></span>
-
-    @if (User.IsInRole("مدير"))
-    {
-        <label class="checkbox confidential-checkbox">
-            <input asp-for="IsConfidential" />
-            <span>عملية خاصة</span>
-        </label>
-    }
 
 </form>
 
@@ -193,6 +194,10 @@
             const tamaraGroup = document.getElementById("tamara-group");
             const tabbyField = document.getElementById("tabby-field");
             const tamaraField = document.getElementById("tamara-field");
+            const bank2Group = document.getElementById("bank2-group");
+            if (bank2Group) {
+                bank2Group.style.display = type === "Sale" ? "" : "none";
+            }
             const financingVisible = type !== "Withdrawal";
             tabbyGroup.style.display = financingVisible ? "" : "none";
             tamaraGroup.style.display = financingVisible ? "" : "none";
@@ -225,25 +230,28 @@
         document.querySelector(".form-grid").addEventListener("submit", function (event) {
             const cashField = document.getElementById("cash-field");
             const bankField = document.getElementById("bank-field");
+            const bank2Field = document.getElementById("bank2-field");
             const creditField = document.getElementById("credit-field");
             const tabbyField = document.getElementById("tabby-field");
             const tamaraField = document.getElementById("tamara-field");
             if (cashField.value === "") cashField.value = "0";
             if (bankField.value === "") bankField.value = "0";
+            if (bank2Field && bank2Field.value === "") bank2Field.value = "0";
             if (creditField.value === "") creditField.value = "0";
             if (tabbyField.value === "") tabbyField.value = "0";
             if (tamaraField.value === "") tamaraField.value = "0";
             const cash = Number(cashField.value);
             const bank = Number(bankField.value);
+            const bank2 = bank2Field ? Number(bank2Field.value) : 0;
             const credit = Number(creditField.value);
             const tabby = Number(tabbyField.value);
             const tamara = Number(tamaraField.value);
             const amountError = document.getElementById("amount-error");
 
-            if (cash < 0 || bank < 0 || credit < 0 || tabby < 0 || tamara < 0) {
+            if (cash < 0 || bank < 0 || bank2 < 0 || credit < 0 || tabby < 0 || tamara < 0) {
                 event.preventDefault();
                 amountError.textContent = "يجب إدخال مبلغ صفر أو أكبر في حقول النقد والبنك والأجل.";
-            } else if (cash + bank + credit + tabby + tamara <= 0) {
+            } else if (cash + bank + bank2 + credit + tabby + tamara <= 0) {
                 event.preventDefault();
                 amountError.textContent = "يجب إدخال مبلغ نقدي أو بنكي أو آجل أكبر من صفر.";
                 document.getElementById("cash-field").focus();

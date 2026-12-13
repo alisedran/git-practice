@@ -3,6 +3,7 @@
     var selectedDate = (DateTime)ViewBag.SelectedDate;
     var operations = Model.ToList();
     var net = (decimal)ViewBag.Net;
+    var canViewBank2 = ViewBag.CanViewBank2 is bool allowed && allowed;
     var revenueOperations = operations.Where(operation => operation.Type == OperationType.Sale).ToList();
     var paymentOperations = operations.Where(operation => operation.Type != OperationType.Sale).ToList();
     var paymentMethods = new[]
@@ -13,6 +14,19 @@
         new { Name = "تابي", Revenue = revenueOperations.Sum(operation => operation.TabbyAmount), Payment = paymentOperations.Sum(operation => operation.TabbyAmount) },
         new { Name = "تمارا", Revenue = revenueOperations.Sum(operation => operation.TamaraAmount), Payment = paymentOperations.Sum(operation => operation.TamaraAmount) }
     };
+    if (canViewBank2)
+    {
+        var bank2Method = new
+        {
+            Name = "بنك 2",
+            Revenue = revenueOperations.Sum(operation => operation.Bank2Amount),
+            Payment = 0m
+        };
+        paymentMethods = paymentMethods.Take(2)
+            .Append(bank2Method)
+            .Concat(paymentMethods.Skip(2))
+            .ToArray();
+    }
     var outgoingRows = new[]
     {
         new { Name = "المشتريات", Operations = operations.Where(operation => operation.Type == OperationType.Purchase).ToList() },
@@ -163,7 +177,7 @@
                         <tfoot>
                             <tr>
                                 <th scope="row">إجمالي المدفوعات</th>
-                                @foreach (var method in paymentMethods)
+                                @foreach (var method in paymentMethods.Where(method => method.Name != "بنك 2"))
                                 {
                                     <td class="numeric-cell">@method.Payment.ToString("N2")</td>
                                 }
@@ -197,7 +211,12 @@
                     <thead>
                         <tr>
                             <th>النوع</th><th>البيان</th><th>التصنيف</th><th>الطرف</th>
-                            <th>نقدا</th><th>بنك</th><th>آجل</th><th>تابي</th><th>تمارا</th>
+                            <th>نقدا</th><th>بنك</th>
+                            @if (canViewBank2)
+                            {
+                                <th>بنك 2</th>
+                            }
+                            <th>آجل</th><th>تابي</th><th>تمارا</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -228,6 +247,10 @@
                             <td>@operation.Party</td>
                             <td class="numeric-cell">@operation.CashAmount.ToString("N2")</td>
                             <td class="numeric-cell">@operation.BankAmount.ToString("N2")</td>
+                            @if (canViewBank2)
+                            {
+                                <td class="numeric-cell">@operation.Bank2Amount.ToString("N2")</td>
+                            }
                             <td class="numeric-cell">@operation.CreditAmount.ToString("N2")</td>
                             <td class="numeric-cell">@operation.TabbyAmount.ToString("N2")</td>
                             <td class="numeric-cell">@operation.TamaraAmount.ToString("N2")</td>

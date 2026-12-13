@@ -3,6 +3,11 @@
     ViewData["Title"] = "الرئيسية";
 }
 
+@if (TempData["Success"] is string success)
+{
+    <div class="daily-operations-success" role="status">@success</div>
+}
+
 <section class="welcome-panel common-welcome home-welcome-panel" aria-label="لوحة التحكم">
     <div class="welcome-user">
         <h1>مرحبا، @User.Identity?.Name</h1>
@@ -260,18 +265,6 @@
                 </span>
                 <span>
                     <strong>المستخدمون والأدوار</strong>
-                </span>
-            </a>
-        }
-
-        @if ((bool)ViewBag.CanViewConfidential)
-        {
-            <a class="dashboard-card confidential-card" href="/Operations?confidential=true">
-                <span class="dashboard-icon confidential-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0110 0v3M5 10h14v10H5zM12 14v3"/></svg>
-                </span>
-                <span>
-                    <strong>العمليات الخاصة</strong>
                 </span>
             </a>
         }

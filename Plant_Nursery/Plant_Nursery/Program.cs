@@ -56,7 +56,7 @@ using (var scope = app.Services.CreateScope())
     await EnsureDatabaseIntegrityAsync(db);
 
     var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-    foreach (var roleName in new[] { "مدير", "عامل", "عامل خاص" })
+    foreach (var roleName in new[] { "مدير", "عامل" })
     {
         if (!await roleManager.RoleExistsAsync(roleName))
         {
@@ -65,6 +65,34 @@ using (var scope = app.Services.CreateScope())
     }
 
     var userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+    var legacyPrivateRole = await roleManager.FindByNameAsync("عامل خاص");
+    if (legacyPrivateRole is not null)
+    {
+        foreach (var user in await userManager.GetUsersInRoleAsync("عامل خاص"))
+        {
+            if (!await userManager.IsInRoleAsync(user, "عامل"))
+            {
+                var addWorkerRole = await userManager.AddToRoleAsync(user, "عامل");
+                if (!addWorkerRole.Succeeded)
+                {
+                    throw new InvalidOperationException("تعذر تحويل مستخدم من دور عامل خاص إلى عامل.");
+                }
+            }
+
+            var removeLegacyRole = await userManager.RemoveFromRoleAsync(user, "عامل خاص");
+            if (!removeLegacyRole.Succeeded)
+            {
+                throw new InvalidOperationException("تعذر إزالة دور عامل خاص من مستخدم.");
+            }
+        }
+
+        var deleteLegacyRole = await roleManager.DeleteAsync(legacyPrivateRole);
+        if (!deleteLegacyRole.Succeeded)
+        {
+            throw new InvalidOperationException("تعذر حذف دور عامل خاص.");
+        }
+    }
+
     const string managerName = "admin";
     var manager = await userManager.FindByNameAsync(managerName);
     if (manager is null)
@@ -92,6 +120,18 @@ using (var scope = app.Services.CreateScope())
     var users = await userManager.Users.ToListAsync();
     foreach (var user in users)
     {
+        var legacyPermissionClaims = (await userManager.GetClaimsAsync(user))
+            .Where(claim => claim.Type == PermissionNames.ClaimType && claim.Value == "PrivateOperations")
+            .ToList();
+        if (legacyPermissionClaims.Count > 0)
+        {
+            var removeLegacyClaims = await userManager.RemoveClaimsAsync(user, legacyPermissionClaims);
+            if (!removeLegacyClaims.Succeeded)
+            {
+                throw new InvalidOperationException("تعذر إزالة صلاحية العمليات الخاصة.");
+            }
+        }
+
         await EnsureUserPermissionsAsync(userManager, roleManager, user);
     }
 
@@ -188,6 +228,32 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
         """
         IF COL_LENGTH('dbo.Operations', 'IsDeleted') IS NULL
             ALTER TABLE [dbo].[Operations] ADD [IsDeleted] bit NOT NULL CONSTRAINT [DF_Operations_IsDeleted] DEFAULT(CAST(0 AS bit));
+        """,
+        """
+        IF COL_LENGTH('dbo.Operations', 'Bank2Amount') IS NULL
+            ALTER TABLE [dbo].[Operations] ADD [Bank2Amount] decimal(18,2) NOT NULL CONSTRAINT [DF_Operations_Bank2Amount] DEFAULT((0));
+        """,
+        """
+        IF COL_LENGTH('dbo.Operations', 'IsConfidential') IS NOT NULL
+        BEGIN
+            EXEC(N'DELETE FROM [dbo].[Operations] WHERE [IsConfidential] = 1;');
+            IF EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Operations_IsConfidential')
+                DROP INDEX [IX_Operations_IsConfidential] ON [dbo].[Operations];
+            IF EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Operations_OperationDate_IsDeleted_IsConfidential')
+                DROP INDEX [IX_Operations_OperationDate_IsDeleted_IsConfidential] ON [dbo].[Operations];
+            DECLARE @confidentialDefault sysname;
+            SELECT @confidentialDefault = [name]
+            FROM sys.default_constraints
+            WHERE [parent_object_id] = OBJECT_ID(N'dbo.Operations')
+                AND [parent_column_id] = COLUMNPROPERTY(OBJECT_ID(N'dbo.Operations'), N'IsConfidential', 'ColumnId');
+            IF @confidentialDefault IS NOT NULL
+            BEGIN
+                DECLARE @dropConfidentialDefaultSql nvarchar(max) =
+                    N'ALTER TABLE [dbo].[Operations] DROP CONSTRAINT ' + QUOTENAME(@confidentialDefault);
+                EXEC sp_executesql @dropConfidentialDefaultSql;
+            END;
+            ALTER TABLE [dbo].[Operations] DROP COLUMN [IsConfidential];
+        END;
         """,
         """
         IF OBJECT_ID(N'dbo.DailyOperationSheets', N'U') IS NULL
@@ -307,6 +373,10 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
             ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_BankAmount_NonNegative] CHECK ([BankAmount] >= 0);
         """,
         """
+        IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_Bank2Amount_NonNegative')
+            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_Bank2Amount_NonNegative] CHECK ([Bank2Amount] >= 0);
+        """,
+        """
         IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_CreditAmount_NonNegative')
             ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_CreditAmount_NonNegative] CHECK ([CreditAmount] >= 0);
         """,
@@ -314,7 +384,7 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
         IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_TotalPositive')
             ALTER TABLE [dbo].[Operations] DROP CONSTRAINT [CK_Operations_TotalPositive];
         IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_TotalPositive')
-            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_TotalPositive] CHECK ([CashAmount] + [BankAmount] + [CreditAmount] + [TabbyAmount] + [TamaraAmount] > 0);
+            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_TotalPositive] CHECK ([CashAmount] + [BankAmount] + [Bank2Amount] + [CreditAmount] + [TabbyAmount] + [TamaraAmount] > 0);
         """,
         """
         IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_TabbyAmount_NonNegative')
@@ -323,6 +393,10 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
         """
         IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_TamaraAmount_NonNegative')
             ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_TamaraAmount_NonNegative] CHECK ([TamaraAmount] >= 0);
+        """,
+        """
+        IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_Bank2_SaleOnly')
+            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_Bank2_SaleOnly] CHECK ([Type] = 1 OR [Bank2Amount] = 0);
         """,
         """
         IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_Type_Range')
@@ -357,12 +431,12 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
             ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [DF_Operations_BankAmount] DEFAULT((0)) FOR [BankAmount];
         """,
         """
-        IF NOT EXISTS (SELECT 1 FROM sys.default_constraints WHERE name='DF_Operations_CreditAmount')
-            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [DF_Operations_CreditAmount] DEFAULT((0)) FOR [CreditAmount];
+        IF NOT EXISTS (SELECT 1 FROM sys.default_constraints WHERE name='DF_Operations_Bank2Amount')
+            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [DF_Operations_Bank2Amount] DEFAULT((0)) FOR [Bank2Amount];
         """,
         """
-        IF NOT EXISTS (SELECT 1 FROM sys.default_constraints WHERE name='DF_Operations_IsConfidential')
-            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [DF_Operations_IsConfidential] DEFAULT(CAST(0 AS bit)) FOR [IsConfidential];
+        IF NOT EXISTS (SELECT 1 FROM sys.default_constraints WHERE name='DF_Operations_CreditAmount')
+            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [DF_Operations_CreditAmount] DEFAULT((0)) FOR [CreditAmount];
         """,
         """
         IF NOT EXISTS (SELECT 1 FROM sys.default_constraints WHERE name='DF_Products_Price')
@@ -375,14 +449,6 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
         """
         IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Operations_Type_OperationDate_IsDeleted')
             CREATE INDEX [IX_Operations_Type_OperationDate_IsDeleted] ON [dbo].[Operations] ([Type], [OperationDate], [IsDeleted]);
-        """,
-        """
-        IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Operations_IsConfidential')
-            CREATE INDEX [IX_Operations_IsConfidential] ON [dbo].[Operations] ([IsConfidential]);
-        """,
-        """
-        IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Operations_OperationDate_IsDeleted_IsConfidential')
-            CREATE INDEX [IX_Operations_OperationDate_IsDeleted_IsConfidential] ON [dbo].[Operations] ([OperationDate], [IsDeleted], [IsConfidential]);
         """,
         """
         IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Operations_DailyOperationSheetId')
@@ -448,10 +514,6 @@ async Task EnsureUserPermissionsAsync(
             PermissionNames.DailyReport,
             PermissionNames.MonthlyReport
         ]);
-        if (roles.Contains("عامل سري"))
-        {
-            defaultPermissions.Add(PermissionNames.PrivateOperations);
-        }
     }
 
     foreach (var permission in defaultPermissions)

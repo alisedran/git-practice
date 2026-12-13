@@ -33,6 +33,7 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
         // الأرقام تحفظ بدقة مناسبة للقيم المالية السورية.
         builder.Entity<Operation>().Property(x => x.CashAmount).HasPrecision(18, 2);
         builder.Entity<Operation>().Property(x => x.BankAmount).HasPrecision(18, 2);
+        builder.Entity<Operation>().Property(x => x.Bank2Amount).HasPrecision(18, 2);
         builder.Entity<Operation>().Property(x => x.CreditAmount).HasPrecision(18, 2);
         builder.Entity<Operation>().Property(x => x.TabbyAmount).HasPrecision(18, 2);
         builder.Entity<Operation>().Property(x => x.TamaraAmount).HasPrecision(18, 2);
@@ -77,10 +78,12 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
         {
             t.HasCheckConstraint("CK_Operations_CashAmount_NonNegative", "[CashAmount] >= 0");
             t.HasCheckConstraint("CK_Operations_BankAmount_NonNegative", "[BankAmount] >= 0");
+            t.HasCheckConstraint("CK_Operations_Bank2Amount_NonNegative", "[Bank2Amount] >= 0");
             t.HasCheckConstraint("CK_Operations_CreditAmount_NonNegative", "[CreditAmount] >= 0");
             t.HasCheckConstraint("CK_Operations_TabbyAmount_NonNegative", "[TabbyAmount] >= 0");
             t.HasCheckConstraint("CK_Operations_TamaraAmount_NonNegative", "[TamaraAmount] >= 0");
-            t.HasCheckConstraint("CK_Operations_TotalPositive", "[CashAmount] + [BankAmount] + [CreditAmount] + [TabbyAmount] + [TamaraAmount] > 0");
+            t.HasCheckConstraint("CK_Operations_TotalPositive", "[CashAmount] + [BankAmount] + [Bank2Amount] + [CreditAmount] + [TabbyAmount] + [TamaraAmount] > 0");
+            t.HasCheckConstraint("CK_Operations_Bank2_SaleOnly", "[Type] = 1 OR [Bank2Amount] = 0");
             t.HasCheckConstraint("CK_Operations_Type_Range", "[Type] >= 0 AND [Type] <= 4");
             t.HasCheckConstraint("CK_Operations_Category_NotEmpty", "LTRIM(RTRIM([Category])) <> ''");
             t.HasCheckConstraint("CK_Operations_RepaymentCreditZero", "[Type] NOT IN (3, 4) OR [CreditAmount] = 0");
@@ -98,8 +101,6 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
         builder.Entity<Category>().HasIndex(x => x.SortOrder);
         builder.Entity<Operation>().HasIndex(x => x.OperationDate);
         builder.Entity<Operation>().HasIndex(x => new { x.Type, x.OperationDate, x.IsDeleted });
-        builder.Entity<Operation>().HasIndex(x => x.IsConfidential);
-        builder.Entity<Operation>().HasIndex(x => new { x.OperationDate, x.IsDeleted, x.IsConfidential });
         builder.Entity<Product>().HasIndex(x => new { x.CategoryId, x.Name });
     }
 }

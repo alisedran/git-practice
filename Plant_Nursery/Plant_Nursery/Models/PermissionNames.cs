@@ -18,7 +18,7 @@ public static class PermissionNames
     public const string Withdrawal = "Withdrawal";
     public const string Repayment = "Repayment";
     public const string DailyOperations = "DailyOperations";
-    public const string PrivateOperations = "PrivateOperations";
+    public const string Bank2 = "Bank2";
     public const string Products = "Products";
     public const string DailyReport = "DailyReport";
     public const string MonthlyReport = "MonthlyReport";
@@ -34,7 +34,7 @@ public static class PermissionNames
             [Withdrawal] = "تسجيل السحوبات",
             [Repayment] = "تسجيل التسديدات",
             [DailyOperations] = "العمليات اليومية",
-            [PrivateOperations] = "العمليات الخاصة",
+            [Bank2] = "بنك 2",
             [Products] = "المنتجات والخدمات",
             [DailyReport] = "التقرير اليومي",
             [MonthlyReport] = "التقرير الشهري",
@@ -48,8 +48,7 @@ public static class PermissionNames
             return true;
         }
 
-        return user.HasClaim(ClaimType, permission)
-            || (permission == PrivateOperations && user.IsInRole("عامل سري"));
+        return user.HasClaim(ClaimType, permission);
     }
 
     public static string PermissionFor(OperationType type) => type switch

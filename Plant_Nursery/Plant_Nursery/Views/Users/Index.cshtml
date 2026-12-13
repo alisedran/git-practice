@@ -73,14 +73,12 @@
                                 <div class="role-pills">
                                     @foreach (var role in user.Roles)
                                     {
-                                        var roleLabel = role == "عامل سري" ? "عامل خاص" : role;
                                         var roleClass = role switch
                                         {
                                             "مدير" => "role-admin",
-                                            "عامل سري" => "role-private",
                                             _ => "role-worker"
                                         };
-                                        <span class="role-pill @roleClass">@roleLabel</span>
+                                        <span class="role-pill @roleClass">@role</span>
                                     }
                                 </div>
                             }

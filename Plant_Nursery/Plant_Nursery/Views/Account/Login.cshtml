@@ -1,38 +1,38 @@
 @model Plant_Nursery.Controllers.LoginViewModel
-@* شاشة دخول مستقلة: تعرض هوية المشتل والصورة والتاريخ ونموذج المصادقة دون روابط عامة. *@
 @{
     Layout = "_Layout";
     ViewData["Title"] = "تسجيل الدخول";
 }
 
 <div class="login-page">
-    @* الشريط العلوي الخاص بالدخول يعرض هوية المشتل والتاريخ ولا يحتوي روابط عامة. *@
-    <header class="login-topbar">
-        <div class="login-topbar-brand">
-            <span class="brand-mark small-brand-mark" aria-hidden="true">
+    <section class="login-showcase" aria-labelledby="login-showcase-title">
+        <header class="login-showcase-brand">
+            <span class="brand-mark" aria-hidden="true">
                 <svg viewBox="0 0 64 64">
                     <path d="M32 55V29M32 29C20 29 14 20 14 11c12 0 18 7 18 18zm0 0c12 0 18-9 18-18-12 0-18 7-18 18zM15 55h34"/>
                 </svg>
             </span>
-            <h1>مشتل حقول الجنوب</h1>
-        </div>
-        <div class="login-topbar-date">
-            <span>اليوم</span>
-            <strong>@DateTime.Today.ToString("dddd، dd MMMM yyyy")</strong>
-        </div>
-    </header>
+            <div>
+                <span>بوابة إدارة المشتل</span>
+                <h1>مشتل حقول الجنوب</h1>
+            </div>
+        </header>
 
-    @* النصف الجانبي صورة توضيحية بنصف الشاشة ولا يحتوي أي عنصر دخول أو رابط. *@
-    <section class="login-showcase" aria-label="صورة المتجر">
+        <div class="login-showcase-copy">
+            <p class="login-eyebrow">إدارة أسهل، ونمو مستمر</p>
+            <h2 id="login-showcase-title">كل تفاصيل المشتل<br />في مكان واحد</h2>
+            <p>تابع المبيعات والمشتريات والعمليات اليومية من مساحة عمل واحدة.</p>
+        </div>
+
         <div class="plant-illustration" aria-hidden="true">
             <svg viewBox="0 0 520 390">
                 <defs>
-                    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+                    <linearGradient id="plant-sky" x1="0" y1="0" x2="1" y2="1">
                         <stop offset="0" stop-color="#edf7eb"/>
                         <stop offset="1" stop-color="#c9dfc3"/>
                     </linearGradient>
                 </defs>
-                <rect x="20" y="20" width="480" height="350" rx="28" fill="url(#sky)"/>
+                <rect x="20" y="20" width="480" height="350" rx="28" fill="url(#plant-sky)"/>
                 <circle cx="390" cy="92" r="46" fill="#f1c96b" opacity=".85"/>
                 <path d="M60 295c70-82 143-82 205-16 65-72 137-72 195-14v105H60z" fill="#87ad7d"/>
                 <path d="M60 325c80-44 152-38 216 5 66-48 133-48 184-15v55H60z" fill="#587c54"/>
@@ -43,33 +43,59 @@
             </svg>
         </div>
 
+        <footer class="login-showcase-date">
+            <span>اليوم</span>
+            <strong>@DateTime.Today.ToString("dddd، dd MMMM yyyy")</strong>
+        </footer>
     </section>
 
-    <section class="login-box">
+    <section class="login-box" aria-labelledby="login-title">
         <div class="login-heading">
             <span class="login-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zm7 8a7 7 0 00-14 0"/></svg>
             </span>
             <div>
                 <p>مرحبًا بك مجددًا</p>
-                <h2>تسجيل الدخول</h2>
+                <h2 id="login-title">تسجيل الدخول</h2>
             </div>
         </div>
+        <p class="login-intro">أدخل بيانات حسابك للوصول إلى النظام.</p>
 
-        <form method="post" asp-action="Login">
+        <form method="post" asp-action="Login" class="login-form" novalidate>
             @Html.AntiForgeryToken()
             <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
-            <div asp-validation-summary="ModelOnly" class="errors"></div>
 
-            <label asp-for="UserName">اسم المستخدم</label>
-            <input asp-for="UserName" autocomplete="username" placeholder="أدخل اسم المستخدم" />
-            <span asp-validation-for="UserName" class="errors"></span>
+            <div asp-validation-summary="ModelOnly" class="validation-summary" aria-live="polite"></div>
 
-            <label asp-for="Password">كلمة المرور</label>
-            <input asp-for="Password" autocomplete="current-password" placeholder="أدخل كلمة المرور" />
-            <span asp-validation-for="Password" class="errors"></span>
+            <label asp-for="UserName" class="field-label">اسم المستخدم</label>
+            <input asp-for="UserName" autocomplete="username" placeholder="أدخل اسم المستخدم" class="field-input" aria-describedby="UserName-error" />
+            <span id="UserName-error" asp-validation-for="UserName" class="field-error"></span>
 
-            <button type="submit">دخول إلى النظام</button>
+            <label asp-for="Password" class="field-label">كلمة المرور</label>
+            <div class="password-wrapper">
+                <input asp-for="Password" autocomplete="current-password" placeholder="أدخل كلمة المرور" class="field-input" aria-describedby="Password-error" />
+                <button type="button" class="password-toggle" aria-label="إظهار كلمة المرور" aria-pressed="false">
+                    <svg class="eye-open" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zm10-3a3 3 0 100 6 3 3 0 000-6z"/></svg>
+                    <svg class="eye-closed" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.9 5.2A10.7 10.7 0 0112 5c6.4 0 10 7 10 7a15 15 0 01-3 3.8M6.2 6.2C3.5 8.1 2 12 2 12s3.6 7 10 7a10 10 0 003.2-.5"/></svg>
+                </button>
+            </div>
+            <span id="Password-error" asp-validation-for="Password" class="field-error"></span>
+
+            <button type="submit" class="btn btn-primary btn-block">دخول إلى النظام</button>
         </form>
     </section>
 </div>
+
+@section Scripts {
+    <script>
+        const passwordField = document.getElementById("Password");
+        const passwordToggle = document.querySelector(".password-toggle");
+
+        passwordToggle.addEventListener("click", function () {
+            const isVisible = passwordField.type === "password";
+            passwordField.type = isVisible ? "text" : "password";
+            passwordToggle.setAttribute("aria-pressed", String(isVisible));
+            passwordToggle.setAttribute("aria-label", isVisible ? "إخفاء كلمة المرور" : "إظهار كلمة المرور");
+        });
+    </script>
+}

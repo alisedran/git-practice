@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Plant_Nursery.Data;
 using Plant_Nursery.Models;
+using Plant_Nursery.Services;
 using System.Text.Json;
 
 namespace Plant_Nursery.Controllers;
@@ -14,24 +15,16 @@ namespace Plant_Nursery.Controllers;
 public sealed class OperationsController(PlantNurseryDbContext db) : Controller
 {
     /// <summary>
-    /// يعرض أحدث العمليات مع ترشيح النوع والتاريخ والعمليات الخاصة بحسب صلاحيات المستخدم.
+    /// يعرض أحدث العمليات مع ترشيح النوع والتاريخ وصلاحية بنك 2 على المبالغ.
     /// </summary>
-    public async Task<IActionResult> Index(OperationType? type, DateTime? date, bool? confidential)
+    public async Task<IActionResult> Index(OperationType? type, DateTime? date)
     {
         if (!PermissionNames.HasPermission(User, PermissionNames.Operations))
         {
             return Forbid();
         }
-        var canViewConfidential = User.IsInRole("مدير")
-            || PermissionNames.HasPermission(User, PermissionNames.PrivateOperations);
-        if (confidential == true)
-        {
-            canViewConfidential = canViewConfidential
-                || PermissionNames.HasPermission(User, PermissionNames.PrivateOperations);
-        }
         var query = db.Operations.AsNoTracking()
-            .Where(x => !x.IsDeleted)
-            .Where(x => canViewConfidential || !x.IsConfidential);
+            .Where(x => !x.IsDeleted);
 
         if (type.HasValue)
         {
@@ -41,11 +34,6 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         {
             query = query.Where(x => x.OperationDate == date.Value.Date);
         }
-        if (confidential.HasValue)
-        {
-            query = query.Where(x => x.IsConfidential == confidential.Value);
-        }
-
         var operations = await query
             .OrderByDescending(x => x.OperationDate)
             .ThenByDescending(x => x.Id)
@@ -54,7 +42,7 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
 
         ViewBag.Type = type;
         ViewBag.Date = date?.Date;
-        ViewBag.Confidential = confidential;
+        ViewBag.CanViewBank2 = PermissionNames.HasPermission(User, PermissionNames.Bank2);
         return View(operations);
     }
 
@@ -81,6 +69,7 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
                     ? categories.FirstOrDefault() ?? string.Empty
                     : string.Empty
         };
+        ViewBag.CanViewBank2 = PermissionNames.HasPermission(User, PermissionNames.Bank2);
         await PrepareCategoryOptionsAsync();
         return View(operation);
     }
@@ -91,7 +80,7 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
     /// يتحقق من بيانات العملية ثم يضيف السجل ويضبط حقول الإنشاء والتدقيق.
     /// </summary>
     public async Task<IActionResult> Create(
-        [Bind("Type,OperationDate,Category,Description,CashAmount,BankAmount,CreditAmount,TabbyAmount,TamaraAmount,IsConfidential,Party")]
+        [Bind("Type,OperationDate,Category,Description,CashAmount,BankAmount,Bank2Amount,CreditAmount,TabbyAmount,TamaraAmount,Party")]
         Operation operation)
     {
         var permission = PermissionNames.PermissionFor(operation.Type);
@@ -99,11 +88,16 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         {
             return Forbid();
         }
-        var canMarkConfidential = User.IsInRole("مدير")
-            || PermissionNames.HasPermission(User, PermissionNames.PrivateOperations);
-        if (!canMarkConfidential)
+        EmptyAmountModelStateNormalizer.Normalize(ModelState);
+        var canUseBank2 = PermissionNames.HasPermission(User, PermissionNames.Bank2);
+        ViewBag.CanViewBank2 = canUseBank2;
+        if (!canUseBank2 || operation.Type != OperationType.Sale)
         {
-            operation.IsConfidential = false;
+            EmptyAmountModelStateNormalizer.RemoveBank2Entries(ModelState);
+        }
+        if (!canUseBank2 || operation.Type != OperationType.Sale)
+        {
+            operation.Bank2Amount = 0;
         }
         operation.Id = 0;
         operation.IsDeleted = false;
@@ -126,17 +120,15 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
             ModelState.AddModelError(nameof(operation.CashAmount), "يجب أن يكون المبلغ النقدي صفرًا أو أكبر.");
         if (operation.BankAmount < 0)
             ModelState.AddModelError(nameof(operation.BankAmount), "يجب أن يكون مبلغ البنك صفرًا أو أكبر.");
+        if (operation.Bank2Amount < 0)
+            ModelState.AddModelError(nameof(operation.Bank2Amount), "يجب أن يكون مبلغ بنك 2 صفرًا أو أكبر.");
         if (operation.CreditAmount < 0)
             ModelState.AddModelError(nameof(operation.CreditAmount), "يجب أن يكون المبلغ الآجل صفرًا أو أكبر.");
         if (operation.TabbyAmount < 0)
             ModelState.AddModelError(nameof(operation.TabbyAmount), "يجب أن يكون مبلغ تابي صفرًا أو أكبر.");
         if (operation.TamaraAmount < 0)
             ModelState.AddModelError(nameof(operation.TamaraAmount), "يجب أن يكون مبلغ تمارا صفرًا أو أكبر.");
-        if (operation.IsConfidential && !canMarkConfidential)
-        {
-            ModelState.AddModelError(nameof(operation.IsConfidential), "ليس لديك صلاحية لتسجيل عملية خاصة");
-        }
-        if (operation.CashAmount + operation.BankAmount + operation.CreditAmount + operation.TabbyAmount + operation.TamaraAmount <= 0)
+        if (operation.CashAmount + operation.BankAmount + operation.Bank2Amount + operation.CreditAmount + operation.TabbyAmount + operation.TamaraAmount <= 0)
         {
             ModelState.AddModelError(string.Empty, "يجب إدخال مبلغ نقدي أو بنكي أو آجل أكبر من صفر");
         }
@@ -183,19 +175,14 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
             return NotFound();
         }
 
-        var canViewConfidential = User.IsInRole("مدير")
-            || PermissionNames.HasPermission(User, PermissionNames.PrivateOperations);
         if (!PermissionNames.HasPermission(User, PermissionNames.PermissionFor(operation.Type)))
-        {
-            return Forbid();
-        }
-        if (operation.IsConfidential && !canViewConfidential)
         {
             return Forbid();
         }
 
         ViewBag.PreservedCategory = operation.Category;
         ViewBag.PreservedCategoryType = operation.Type.ToString();
+        ViewBag.CanViewBank2 = PermissionNames.HasPermission(User, PermissionNames.Bank2);
         await PrepareCategoryOptionsAsync();
         return View(operation);
     }
@@ -207,7 +194,7 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
     /// </summary>
     public async Task<IActionResult> Edit(
         int id,
-        [Bind("Type,OperationDate,Category,Description,CashAmount,BankAmount,CreditAmount,TabbyAmount,TamaraAmount,IsConfidential,Party")]
+        [Bind("Type,OperationDate,Category,Description,CashAmount,BankAmount,Bank2Amount,CreditAmount,TabbyAmount,TamaraAmount,Party")]
         Operation submitted)
     {
         var operation = await db.Operations.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted);
@@ -216,15 +203,28 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
             return NotFound();
         }
 
-        var canViewConfidential = User.IsInRole("مدير")
-            || PermissionNames.HasPermission(User, PermissionNames.PrivateOperations);
         if (!PermissionNames.HasPermission(User, PermissionNames.PermissionFor(submitted.Type)))
         {
             return Forbid();
         }
-        if (!canViewConfidential)
+        EmptyAmountModelStateNormalizer.Normalize(ModelState);
+        var canUseBank2 = PermissionNames.HasPermission(User, PermissionNames.Bank2);
+        ViewBag.CanViewBank2 = canUseBank2;
+        if (!canUseBank2 || submitted.Type != OperationType.Sale)
         {
-            submitted.IsConfidential = false;
+            EmptyAmountModelStateNormalizer.RemoveBank2Entries(ModelState);
+        }
+        if (!canUseBank2)
+        {
+            if (operation.Bank2Amount > 0 && submitted.Type != OperationType.Sale)
+            {
+                ModelState.AddModelError(nameof(submitted.Type), "لا يمكن تغيير نوع هذه العملية دون صلاحية بنك 2.");
+            }
+            submitted.Bank2Amount = submitted.Type == OperationType.Sale ? operation.Bank2Amount : 0;
+        }
+        else if (submitted.Type != OperationType.Sale)
+        {
+            submitted.Bank2Amount = 0;
         }
         if (submitted.Type == OperationType.Withdrawal)
         {
@@ -241,6 +241,8 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
             ModelState.AddModelError(nameof(submitted.CashAmount), "يجب أن يكون المبلغ النقدي صفرًا أو أكبر.");
         if (submitted.BankAmount < 0)
             ModelState.AddModelError(nameof(submitted.BankAmount), "يجب أن يكون مبلغ البنك صفرًا أو أكبر.");
+        if (submitted.Bank2Amount < 0)
+            ModelState.AddModelError(nameof(submitted.Bank2Amount), "يجب أن يكون مبلغ بنك 2 صفرًا أو أكبر.");
         if (submitted.CreditAmount < 0)
             ModelState.AddModelError(nameof(submitted.CreditAmount), "يجب أن يكون المبلغ الآجل صفرًا أو أكبر.");
         if (submitted.TabbyAmount < 0)
@@ -248,15 +250,7 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         if (submitted.TamaraAmount < 0)
             ModelState.AddModelError(nameof(submitted.TamaraAmount), "يجب أن يكون مبلغ تمارا صفرًا أو أكبر.");
 
-        if (operation.IsConfidential && !canViewConfidential)
-        {
-            return Forbid();
-        }
-        if (submitted.IsConfidential && !canViewConfidential)
-        {
-            ModelState.AddModelError(nameof(submitted.IsConfidential), "ليس لديك صلاحية لتعديل هذه العملية لتصبح خاصة");
-        }
-        if (submitted.CashAmount + submitted.BankAmount + submitted.CreditAmount + submitted.TabbyAmount + submitted.TamaraAmount <= 0)
+        if (submitted.CashAmount + submitted.BankAmount + submitted.Bank2Amount + submitted.CreditAmount + submitted.TabbyAmount + submitted.TamaraAmount <= 0)
         {
             ModelState.AddModelError(string.Empty, "يجب إدخال مبلغ أكبر من صفر");
         }
@@ -302,10 +296,10 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         operation.Description = submitted.Description;
         operation.CashAmount = submitted.CashAmount;
         operation.BankAmount = submitted.BankAmount;
+        operation.Bank2Amount = submitted.Bank2Amount;
         operation.CreditAmount = submitted.CreditAmount;
         operation.TabbyAmount = submitted.TabbyAmount;
         operation.TamaraAmount = submitted.TamaraAmount;
-        operation.IsConfidential = submitted.IsConfidential;
         operation.Party = submitted.Party;
         operation.UpdatedBy = User.Identity?.Name ?? "غير معروف";
         operation.UpdatedAt = DateTime.UtcNow;
@@ -331,11 +325,6 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         if (operation is null)
         {
             return NotFound();
-        }
-
-        if (operation.IsConfidential && !User.IsInRole("مدير"))
-        {
-            return Forbid();
         }
 
         operation.IsDeleted = true;
