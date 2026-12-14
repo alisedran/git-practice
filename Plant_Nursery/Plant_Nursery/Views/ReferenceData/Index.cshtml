@@ -1,0 +1,278 @@
+@model ReferenceDataPageViewModel
+@{
+    ViewData["Title"] = "البيانات الأساسية";
+    var monthNames = (string[])ViewBag.MonthNames;
+}
+
+<header class="form-page-heading">
+    <div>
+        <h1>البيانات الأساسية</h1>
+    </div>
+    <div class="form-heading-actions">
+        <a class="button" href="/">الرئيسية</a>
+    </div>
+</header>
+
+@if (TempData["Success"] is string success)
+{
+    <div class="daily-operations-success" role="status">@success</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="errors" role="alert">@error</div>
+}
+
+<div class="reference-data-tabs">
+    <div class="reference-data-tab-list" role="tablist" aria-label="أقسام البيانات الأساسية">
+        <button id="product-categories-tab" class="reference-data-tab" type="button" role="tab" aria-selected="true" aria-controls="product-categories-panel" tabindex="0">تصنيفات المنتجات والخدمات</button>
+        <button id="suppliers-tab" class="reference-data-tab" type="button" role="tab" aria-selected="false" aria-controls="suppliers-panel" tabindex="-1">الموردون</button>
+        <button id="workers-tab" class="reference-data-tab" type="button" role="tab" aria-selected="false" aria-controls="workers-panel" tabindex="-1">العاملون</button>
+        <button id="expense-categories-tab" class="reference-data-tab" type="button" role="tab" aria-selected="false" aria-controls="expense-categories-panel" tabindex="-1">تصنيفات المصروفات</button>
+        <button id="monthly-defaults-tab" class="reference-data-tab" type="button" role="tab" aria-selected="false" aria-controls="monthly-defaults-panel" tabindex="-1">القيم الشهرية الافتراضية</button>
+    </div>
+</div>
+
+<div id="product-categories-panel" class="reference-data-panel" role="tabpanel" aria-labelledby="product-categories-tab" tabindex="0">
+<section class="summary-frame">
+    <div class="frame-heading"><h2>تصنيفات المنتجات والخدمات</h2></div>
+    <form method="post" asp-action="SaveProductCategory" class="reference-data-row">
+        @Html.AntiForgeryToken()
+        <input name="name" placeholder="اسم التصنيف" maxlength="100" required />
+        <input name="sortOrder" type="number" min="0" value="@ViewBag.NextProductCategorySortOrder" aria-label="ترتيب التصنيف" />
+        <input type="hidden" name="isActive" value="true" />
+        <button type="submit">إضافة تصنيف</button>
+    </form>
+    <div class="daily-operations-table-wrap">
+        <table class="daily-operations-table">
+            <thead><tr><th>التصنيف</th><th>الترتيب</th><th>الحالة</th><th>حفظ</th></tr></thead>
+            <tbody>
+            @foreach (var category in Model.ProductCategories)
+            {
+                <tr>
+                    <td colspan="4">
+                        <form method="post" asp-action="SaveProductCategory" class="reference-data-row">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@category.Id" />
+                            <input name="name" value="@category.Name" maxlength="100" required />
+                            <input name="sortOrder" type="number" min="0" value="@category.SortOrder" aria-label="ترتيب التصنيف" />
+                            <label><input type="checkbox" name="isActive" value="true" checked="@category.IsActive" /> نشط</label>
+                            <input type="hidden" name="isActive" value="false" />
+                            <button type="submit">حفظ</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+</div>
+
+<div id="suppliers-panel" class="reference-data-panel" role="tabpanel" aria-labelledby="suppliers-tab" tabindex="0">
+<section class="summary-frame">
+    <div class="frame-heading"><h2>الموردون</h2></div>
+    <form method="post" asp-action="SaveSupplier" class="form-grid">
+        @Html.AntiForgeryToken()
+        <div class="field-row">
+            <label for="new-supplier-name">اسم المورد</label>
+            <div class="field-control"><input id="new-supplier-name" name="name" maxlength="200" required /></div>
+        </div>
+        <input type="hidden" name="isActive" value="true" />
+        <button type="submit">إضافة مورد</button>
+    </form>
+    <div class="daily-operations-table-wrap">
+        <table class="daily-operations-table">
+            <thead><tr><th>الاسم</th><th>الحالة</th><th>حفظ</th></tr></thead>
+            <tbody>
+            @foreach (var supplier in Model.Suppliers)
+            {
+                <tr>
+                    <td colspan="3">
+                        <form method="post" asp-action="SaveSupplier" class="reference-data-row">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@supplier.Id" />
+                            <input name="name" value="@supplier.Name" maxlength="200" required />
+                            <label><input type="checkbox" name="isActive" value="true" checked="@supplier.IsActive" /> نشط</label>
+                            <input type="hidden" name="isActive" value="false" />
+                            <button type="submit">حفظ</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+</div>
+
+<div id="workers-panel" class="reference-data-panel" role="tabpanel" aria-labelledby="workers-tab" tabindex="0">
+<section class="summary-frame">
+    <div class="frame-heading"><h2>العاملون</h2></div>
+    <form method="post" asp-action="SaveWorker" class="form-grid">
+        @Html.AntiForgeryToken()
+        <div class="field-row">
+            <label for="new-worker-name">اسم العامل</label>
+            <div class="field-control"><input id="new-worker-name" name="name" maxlength="200" required /></div>
+        </div>
+        <input type="hidden" name="isActive" value="true" />
+        <button type="submit">إضافة عامل</button>
+    </form>
+    <div class="daily-operations-table-wrap">
+        <table class="daily-operations-table">
+            <thead><tr><th>الاسم</th><th>الحالة</th><th>حفظ</th></tr></thead>
+            <tbody>
+            @foreach (var worker in Model.Workers)
+            {
+                <tr>
+                    <td colspan="3">
+                        <form method="post" asp-action="SaveWorker" class="reference-data-row">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@worker.Id" />
+                            <input name="name" value="@worker.Name" maxlength="200" required />
+                            <label><input type="checkbox" name="isActive" value="true" checked="@worker.IsActive" /> نشط</label>
+                            <input type="hidden" name="isActive" value="false" />
+                            <button type="submit">حفظ</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+</div>
+
+<div id="expense-categories-panel" class="reference-data-panel" role="tabpanel" aria-labelledby="expense-categories-tab" tabindex="0">
+<section class="summary-frame">
+    <div class="frame-heading"><h2>تصنيفات المصروفات</h2></div>
+    <form method="post" asp-action="SaveExpenseCategory" class="reference-data-row">
+        @Html.AntiForgeryToken()
+        <input name="name" placeholder="اسم التصنيف" maxlength="100" required />
+        <input name="sortOrder" type="number" min="0" value="@ViewBag.NextExpenseCategorySortOrder" aria-label="ترتيب التصنيف" />
+        <input type="hidden" name="isActive" value="true" />
+        <button type="submit">إضافة تصنيف</button>
+    </form>
+    <div class="daily-operations-table-wrap">
+        <table class="daily-operations-table">
+            <thead><tr><th>التصنيف</th><th>الترتيب</th><th>الحالة</th><th>حفظ</th></tr></thead>
+            <tbody>
+            @foreach (var category in Model.ExpenseCategories)
+            {
+                <tr>
+                    <td colspan="4">
+                        <form method="post" asp-action="SaveExpenseCategory" class="reference-data-row">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@category.Id" />
+                            <input name="name" value="@category.Name" maxlength="100" required />
+                            <input name="sortOrder" type="number" min="0" value="@category.SortOrder" aria-label="ترتيب التصنيف" />
+                            <label><input type="checkbox" name="isActive" value="true" checked="@category.IsActive" /> نشط</label>
+                            <input type="hidden" name="isActive" value="false" />
+                            <button type="submit">حفظ</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+</div>
+
+<div id="monthly-defaults-panel" class="reference-data-panel" role="tabpanel" aria-labelledby="monthly-defaults-tab" tabindex="0">
+<section class="summary-frame">
+    <div class="frame-heading"><h2>القيم الافتراضية للمصروفات الشهرية</h2></div>
+    <p>تُحفظ قيمة واحدة لكل تصنيف في كل شهر من أشهر السنة، وتُستخدم لاحقًا عند إعداد الفترات المالية.</p>
+    <form method="post" asp-action="SaveMonthlyDefault" class="reference-data-row">
+        @Html.AntiForgeryToken()
+        <select name="expenseCategoryId" asp-items="ViewBag.ExpenseCategoryOptions" required>
+            <option value="">اختر تصنيف المصروف</option>
+        </select>
+        <select name="monthNumber" asp-items="ViewBag.MonthOptions" required>
+            <option value="">اختر الشهر</option>
+        </select>
+        <input name="amount" type="number" step="0.01" min="0" placeholder="القيمة" required />
+        <button type="submit">حفظ القيمة</button>
+    </form>
+    <div class="daily-operations-table-wrap">
+        <table class="daily-operations-table">
+            <thead><tr><th>التصنيف</th><th>الشهر</th><th>القيمة</th><th>حفظ</th></tr></thead>
+            <tbody>
+            @foreach (var monthlyDefault in Model.MonthlyExpenseDefaults)
+            {
+                <tr>
+                    <td colspan="4">
+                        <form method="post" asp-action="SaveMonthlyDefault" class="reference-data-row">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@monthlyDefault.Id" />
+                            <select name="expenseCategoryId">
+                                @foreach (var category in Model.ExpenseCategories)
+                                {
+                                    <option value="@category.Id" selected="@(monthlyDefault.ExpenseCategoryId == category.Id)">
+                                        @category.Name@(category.IsActive ? "" : " (غير نشط)")
+                                    </option>
+                                }
+                            </select>
+                            <select name="monthNumber">
+                                @for (var index = 0; index < monthNames.Length; index++)
+                                {
+                                    <option value="@(index + 1)" selected="@(monthlyDefault.MonthNumber == index + 1)">@monthNames[index]</option>
+                                }
+                            </select>
+                            <input name="amount" type="number" step="0.01" min="0" value="@monthlyDefault.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture)" required />
+                            <button type="submit">حفظ</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const tabList = document.querySelector('[role="tablist"]');
+            const tabs = Array.from(tabList.querySelectorAll('[role="tab"]'));
+
+            function activateTab(tab, moveFocus) {
+                tabs.forEach(function (item) {
+                    const isActive = item === tab;
+                    item.setAttribute('aria-selected', String(isActive));
+                    item.tabIndex = isActive ? 0 : -1;
+                    document.getElementById(item.getAttribute('aria-controls')).hidden = !isActive;
+                });
+
+                if (moveFocus) {
+                    tab.focus();
+                }
+            }
+
+            tabs.forEach(function (tab, index) {
+                tab.addEventListener('click', function () {
+                    activateTab(tab, false);
+                });
+                tab.addEventListener('keydown', function (event) {
+                    let nextIndex = index;
+                    if (event.key === 'ArrowLeft') {
+                        nextIndex = (index + 1) % tabs.length;
+                    } else if (event.key === 'ArrowRight') {
+                        nextIndex = (index - 1 + tabs.length) % tabs.length;
+                    } else if (event.key === 'Home') {
+                        nextIndex = 0;
+                    } else if (event.key === 'End') {
+                        nextIndex = tabs.length - 1;
+                    } else {
+                        return;
+                    }
+
+                    event.preventDefault();
+                    activateTab(tabs[nextIndex], true);
+                });
+            });
+
+            activateTab(tabs[0], false);
+        })();
+    </script>
+}

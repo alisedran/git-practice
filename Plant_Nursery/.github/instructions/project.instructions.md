@@ -12,6 +12,9 @@ Document any deviations from the established standards and provide justification
 
 ## المشروع والتقنيات
 
+- انا اعمل على تطوير تطبيق لادارة متجري الخاص ببيع النباتات والخدمات للحدائق المنزلية
+- جهاز المتجر يعمل بويندوز 10
+- انا انقل التحديثات بأستخدام فلاش ميموري واطبقها على نسخة التطبيق في المتجر
 - تطبيق «مشتل حقول الجنوب» لإدارة عمليات المشتل، بواجهة عربية من اليمين إلى اليسار.
 - مشروع التطبيق في `Plant_Nursery/Plant_Nursery.csproj`: ‏ASP.NET Core MVC وRazor وC# على .NET 10، مع CSS وJavaScript دون إطار واجهات منفصل.
 - يستخدم Entity Framework Core مع SQL Server وقاعدة `Mashtal`، وASP.NET Core Identity للمستخدمين والأدوار، وQuestPDF للتقارير.
@@ -84,6 +87,7 @@ Document any deviations from the established standards and provide justification
 - استخدم `AsNoTracking()` في استعلامات القراءة فقط (Read-Only) لتحسين الأداء.
 - تأكد من إضافة قيود الحقول (مثل `[Required]` و `[MaxLength]`) في الـ Entities قبل إنشاء أي Migration.
 - لا تقم بتشغيل أو حذف أي Migration إلا بعد إخباري وتوضيح التغييرات.
+- لا تضع اي بيانات او رموز او تصنيفات  داخل الاكواد نهائيا الا بعد موافقتي
 
 ## 5. طريقة العمل والتعديل
 
@@ -91,3 +95,11 @@ Document any deviations from the established standards and provide justification
 - إذا احتجت إلى إضافة حزمة NuGet جديدة، اذكر اسمها والغرض منها أولاً.
 - عند إجراء أي تعديل، اختبر التغييرات محليًا قبل رفعها إلى جهاز المتجر.
 - احتفظ بسجل للتعديلات التي قمت بها لتسهيل تتبع التغييرات والمراجعة لاحقًا.
+
+## 6. التجارب والنهج البديلة (Forks)
+
+• Respect Core Standards: Even when exploring experimental solutions or alternative implementations in forked sessions, strictly adhere to the project's core architecture, naming conventions, and security rules defined above.
+• Isolate Changes: When proposing a new approach or refactoring, clearly state which files will be modified or created before applying edits, keeping experimental code modular and easy to revert.
+• Trade-off Analysis: Whenever asked to provide an alternative implementation (e.g., comparing EF Core vs. Dapper, or different caching strategies), briefly highlight the pros, cons, and performance impact specific to our ASP.NET Core and SQL Server stack.
+• No Unsolicited Rewrites: Do not alter existing database schemas, migrations, or shared services during experimental tasks unless explicitly instructed.
+• Document Experiments: Clearly document any experimental changes, including the rationale, expected outcomes, and potential risks, to facilitate review and decision-making by me.

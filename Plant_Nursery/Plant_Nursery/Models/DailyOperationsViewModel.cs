@@ -17,6 +17,14 @@ public sealed class DailyOperationRowViewModel
 
     public string Label { get; set; } = string.Empty;
 
+    public int? SupplierId { get; set; }
+
+    public int? WorkerId { get; set; }
+
+    public int? ExpenseCategoryId { get; set; }
+
+    public int? OperationCategoryId { get; set; }
+
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون المبلغ صفرًا أو أكبر")]
     public decimal CashAmount { get; set; }
 

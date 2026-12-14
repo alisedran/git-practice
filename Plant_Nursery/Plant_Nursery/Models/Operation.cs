@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Plant_Nursery.Models;
 
@@ -32,9 +33,21 @@ public sealed class Operation
     public DailyOperationSheet? DailyOperationSheet { get; set; }
 
     /// <summary>نوع العملية التشغيلية ويحدد التصنيفات وطرق التحصيل المتاحة.</summary>
-    [Display(Name = "النوع")]
-    [Required(ErrorMessage = "نوع العملية مطلوب")]
-    public OperationType Type { get; set; }
+    [NotMapped]
+    public OperationType Type
+    {
+        get => OperationTypeCodes.Parse(TypeCode);
+        set => TypeCode = OperationTypeCodes.For(value);
+    }
+
+    [Column("Type")]
+    public int LegacyTypeValue { get; set; }
+
+    [Required]
+    [MaxLength(32)]
+    public string TypeCode { get; set; } = OperationTypeCodes.Sale;
+
+    public OperationTypeDefinition OperationTypeDefinition { get; set; } = null!;
 
     // تاريخ القيد ويمنع إنشاء أو تعديل سجل بتاريخ مستقبلي.
     [Display(Name = "التاريخ")]
@@ -50,6 +63,22 @@ public sealed class Operation
     public int? ProductCategoryId { get; set; }
 
     public Category? ProductCategory { get; set; }
+
+    public int? SupplierId { get; set; }
+
+    public Supplier? Supplier { get; set; }
+
+    public int? WorkerId { get; set; }
+
+    public Worker? Worker { get; set; }
+
+    public int? ExpenseCategoryId { get; set; }
+
+    public ExpenseCategory? ExpenseCategory { get; set; }
+
+    public int? OperationCategoryId { get; set; }
+
+    public OperationCategory? OperationCategory { get; set; }
 
     // بيان وصفي اختياري يشرح تفاصيل العملية.
     [Display(Name = "البيان")]

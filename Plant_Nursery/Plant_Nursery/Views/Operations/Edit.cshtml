@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = "تعديل عملية";
     var canViewBank2 = ViewBag.CanViewBank2 is bool allowed && allowed;
+    var operationTypes = (List<OperationTypeDefinition>)ViewBag.OperationTypes;
 }
 
 <header class="form-page-heading operation-heading" id="operation-heading">
@@ -45,11 +46,10 @@
         <label asp-for="Type"><span class="required-marker">*</span> النوع</label>
         <div class="field-control">
             <select asp-for="Type" id="operation-type" required>
-                <option value="Purchase">شراء</option>
-                <option value="Sale">بيع</option>
-                <option value="Expense">مصروف</option>
-                <option value="Withdrawal">سحب</option>
-                <option value="Repayment">تسديد</option>
+                @foreach (var operationType in operationTypes)
+                {
+                    <option value="@operationType.Code">@operationType.Name</option>
+                }
             </select>
             <span asp-validation-for="Type" class="errors"></span>
         </div>
@@ -78,6 +78,26 @@
         <div class="field-control">
             <input asp-for="Party" id="party-field" />
             <span asp-validation-for="Party" class="errors"></span>
+        </div>
+    </div>
+
+    <div class="field-row" id="supplier-group" style="display:none">
+        <label asp-for="SupplierId">المورد المسجل</label>
+        <div class="field-control">
+            <select asp-for="SupplierId" asp-items="ViewBag.SupplierOptions" id="supplier-field">
+                <option value="">اختر المورد (اختياري)</option>
+            </select>
+            <span asp-validation-for="SupplierId" class="errors"></span>
+        </div>
+    </div>
+
+    <div class="field-row" id="worker-group" style="display:none">
+        <label asp-for="WorkerId">العامل المسجل</label>
+        <div class="field-control">
+            <select asp-for="WorkerId" asp-items="ViewBag.WorkerOptions" id="worker-field">
+                <option value="">اختر العامل (اختياري)</option>
+            </select>
+            <span asp-validation-for="WorkerId" class="errors"></span>
         </div>
     </div>
 
@@ -131,6 +151,8 @@
     <script src="~/js/voice-input.js" asp-append-version="true"></script>
     <script>
         const categoryOptions = @Html.Raw(ViewBag.CategoryOptionsJson ?? "{}");
+        const operationTypeNames = @Html.Raw(ViewBag.OperationTypeNamesJson ?? "{}");
+        const operationCategoryCodes = @Html.Raw(ViewBag.OperationCategoryCodesJson ?? "{}");
         const initialCategory = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Category));
         const preservedCategory = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.PreservedCategory ?? string.Empty));
         const preservedCategoryType = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.PreservedCategoryType ?? string.Empty));
@@ -145,6 +167,9 @@
         function updateOperationForm() {
             const type = document.getElementById("operation-type").value;
             const labels = operationLabels[type];
+            const pageTitle = operationTypeNames[type] ? "تعديل " + operationTypeNames[type] : "تعديل عملية";
+            document.querySelector("#operation-heading h1").textContent = pageTitle;
+            document.title = pageTitle;
             const operationHeading = document.getElementById("operation-heading");
             operationHeading.dataset.operationType = type;
             document.querySelector(".operation-form").dataset.operationType = type;
@@ -182,29 +207,51 @@
             }
             categoryField.innerHTML = '<option value="">اختر التصنيف</option>';
             const options = categoryOptions[type] || [];
-            options.forEach(function (name) {
+            options.forEach(function (category) {
                 const option = document.createElement("option");
-                option.value = name;
-                option.textContent = name;
+                option.value = category.name;
+                option.textContent = category.name;
+                option.dataset.categoryCode = category.code;
                 categoryField.appendChild(option);
             });
 
-            if (type === preservedCategoryType && preservedCategory && !options.includes(preservedCategory)) {
+            if (type === preservedCategoryType
+                && preservedCategory
+                && !options.some(function (category) { return category.name === preservedCategory; })) {
                 const legacyOption = document.createElement("option");
                 legacyOption.value = preservedCategory;
                 legacyOption.textContent = preservedCategory;
                 categoryField.appendChild(legacyOption);
             }
 
-            if (options.includes(previousCategory)
+            if (options.some(function (category) { return category.name === previousCategory; })
                 || (type === preservedCategoryType && previousCategory === preservedCategory)) {
                 categoryField.value = previousCategory;
-            } else if (type === "Withdrawal" && options.includes("سحب المالك")) {
-                categoryField.value = "سحب المالك";
+            } else if (type === "Withdrawal") {
+                const ownerWithdrawal = options.find(function (category) {
+                    return category.code === operationCategoryCodes.ownerWithdrawal;
+                });
+                if (ownerWithdrawal) categoryField.value = ownerWithdrawal.name;
             }
+            updateReferenceFields();
+        }
+
+        function updateReferenceFields() {
+            const type = document.getElementById("operation-type").value;
+            const categoryOption = document.getElementById("category-field").selectedOptions[0];
+            const categoryCode = categoryOption ? categoryOption.dataset.categoryCode : "";
+            const supplierGroup = document.getElementById("supplier-group");
+            const workerGroup = document.getElementById("worker-group");
+            const showSupplier = type === "Purchase" || (type === "Repayment" && categoryCode === operationCategoryCodes.supplierRepayment);
+            const showWorker = type === "Withdrawal" && categoryCode === operationCategoryCodes.workerWithdrawal;
+            supplierGroup.style.display = showSupplier ? "" : "none";
+            workerGroup.style.display = showWorker ? "" : "none";
+            if (!showSupplier) document.getElementById("supplier-field").value = "";
+            if (!showWorker) document.getElementById("worker-field").value = "";
         }
 
         document.getElementById("operation-type").addEventListener("change", updateOperationForm);
+        document.getElementById("category-field").addEventListener("change", updateReferenceFields);
         document.querySelector(".form-grid").addEventListener("submit", function (event) {
             const cashField = document.getElementById("cash-field");
             const bankField = document.getElementById("bank-field");

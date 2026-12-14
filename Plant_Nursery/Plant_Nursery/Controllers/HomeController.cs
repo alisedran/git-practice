@@ -19,6 +19,11 @@ public sealed class HomeController(PlantNurseryDbContext db) : Controller
     {
         var today = DateTime.Today;
         var canViewBank2 = PermissionNames.HasPermission(User, PermissionNames.Bank2);
+        var operationTypes = await db.OperationTypes.AsNoTracking()
+            .OrderBy(x => x.SortOrder)
+            .ToListAsync();
+        ViewBag.OperationTypes = operationTypes;
+        ViewBag.OperationTypeNames = operationTypes.ToDictionary(x => x.Code, x => x.Name);
 
         var operations = await db.Operations.AsNoTracking()
             .Where(x => !x.IsDeleted)
@@ -31,16 +36,12 @@ public sealed class HomeController(PlantNurseryDbContext db) : Controller
             .Where(x => x.OperationDate >= monthStart && x.OperationDate < monthEnd)
             .ToListAsync();
 
-        ViewBag.TodaySales = operations.Where(x => x.Type == Models.OperationType.Sale).Sum(x => x.CashAmount + x.BankAmount + (canViewBank2 ? x.Bank2Amount : 0) + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
-        ViewBag.TodayExpenses = operations.Where(x => x.Type == Models.OperationType.Expense).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
-        ViewBag.TodayPurchases = operations.Where(x => x.Type == Models.OperationType.Purchase).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
-        ViewBag.TodayWithdrawals = operations.Where(x => x.Type == Models.OperationType.Withdrawal).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
-        ViewBag.TodayRepayments = operations.Where(x => x.Type == Models.OperationType.Repayment).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
-        ViewBag.MonthSales = monthlyOperations.Where(x => x.Type == Models.OperationType.Sale).Sum(x => x.CashAmount + x.BankAmount + (canViewBank2 ? x.Bank2Amount : 0) + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
-        ViewBag.MonthPurchases = monthlyOperations.Where(x => x.Type == Models.OperationType.Purchase).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
-        ViewBag.MonthExpenses = monthlyOperations.Where(x => x.Type == Models.OperationType.Expense).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
-        ViewBag.MonthWithdrawals = monthlyOperations.Where(x => x.Type == Models.OperationType.Withdrawal).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
-        ViewBag.MonthRepayments = monthlyOperations.Where(x => x.Type == Models.OperationType.Repayment).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
+        ViewBag.TodayTotals = operationTypes.ToDictionary(
+            x => x.Code,
+            x => CalculateTotal(operations, x.Code, canViewBank2));
+        ViewBag.MonthTotals = operationTypes.ToDictionary(
+            x => x.Code,
+            x => CalculateTotal(monthlyOperations, x.Code, canViewBank2));
         ViewBag.CanViewBank2 = canViewBank2;
         ViewBag.CanOperations = PermissionNames.HasPermission(User, PermissionNames.Operations);
         ViewBag.CanPurchase = PermissionNames.HasPermission(User, PermissionNames.Purchase);
@@ -59,6 +60,28 @@ public sealed class HomeController(PlantNurseryDbContext db) : Controller
             : "عامل";
 
         return View();
+    }
+
+    private static decimal CalculateTotal(
+        IEnumerable<Operation> operations,
+        string typeCode,
+        bool canViewBank2)
+    {
+        return operations
+            .Where(x => x.TypeCode == typeCode)
+            .Sum(operation => typeCode switch
+            {
+                OperationTypeCodes.Sale => operation.CashAmount + operation.BankAmount
+                    + (canViewBank2 ? operation.Bank2Amount : 0)
+                    + operation.CreditAmount + operation.TabbyAmount + operation.TamaraAmount,
+                OperationTypeCodes.Purchase or OperationTypeCodes.Expense =>
+                    operation.CashAmount + operation.BankAmount + operation.CreditAmount
+                        + operation.TabbyAmount + operation.TamaraAmount,
+                OperationTypeCodes.Withdrawal => operation.CashAmount + operation.BankAmount + operation.CreditAmount,
+                OperationTypeCodes.Repayment => operation.CashAmount + operation.BankAmount + operation.CreditAmount
+                    + operation.TabbyAmount + operation.TamaraAmount,
+                _ => throw new InvalidOperationException($"نوع العملية غير مدعوم في ملخص الصفحة الرئيسية: {typeCode}")
+            });
     }
 
     [AllowAnonymous]

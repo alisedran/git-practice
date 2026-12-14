@@ -53,6 +53,8 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<PlantNurseryDbContext>();
     await db.Database.EnsureCreatedAsync();
+    await EnsureConfidentialDataIsWithinApprovedWindowAsync(db);
+    await ReferenceDataBootstrapper.InitializeAsync(db, app.Environment.ContentRootPath);
     await EnsureDatabaseIntegrityAsync(db);
 
     var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
@@ -135,22 +137,6 @@ using (var scope = app.Services.CreateScope())
         await EnsureUserPermissionsAsync(userManager, roleManager, user);
     }
 
-    if (!await db.Products.AnyAsync())
-    {
-        var categoryIds = await db.Categories.ToDictionaryAsync(x => x.Name, x => x.Id);
-        db.Products.AddRange(
-            new Product { Name = "نباتات الزينة", CategoryId = categoryIds["نباتات"], LegacyCategory = "نباتات", Price = 0 },
-            new Product { Name = "شتلات الفاكهة", CategoryId = categoryIds["نباتات"], LegacyCategory = "نباتات", Price = 0 },
-            new Product { Name = "أدوات الري", CategoryId = categoryIds["أدوات زراعية"], LegacyCategory = "أدوات زراعية", Price = 0 },
-            new Product { Name = "سماد عضوي", CategoryId = categoryIds["أسمدة"], LegacyCategory = "أسمدة", Price = 0 },
-            new Product { Name = "مبيد زراعي", CategoryId = categoryIds["مبيدات"], LegacyCategory = "مبيدات", Price = 0 },
-            new Product { Name = "قص الزيل", CategoryId = categoryIds["خدمات"], LegacyCategory = "خدمات", Price = 0 },
-            new Product { Name = "الزراعة", CategoryId = categoryIds["خدمات"], LegacyCategory = "خدمات", Price = 0 },
-            new Product { Name = "مكافحة الآفات والأوبئة", CategoryId = categoryIds["خدمات"], LegacyCategory = "خدمات", Price = 0 },
-            new Product { Name = "التسميد", CategoryId = categoryIds["خدمات"], LegacyCategory = "خدمات", Price = 0 },
-            new Product { Name = "العناية بالحدائق", CategoryId = categoryIds["خدمات"], LegacyCategory = "خدمات", Price = 0 });
-        await db.SaveChangesAsync();
-    }
 }
 
 if (!app.Environment.IsDevelopment())
@@ -170,6 +156,8 @@ app.MapControllerRoute(
 
 async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
 {
+    await EnsureConfidentialDataIsWithinApprovedWindowAsync(db);
+
     // يضيف الأعمدة والقيود والفهارس المفقودة للقاعدة المنشأة سابقًا دون الاعتماد على ترحيلات خارجية.
     var statements = new[]
     {
@@ -182,32 +170,91 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
             );
         """,
         """
-        INSERT INTO [dbo].[Categories] ([Name], [SortOrder])
-        SELECT seed.[Name], seed.[SortOrder]
-        FROM (VALUES
-            (N'منتجات وخدمات متنوعه', 1),
-            (N'نباتات', 2),
-            (N'أسمدة', 3),
-            (N'أدوات زراعية', 4),
-            (N'بذور', 5),
-            (N'خدمات', 6),
-            (N'مبيدات', 7)
-        ) AS seed([Name], [SortOrder])
-        WHERE NOT EXISTS (
-            SELECT 1 FROM [dbo].[Categories] category WHERE category.[Name] = seed.[Name]
-        );
-        UPDATE category
-        SET [SortOrder] = seed.[SortOrder]
-        FROM [dbo].[Categories] category
-        INNER JOIN (VALUES
-            (N'منتجات وخدمات متنوعه', 1),
-            (N'نباتات', 2),
-            (N'أسمدة', 3),
-            (N'أدوات زراعية', 4),
-            (N'بذور', 5),
-            (N'خدمات', 6),
-            (N'مبيدات', 7)
-        ) AS seed([Name], [SortOrder]) ON category.[Name] = seed.[Name];
+        IF OBJECT_ID(N'dbo.Suppliers', N'U') IS NULL
+            CREATE TABLE [dbo].[Suppliers] (
+                [Id] int IDENTITY(1,1) NOT NULL CONSTRAINT [PK_Suppliers] PRIMARY KEY,
+                [Name] nvarchar(200) NOT NULL,
+                [IsActive] bit NOT NULL CONSTRAINT [DF_Suppliers_IsActive] DEFAULT(CAST(1 AS bit))
+            );
+        IF OBJECT_ID(N'dbo.Workers', N'U') IS NULL
+            CREATE TABLE [dbo].[Workers] (
+                [Id] int IDENTITY(1,1) NOT NULL CONSTRAINT [PK_Workers] PRIMARY KEY,
+                [Name] nvarchar(200) NOT NULL,
+                [IsActive] bit NOT NULL CONSTRAINT [DF_Workers_IsActive] DEFAULT(CAST(1 AS bit))
+            );
+        IF OBJECT_ID(N'dbo.ExpenseCategories', N'U') IS NULL
+            CREATE TABLE [dbo].[ExpenseCategories] (
+                [Id] int IDENTITY(1,1) NOT NULL CONSTRAINT [PK_ExpenseCategories] PRIMARY KEY,
+                [Name] nvarchar(100) NOT NULL,
+                [SortOrder] int NOT NULL,
+                [IsActive] bit NOT NULL CONSTRAINT [DF_ExpenseCategories_IsActive] DEFAULT(CAST(1 AS bit))
+            );
+        IF OBJECT_ID(N'dbo.MonthlyExpenseDefaults', N'U') IS NULL
+            CREATE TABLE [dbo].[MonthlyExpenseDefaults] (
+                [Id] int IDENTITY(1,1) NOT NULL CONSTRAINT [PK_MonthlyExpenseDefaults] PRIMARY KEY,
+                [ExpenseCategoryId] int NOT NULL,
+                [MonthNumber] int NOT NULL,
+                [Amount] decimal(18,2) NOT NULL,
+                CONSTRAINT [FK_MonthlyExpenseDefaults_ExpenseCategories_ExpenseCategoryId]
+                    FOREIGN KEY ([ExpenseCategoryId]) REFERENCES [dbo].[ExpenseCategories] ([Id]),
+                CONSTRAINT [CK_MonthlyExpenseDefaults_MonthNumber] CHECK ([MonthNumber] BETWEEN 1 AND 12),
+                CONSTRAINT [CK_MonthlyExpenseDefaults_Amount] CHECK ([Amount] >= 0)
+            );
+        """,
+        """
+        IF COL_LENGTH('dbo.Operations', 'SupplierId') IS NULL
+            ALTER TABLE [dbo].[Operations] ADD [SupplierId] int NULL;
+        IF COL_LENGTH('dbo.Operations', 'WorkerId') IS NULL
+            ALTER TABLE [dbo].[Operations] ADD [WorkerId] int NULL;
+        IF COL_LENGTH('dbo.Operations', 'ExpenseCategoryId') IS NULL
+            ALTER TABLE [dbo].[Operations] ADD [ExpenseCategoryId] int NULL;
+        UPDATE operation
+        SET [ExpenseCategoryId] = category.[Id]
+        FROM [dbo].[Operations] operation
+        INNER JOIN [dbo].[ExpenseCategories] category ON category.[Name] = operation.[Category]
+        WHERE operation.[TypeCode] = N'Expense' AND operation.[ExpenseCategoryId] IS NULL;
+        IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name='FK_Operations_Suppliers_SupplierId')
+            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [FK_Operations_Suppliers_SupplierId]
+                FOREIGN KEY ([SupplierId]) REFERENCES [dbo].[Suppliers] ([Id]);
+        IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name='FK_Operations_Workers_WorkerId')
+            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [FK_Operations_Workers_WorkerId]
+                FOREIGN KEY ([WorkerId]) REFERENCES [dbo].[Workers] ([Id]);
+        IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name='FK_Operations_ExpenseCategories_ExpenseCategoryId')
+            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [FK_Operations_ExpenseCategories_ExpenseCategoryId]
+                FOREIGN KEY ([ExpenseCategoryId]) REFERENCES [dbo].[ExpenseCategories] ([Id]);
+        IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Suppliers_Name')
+            CREATE UNIQUE INDEX [IX_Suppliers_Name] ON [dbo].[Suppliers] ([Name]);
+        IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Workers_Name')
+            CREATE UNIQUE INDEX [IX_Workers_Name] ON [dbo].[Workers] ([Name]);
+        IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_ExpenseCategories_Name')
+            CREATE UNIQUE INDEX [IX_ExpenseCategories_Name] ON [dbo].[ExpenseCategories] ([Name]);
+        IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_MonthlyExpenseDefaults_ExpenseCategoryId_MonthNumber')
+            CREATE UNIQUE INDEX [IX_MonthlyExpenseDefaults_ExpenseCategoryId_MonthNumber]
+                ON [dbo].[MonthlyExpenseDefaults] ([ExpenseCategoryId], [MonthNumber]);
+        IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_MonthlyExpenseDefaults_MonthNumber')
+            ALTER TABLE [dbo].[MonthlyExpenseDefaults] ADD CONSTRAINT [CK_MonthlyExpenseDefaults_MonthNumber]
+                CHECK ([MonthNumber] BETWEEN 1 AND 12);
+        IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_MonthlyExpenseDefaults_Amount')
+            ALTER TABLE [dbo].[MonthlyExpenseDefaults] ADD CONSTRAINT [CK_MonthlyExpenseDefaults_Amount]
+                CHECK ([Amount] >= 0);
+        IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Suppliers_Name_NotEmpty')
+            ALTER TABLE [dbo].[Suppliers] ADD CONSTRAINT [CK_Suppliers_Name_NotEmpty]
+                CHECK (LTRIM(RTRIM([Name])) <> '');
+        IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Workers_Name_NotEmpty')
+            ALTER TABLE [dbo].[Workers] ADD CONSTRAINT [CK_Workers_Name_NotEmpty]
+                CHECK (LTRIM(RTRIM([Name])) <> '');
+        IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_ExpenseCategories_Name_NotEmpty')
+            ALTER TABLE [dbo].[ExpenseCategories] ADD CONSTRAINT [CK_ExpenseCategories_Name_NotEmpty]
+                CHECK (LTRIM(RTRIM([Name])) <> '');
+        IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_ExpenseCategories_SortOrder_NonNegative')
+            ALTER TABLE [dbo].[ExpenseCategories] ADD CONSTRAINT [CK_ExpenseCategories_SortOrder_NonNegative]
+                CHECK ([SortOrder] >= 0);
+        IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Operations_SupplierId')
+            CREATE INDEX [IX_Operations_SupplierId] ON [dbo].[Operations] ([SupplierId]);
+        IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Operations_WorkerId')
+            CREATE INDEX [IX_Operations_WorkerId] ON [dbo].[Operations] ([WorkerId]);
+        IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Operations_ExpenseCategoryId')
+            CREATE INDEX [IX_Operations_ExpenseCategoryId] ON [dbo].[Operations] ([ExpenseCategoryId]);
         """,
         """
         IF COL_LENGTH('dbo.Operations', 'CreatedBy') IS NULL
@@ -236,7 +283,24 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
         """
         IF COL_LENGTH('dbo.Operations', 'IsConfidential') IS NOT NULL
         BEGIN
-            EXEC(N'DELETE FROM [dbo].[Operations] WHERE [IsConfidential] = 1;');
+            EXEC(N'
+                IF EXISTS (
+                    SELECT 1
+                    FROM [dbo].[Operations]
+                    WHERE [IsConfidential] = 1
+                        AND (
+                            [OperationDate] IS NULL
+                            OR [OperationDate] < DATEADD(day, -2, GETDATE())
+                            OR [OperationDate] > GETDATE()
+                        )
+                )
+                BEGIN
+                    ;THROW 51002, ''Confidential operations outside the approved two-day window require review.'', 1;
+                END;
+                DELETE FROM [dbo].[Operations]
+                WHERE [IsConfidential] = 1
+                    AND [OperationDate] >= DATEADD(day, -2, GETDATE())
+                    AND [OperationDate] <= GETDATE();');
             IF EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Operations_IsConfidential')
                 DROP INDEX [IX_Operations_IsConfidential] ON [dbo].[Operations];
             IF EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Operations_OperationDate_IsDeleted_IsConfidential')
@@ -321,21 +385,6 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
             ALTER TABLE [dbo].[Products] ADD [CategoryId] int NULL;
         """,
         """
-        UPDATE product
-        SET [CategoryId] = category.[Id]
-        FROM [dbo].[Products] product
-        INNER JOIN [dbo].[Categories] category
-            ON category.[Name] = CASE
-                WHEN LTRIM(RTRIM(product.[Category])) = N'خدمات الحدائق' THEN N'خدمات'
-                ELSE LTRIM(RTRIM(product.[Category]))
-            END
-        WHERE product.[CategoryId] IS NULL;
-        UPDATE product
-        SET [CategoryId] = category.[Id]
-        FROM [dbo].[Products] product
-        CROSS JOIN [dbo].[Categories] category
-        WHERE product.[CategoryId] IS NULL
-            AND category.[Name] = N'منتجات وخدمات متنوعه';
         IF EXISTS (
             SELECT 1 FROM sys.columns
             WHERE object_id = OBJECT_ID(N'dbo.Products') AND name = N'CategoryId' AND is_nullable = 1
@@ -350,16 +399,6 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
             ALTER TABLE [dbo].[Operations] ADD [ProductCategoryId] int NULL;
         """,
         """
-        UPDATE operation
-        SET [ProductCategoryId] = product.[CategoryId]
-        FROM [dbo].[Operations] operation
-        INNER JOIN [dbo].[Products] product ON product.[Name] = operation.[Category]
-        WHERE operation.[Type] IN (0, 1) AND operation.[ProductCategoryId] IS NULL;
-        UPDATE operation
-        SET [ProductCategoryId] = category.[Id]
-        FROM [dbo].[Operations] operation
-        INNER JOIN [dbo].[Categories] category ON category.[Name] = operation.[Category]
-        WHERE operation.[Type] IN (0, 1) AND operation.[ProductCategoryId] IS NULL;
         IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name='FK_Operations_Categories_ProductCategoryId')
             ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [FK_Operations_Categories_ProductCategoryId]
                 FOREIGN KEY ([ProductCategoryId]) REFERENCES [dbo].[Categories] ([Id]);
@@ -396,11 +435,7 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
         """,
         """
         IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_Bank2_SaleOnly')
-            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_Bank2_SaleOnly] CHECK ([Type] = 1 OR [Bank2Amount] = 0);
-        """,
-        """
-        IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_Type_Range')
-            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_Type_Range] CHECK ([Type] >= 0 AND [Type] <= 4);
+            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_Bank2_SaleOnly] CHECK ([TypeCode] = N'Sale' OR [Bank2Amount] = 0);
         """,
         """
         IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_Category_NotEmpty')
@@ -408,7 +443,7 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
         """,
         """
         IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_RepaymentCreditZero')
-            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_RepaymentCreditZero] CHECK ([Type] NOT IN (3, 4) OR [CreditAmount] = 0);
+            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_RepaymentCreditZero] CHECK ([TypeCode] NOT IN (N'Withdrawal', N'Repayment') OR [CreditAmount] = 0);
         """,
         """
         IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Products_Name_NotEmpty')
@@ -447,8 +482,8 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
             CREATE INDEX [IX_Operations_OperationDate] ON [dbo].[Operations] ([OperationDate]);
         """,
         """
-        IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Operations_Type_OperationDate_IsDeleted')
-            CREATE INDEX [IX_Operations_Type_OperationDate_IsDeleted] ON [dbo].[Operations] ([Type], [OperationDate], [IsDeleted]);
+        IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Operations_TypeCode_OperationDate_IsDeleted')
+            CREATE INDEX [IX_Operations_TypeCode_OperationDate_IsDeleted] ON [dbo].[Operations] ([TypeCode], [OperationDate], [IsDeleted]);
         """,
         """
         IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Operations_DailyOperationSheetId')
@@ -523,6 +558,28 @@ async Task EnsureUserPermissionsAsync(
             await userManager.AddClaimAsync(user, new Claim(PermissionNames.ClaimType, permission));
         }
     }
+}
+
+async Task EnsureConfidentialDataIsWithinApprovedWindowAsync(PlantNurseryDbContext db)
+{
+    await db.Database.ExecuteSqlRawAsync(
+        """
+        IF COL_LENGTH('dbo.Operations', 'IsConfidential') IS NOT NULL
+            EXEC(N'
+                IF EXISTS (
+                    SELECT 1
+                    FROM [dbo].[Operations]
+                    WHERE [IsConfidential] = 1
+                        AND (
+                            [OperationDate] IS NULL
+                            OR [OperationDate] < DATEADD(day, -2, GETDATE())
+                            OR [OperationDate] > GETDATE()
+                        )
+                )
+                BEGIN
+                    ;THROW 51002, ''Confidential operations outside the approved two-day window require review.'', 1;
+                END;');
+        """);
 }
 
 app.Run();

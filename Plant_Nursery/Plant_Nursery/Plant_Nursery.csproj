@@ -13,4 +13,12 @@
     <PackageReference Include="QuestPDF" Version="2026.9.2" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Remove="deployment\appsettings.json" />
+    <None Remove="deployment\appsettings.json" />
+    <Content Remove="publish\**" />
+    <None Remove="publish\**" />
+    <Content Include="deployment\SeedReferenceData.sql" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

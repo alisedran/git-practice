@@ -2,6 +2,11 @@
 @{
     ViewData["Title"] = "العمليات اليومية";
     var canViewBank2 = ViewBag.CanViewBank2 is bool allowed && allowed;
+    var suppliers = (List<Supplier>)ViewBag.Suppliers;
+    var workers = (List<Worker>)ViewBag.Workers;
+    var expenseCategories = (List<ExpenseCategory>)ViewBag.ExpenseCategories;
+    var withdrawalCategories = (List<OperationCategory>)ViewBag.WithdrawalCategories;
+    var repaymentCategories = (List<OperationCategory>)ViewBag.RepaymentCategories;
 }
 
 <header class="form-page-heading">
@@ -45,6 +50,7 @@
                     <th scope="col">آجل</th>
                     <th scope="col">تابي</th>
                     <th scope="col">تمارا</th>
+                    <th scope="col">تصنيف أو طرف (اختياري)</th>
                     <th scope="col">التفاصيل</th>
                 </tr>
             </thead>
@@ -97,6 +103,82 @@
                                 <input asp-for="Rows[index].TamaraAmount" type="number" step="0.01" min="0" disabled aria-label="@($"{row.Label} - تمارا غير متاح")" />
                             }
                         </td>
+                        <td data-label="تصنيف أو طرف">
+                            @if (row.Type == OperationType.Purchase)
+                            {
+                                <label for="Rows_@(index)__SupplierId">المورد إذا كانت العملية لمورد واحد</label>
+                                <select asp-for="Rows[index].SupplierId" id="Rows_@(index)__SupplierId">
+                                    <option value="">غير محدد</option>
+                                    @foreach (var supplier in suppliers)
+                                    {
+                                        <option value="@supplier.Id" selected="@(row.SupplierId == supplier.Id)">
+                                            @supplier.Name@(supplier.IsActive ? "" : " (غير نشط)")
+                                        </option>
+                                    }
+                                </select>
+                            }
+                            else if (row.Type == OperationType.Expense)
+                            {
+                                <label for="Rows_@(index)__ExpenseCategoryId">تصنيف المصروف إذا كان موحدًا</label>
+                                <select asp-for="Rows[index].ExpenseCategoryId" id="Rows_@(index)__ExpenseCategoryId">
+                                    <option value="">غير محدد</option>
+                                    @foreach (var category in expenseCategories)
+                                    {
+                                        <option value="@category.Id" selected="@(row.ExpenseCategoryId == category.Id)">
+                                            @category.Name@(category.IsActive ? "" : " (غير نشط)")
+                                        </option>
+                                    }
+                                </select>
+                            }
+                            else if (row.Type == OperationType.Withdrawal)
+                            {
+                                <label for="Rows_@(index)__OperationCategoryId">نوع السحب</label>
+                                <select asp-for="Rows[index].OperationCategoryId" class="daily-withdrawal-category" id="Rows_@(index)__OperationCategoryId">
+                                    @foreach (var category in withdrawalCategories)
+                                    {
+                                        <option value="@category.Id" data-category-code="@category.Code" selected="@(row.OperationCategoryId == category.Id)">
+                                            @category.Name@(category.IsActive ? "" : " (غير نشط)")
+                                        </option>
+                                    }
+                                </select>
+                                <label for="Rows_@(index)__WorkerId">العامل</label>
+                                <select asp-for="Rows[index].WorkerId" class="daily-worker-field" id="Rows_@(index)__WorkerId">
+                                    <option value="">اختر العامل</option>
+                                    @foreach (var worker in workers)
+                                    {
+                                        <option value="@worker.Id" selected="@(row.WorkerId == worker.Id)">
+                                            @worker.Name@(worker.IsActive ? "" : " (غير نشط)")
+                                        </option>
+                                    }
+                                </select>
+                            }
+                            else if (row.Type == OperationType.Repayment)
+                            {
+                                <label for="Rows_@(index)__OperationCategoryId">جهة التسديد</label>
+                                <select asp-for="Rows[index].OperationCategoryId" class="daily-repayment-category" id="Rows_@(index)__OperationCategoryId">
+                                    @foreach (var category in repaymentCategories)
+                                    {
+                                        <option value="@category.Id" data-category-code="@category.Code" selected="@(row.OperationCategoryId == category.Id)">
+                                            @category.Name@(category.IsActive ? "" : " (غير نشط)")
+                                        </option>
+                                    }
+                                </select>
+                                <label for="Rows_@(index)__SupplierId">المورد</label>
+                                <select asp-for="Rows[index].SupplierId" class="daily-repayment-supplier" id="Rows_@(index)__SupplierId">
+                                    <option value="">اختر المورد</option>
+                                    @foreach (var supplier in suppliers)
+                                    {
+                                        <option value="@supplier.Id" selected="@(row.SupplierId == supplier.Id)">
+                                            @supplier.Name@(supplier.IsActive ? "" : " (غير نشط)")
+                                        </option>
+                                    }
+                                </select>
+                            }
+                            else
+                            {
+                                <span aria-hidden="true">—</span>
+                            }
+                        </td>
                         <td data-label="التفاصيل"><input asp-for="Rows[index].Description" maxlength="300" aria-label="@($"{row.Label} - التفاصيل")" /></td>
                     </tr>
                 }
@@ -111,12 +193,44 @@
         const dailyForm = document.getElementById("daily-operations-form");
         const dateForm = document.getElementById("daily-date-navigation");
         const dateInput = document.getElementById("daily-operation-date");
+        const workerWithdrawalCode = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(OperationCategoryCodes.WorkerWithdrawal));
+        const supplierRepaymentCode = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(OperationCategoryCodes.SupplierRepayment));
         const selectedDate = dateInput.value;
         let hasUnsavedChanges = false;
 
         dailyForm.addEventListener("input", function () {
             hasUnsavedChanges = true;
         });
+
+        dailyForm.addEventListener("change", function (event) {
+            hasUnsavedChanges = true;
+            if (event.target.matches(".daily-withdrawal-category, .daily-repayment-category")) {
+                updateDailyReferenceFields();
+            }
+        });
+
+        function updateDailyReferenceFields() {
+            document.querySelectorAll(".daily-withdrawal-category").forEach(function (categoryField) {
+                const workerField = categoryField.closest("td").querySelector(".daily-worker-field");
+                const categoryCode = categoryField.selectedOptions.length
+                    ? categoryField.selectedOptions[0].dataset.categoryCode
+                    : "";
+                const isWorkerWithdrawal = categoryCode === workerWithdrawalCode;
+                workerField.style.display = isWorkerWithdrawal ? "" : "none";
+                if (!isWorkerWithdrawal) workerField.value = "";
+            });
+            document.querySelectorAll(".daily-repayment-category").forEach(function (categoryField) {
+                const supplierField = categoryField.closest("td").querySelector(".daily-repayment-supplier");
+                const categoryCode = categoryField.selectedOptions.length
+                    ? categoryField.selectedOptions[0].dataset.categoryCode
+                    : "";
+                const isSupplierPayment = categoryCode === supplierRepaymentCode;
+                supplierField.style.display = isSupplierPayment ? "" : "none";
+                if (!isSupplierPayment) supplierField.value = "";
+            });
+        }
+
+        updateDailyReferenceFields();
 
         dateInput.addEventListener("change", function () {
             dateForm.requestSubmit();

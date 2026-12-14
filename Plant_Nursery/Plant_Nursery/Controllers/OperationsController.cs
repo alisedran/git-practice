@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Plant_Nursery.Data;
 using Plant_Nursery.Models;
@@ -28,13 +29,18 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
 
         if (type.HasValue)
         {
-            query = query.Where(x => x.Type == type.Value);
+            var typeCode = OperationTypeCodes.For(type.Value);
+            query = query.Where(x => x.TypeCode == typeCode);
         }
         if (date.HasValue)
         {
             query = query.Where(x => x.OperationDate == date.Value.Date);
         }
         var operations = await query
+            .Include(x => x.OperationTypeDefinition)
+            .Include(x => x.ProductCategory)
+            .Include(x => x.ExpenseCategory)
+            .Include(x => x.OperationCategory)
             .OrderByDescending(x => x.OperationDate)
             .ThenByDescending(x => x.Id)
             .Take(200)
@@ -43,6 +49,9 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         ViewBag.Type = type;
         ViewBag.Date = date?.Date;
         ViewBag.CanViewBank2 = PermissionNames.HasPermission(User, PermissionNames.Bank2);
+        ViewBag.OperationTypes = await db.OperationTypes.AsNoTracking()
+            .OrderBy(x => x.SortOrder)
+            .ToListAsync();
         return View(operations);
     }
 
@@ -59,18 +68,18 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         }
         var operationType = type ?? OperationType.Sale;
         var categories = await GetAllowedCategoriesAsync(operationType);
+        var defaultCategory = operationType == OperationType.Withdrawal
+            ? (await GetCategoryOptionsAsync())[OperationTypeCodes.Withdrawal]
+                .FirstOrDefault(x => x.Code == OperationCategoryCodes.OwnerWithdrawal)?.Name
+            : categories.FirstOrDefault();
         var operation = new Operation
         {
             OperationDate = DateTime.Today,
             Type = operationType,
-            Category = operationType == OperationType.Withdrawal
-                ? "سحوبات المالك"
-                : operationType is OperationType.Purchase or OperationType.Sale
-                    ? categories.FirstOrDefault() ?? string.Empty
-                    : string.Empty
+            Category = defaultCategory ?? string.Empty
         };
         ViewBag.CanViewBank2 = PermissionNames.HasPermission(User, PermissionNames.Bank2);
-        await PrepareCategoryOptionsAsync();
+        await PrepareOperationFormAsync();
         return View(operation);
     }
 
@@ -80,7 +89,7 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
     /// يتحقق من بيانات العملية ثم يضيف السجل ويضبط حقول الإنشاء والتدقيق.
     /// </summary>
     public async Task<IActionResult> Create(
-        [Bind("Type,OperationDate,Category,Description,CashAmount,BankAmount,Bank2Amount,CreditAmount,TabbyAmount,TamaraAmount,Party")]
+        [Bind("Type,OperationDate,Category,Description,CashAmount,BankAmount,Bank2Amount,CreditAmount,TabbyAmount,TamaraAmount,Party,SupplierId,WorkerId")]
         Operation operation)
     {
         var permission = PermissionNames.PermissionFor(operation.Type);
@@ -105,6 +114,16 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         operation.CreatedAt = DateTime.UtcNow;
         operation.UpdatedBy = null;
         operation.UpdatedAt = null;
+        var typeDefinition = await db.OperationTypes.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Code == operation.TypeCode);
+        if (typeDefinition?.LegacyValue is int legacyTypeValue)
+        {
+            operation.LegacyTypeValue = legacyTypeValue;
+        }
+        else
+        {
+            ModelState.AddModelError(nameof(operation.Type), "نوع العملية غير معرف في البيانات الأساسية");
+        }
         if (operation.Type == OperationType.Withdrawal)
         {
             operation.TabbyAmount = 0;
@@ -148,10 +167,63 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         {
             ModelState.AddModelError(nameof(operation.Category), "اختر تصنيفًا موجودًا");
         }
+        operation.ExpenseCategoryId = operation.Type == OperationType.Expense
+            ? await FindExpenseCategoryIdAsync(operation.Category)
+            : null;
+        if (operation.Type == OperationType.Expense && operation.ExpenseCategoryId is null)
+        {
+            ModelState.AddModelError(nameof(operation.Category), "اختر تصنيف مصروف موجودًا ونشطًا");
+        }
+        var operationCategory = operation.Type is OperationType.Withdrawal or OperationType.Repayment
+            ? await FindOperationCategoryAsync(operation.Type, operation.Category, activeOnly: true)
+            : null;
+        if (operation.Type is OperationType.Withdrawal or OperationType.Repayment
+            && operationCategory is null)
+        {
+            ModelState.AddModelError(nameof(operation.Category), "اختر تصنيفًا نشطًا لنوع العملية");
+        }
+        operation.OperationCategoryId = operationCategory?.Id;
+
+        var supplier = operation.SupplierId.HasValue
+            ? await db.Suppliers.SingleOrDefaultAsync(x => x.Id == operation.SupplierId.Value)
+            : null;
+        if (operation.SupplierId.HasValue && (supplier is null || !supplier.IsActive))
+        {
+            ModelState.AddModelError(nameof(operation.SupplierId), "اختر موردًا نشطًا");
+        }
+        if (operation.SupplierId.HasValue
+            && operation.Type is not OperationType.Purchase
+            && !(operation.Type == OperationType.Repayment
+                && operationCategory?.Code == OperationCategoryCodes.SupplierRepayment))
+        {
+            ModelState.AddModelError(nameof(operation.SupplierId), "يمكن ربط المورد بالمشتريات أو تسديد المورد فقط");
+        }
+
+        var worker = operation.WorkerId.HasValue
+            ? await db.Workers.SingleOrDefaultAsync(x => x.Id == operation.WorkerId.Value)
+            : null;
+        if (operation.WorkerId.HasValue && (worker is null || !worker.IsActive))
+        {
+            ModelState.AddModelError(nameof(operation.WorkerId), "اختر عاملًا نشطًا");
+        }
+        if (operation.WorkerId.HasValue
+            && (operation.Type != OperationType.Withdrawal
+                || operationCategory?.Code != OperationCategoryCodes.WorkerWithdrawal))
+        {
+            ModelState.AddModelError(nameof(operation.WorkerId), "يمكن ربط العامل بسحب العامل فقط");
+        }
+        if (supplier is not null && ModelState.IsValid)
+        {
+            operation.Party = supplier.Name;
+        }
+        else if (worker is not null && ModelState.IsValid)
+        {
+            operation.Party = worker.Name;
+        }
 
         if (!ModelState.IsValid)
         {
-            await PrepareCategoryOptionsAsync();
+            await PrepareOperationFormAsync(operation.SupplierId, operation.WorkerId);
             return View(operation);
         }
 
@@ -183,7 +255,7 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         ViewBag.PreservedCategory = operation.Category;
         ViewBag.PreservedCategoryType = operation.Type.ToString();
         ViewBag.CanViewBank2 = PermissionNames.HasPermission(User, PermissionNames.Bank2);
-        await PrepareCategoryOptionsAsync();
+        await PrepareOperationFormAsync(operation.SupplierId, operation.WorkerId);
         return View(operation);
     }
 
@@ -194,7 +266,7 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
     /// </summary>
     public async Task<IActionResult> Edit(
         int id,
-        [Bind("Type,OperationDate,Category,Description,CashAmount,BankAmount,Bank2Amount,CreditAmount,TabbyAmount,TamaraAmount,Party")]
+        [Bind("Type,OperationDate,Category,Description,CashAmount,BankAmount,Bank2Amount,CreditAmount,TabbyAmount,TamaraAmount,Party,SupplierId,WorkerId")]
         Operation submitted)
     {
         var operation = await db.Operations.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted);
@@ -206,6 +278,12 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         if (!PermissionNames.HasPermission(User, PermissionNames.PermissionFor(submitted.Type)))
         {
             return Forbid();
+        }
+        var typeDefinition = await db.OperationTypes.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Code == OperationTypeCodes.For(submitted.Type));
+        if (typeDefinition?.LegacyValue is not int legacyTypeValue)
+        {
+            ModelState.AddModelError(nameof(submitted.Type), "نوع العملية غير معرف في البيانات الأساسية");
         }
         EmptyAmountModelStateNormalizer.Normalize(ModelState);
         var canUseBank2 = PermissionNames.HasPermission(User, PermissionNames.Bank2);
@@ -280,19 +358,86 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         {
             ModelState.AddModelError(nameof(submitted.Category), "اختر تصنيفًا موجودًا");
         }
+        var expenseCategoryId = submitted.Type == OperationType.Expense
+            ? await FindExpenseCategoryIdAsync(submitted.Category)
+            : null;
+        if (submitted.Type == OperationType.Expense
+            && expenseCategoryId is null
+            && !isPreservedLegacyCategory)
+        {
+            ModelState.AddModelError(nameof(submitted.Category), "اختر تصنيف مصروف موجودًا ونشطًا");
+        }
+        if (submitted.Type == OperationType.Expense
+            && expenseCategoryId is null
+            && isPreservedLegacyCategory)
+        {
+            expenseCategoryId = operation.ExpenseCategoryId;
+        }
+
+        var operationCategory = submitted.Type is OperationType.Withdrawal or OperationType.Repayment
+            ? isPreservedLegacyCategory && operation.OperationCategoryId.HasValue
+                ? await db.OperationCategories.SingleOrDefaultAsync(x => x.Id == operation.OperationCategoryId.Value)
+                : await FindOperationCategoryAsync(submitted.Type, submitted.Category, activeOnly: true)
+            : null;
+        if (submitted.Type is OperationType.Withdrawal or OperationType.Repayment
+            && operationCategory is null)
+        {
+            ModelState.AddModelError(nameof(submitted.Category), "اختر تصنيفًا نشطًا لنوع العملية");
+        }
+
+        var supplier = submitted.SupplierId.HasValue
+            ? await db.Suppliers.SingleOrDefaultAsync(x => x.Id == submitted.SupplierId.Value)
+            : null;
+        if (submitted.SupplierId.HasValue
+            && (supplier is null || (!supplier.IsActive && submitted.SupplierId != operation.SupplierId)))
+        {
+            ModelState.AddModelError(nameof(submitted.SupplierId), "اختر موردًا نشطًا");
+        }
+        if (submitted.SupplierId.HasValue
+            && submitted.Type is not OperationType.Purchase
+            && !(submitted.Type == OperationType.Repayment
+                && operationCategory?.Code == OperationCategoryCodes.SupplierRepayment))
+        {
+            ModelState.AddModelError(nameof(submitted.SupplierId), "يمكن ربط المورد بالمشتريات أو تسديد المورد فقط");
+        }
+
+        var worker = submitted.WorkerId.HasValue
+            ? await db.Workers.SingleOrDefaultAsync(x => x.Id == submitted.WorkerId.Value)
+            : null;
+        if (submitted.WorkerId.HasValue
+            && (worker is null || (!worker.IsActive && submitted.WorkerId != operation.WorkerId)))
+        {
+            ModelState.AddModelError(nameof(submitted.WorkerId), "اختر عاملًا نشطًا");
+        }
+        if (submitted.WorkerId.HasValue
+            && (submitted.Type != OperationType.Withdrawal
+                || operationCategory?.Code != OperationCategoryCodes.WorkerWithdrawal))
+        {
+            ModelState.AddModelError(nameof(submitted.WorkerId), "يمكن ربط العامل بسحب العامل فقط");
+        }
 
         if (!ModelState.IsValid)
         {
             ViewBag.PreservedCategory = operation.Category;
             ViewBag.PreservedCategoryType = operation.Type.ToString();
-            await PrepareCategoryOptionsAsync();
+            await PrepareOperationFormAsync(submitted.SupplierId, submitted.WorkerId);
             return View(submitted);
         }
 
+        var supplierChanged = submitted.SupplierId != operation.SupplierId;
+        var workerChanged = submitted.WorkerId != operation.WorkerId;
         operation.Type = submitted.Type;
+        if (typeDefinition?.LegacyValue is int mappedLegacyTypeValue)
+        {
+            operation.LegacyTypeValue = mappedLegacyTypeValue;
+        }
         operation.OperationDate = submitted.OperationDate;
         operation.Category = submitted.Category;
         operation.ProductCategoryId = productCategoryId;
+        operation.ExpenseCategoryId = expenseCategoryId;
+        operation.OperationCategoryId = operationCategory?.Id;
+        operation.SupplierId = submitted.SupplierId;
+        operation.WorkerId = submitted.WorkerId;
         operation.Description = submitted.Description;
         operation.CashAmount = submitted.CashAmount;
         operation.BankAmount = submitted.BankAmount;
@@ -300,7 +445,18 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
         operation.CreditAmount = submitted.CreditAmount;
         operation.TabbyAmount = submitted.TabbyAmount;
         operation.TamaraAmount = submitted.TamaraAmount;
-        operation.Party = submitted.Party;
+        if (supplier is not null)
+        {
+            operation.Party = supplierChanged ? supplier.Name : submitted.Party ?? operation.Party ?? supplier.Name;
+        }
+        else if (worker is not null)
+        {
+            operation.Party = workerChanged ? worker.Name : submitted.Party ?? operation.Party ?? worker.Name;
+        }
+        else
+        {
+            operation.Party = submitted.Party;
+        }
         operation.UpdatedBy = User.Identity?.Name ?? "غير معروف";
         operation.UpdatedAt = DateTime.UtcNow;
 
@@ -338,49 +494,103 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
     /// <summary>
     /// يجهز قائمة التصنيفات الحالية ويحولها إلى بيانات JSON تستخدمها واجهة المستخدم ديناميكيًا.
     /// </summary>
-    private async Task PrepareCategoryOptionsAsync()
+    private async Task PrepareOperationFormAsync(int? selectedSupplierId = null, int? selectedWorkerId = null)
     {
         var options = await GetCategoryOptionsAsync();
-        ViewBag.CategoryOptionsJson = JsonSerializer.Serialize(options);
+        ViewBag.CategoryOptionsJson = JsonSerializer.Serialize(options, new JsonSerializerOptions
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        });
+        var operationTypes = await db.OperationTypes.AsNoTracking()
+            .OrderBy(x => x.SortOrder)
+            .ToListAsync();
+        ViewBag.OperationTypes = operationTypes;
+        ViewBag.OperationTypeNamesJson = JsonSerializer.Serialize(
+            operationTypes.ToDictionary(x => x.Code, x => x.Name));
+        ViewBag.OperationCategoryCodesJson = JsonSerializer.Serialize(new
+        {
+            OperationCategoryCodes.OwnerWithdrawal,
+            OperationCategoryCodes.WorkerWithdrawal,
+            OperationCategoryCodes.SupplierRepayment
+        }, new JsonSerializerOptions
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        });
+
+        var suppliers = await db.Suppliers.AsNoTracking()
+            .Where(x => x.IsActive || x.Id == selectedSupplierId)
+            .OrderBy(x => x.Name)
+            .ToListAsync();
+        var workers = await db.Workers.AsNoTracking()
+            .Where(x => x.IsActive || x.Id == selectedWorkerId)
+            .OrderBy(x => x.Name)
+            .ToListAsync();
+        ViewBag.SupplierOptions = new SelectList(suppliers, nameof(Supplier.Id), nameof(Supplier.Name), selectedSupplierId);
+        ViewBag.WorkerOptions = new SelectList(workers, nameof(Worker.Id), nameof(Worker.Name), selectedWorkerId);
     }
 
     /// <summary>
     /// يبني قاموس التصنيفات المسموح بها لكل نوع من أنواع العمليات التشغيلية.
     /// </summary>
-    private async Task<Dictionary<string, List<string>>> GetCategoryOptionsAsync()
+    private async Task<Dictionary<string, List<CategoryOption>>> GetCategoryOptionsAsync()
     {
         var productOptions = await db.Categories.AsNoTracking()
+            .Where(x => x.IsActive)
             .OrderBy(x => x.SortOrder)
             .ThenBy(x => x.Id)
-            .Select(x => x.Name)
+            .Select(x => new CategoryOption(x.Name, string.Empty))
             .ToListAsync();
 
-        return new Dictionary<string, List<string>>
+        return new Dictionary<string, List<CategoryOption>>
         {
             ["Purchase"] = productOptions,
             ["Sale"] = productOptions,
-            ["Expense"] =
-            [
-                "السيارات",
-                "معيشة العاملين",
-                "الصيانة",
-                "الرواتب",
-                "الرسوم الحكومية",
-                "مصاريف المزرعة",
-                "الإيجار",
-                "المياه",
-                "الكهرباء",
-                "أخرى"
-            ],
-            ["Withdrawal"] = ["سحوبات المالك", "سحب العامل"],
-            ["Repayment"] = ["تسديد للبنك", "تسديد للمورد"]
+            ["Expense"] = await db.ExpenseCategories.AsNoTracking()
+                .Where(x => x.IsActive)
+                .OrderBy(x => x.SortOrder)
+                .ThenBy(x => x.Id)
+                .Select(x => new CategoryOption(x.Name, string.Empty))
+                .ToListAsync(),
+            [OperationTypeCodes.Withdrawal] = await GetOperationCategoryOptionsAsync(OperationTypeCodes.Withdrawal),
+            [OperationTypeCodes.Repayment] = await GetOperationCategoryOptionsAsync(OperationTypeCodes.Repayment)
         };
+    }
+
+    private Task<List<CategoryOption>> GetOperationCategoryOptionsAsync(string typeCode)
+    {
+        return db.OperationCategories.AsNoTracking()
+            .Where(x => x.OperationTypeCode == typeCode && x.IsActive)
+            .OrderBy(x => x.SortOrder)
+            .ThenBy(x => x.Id)
+            .Select(x => new CategoryOption(x.Name, x.Code))
+            .ToListAsync();
+    }
+
+    private Task<OperationCategory?> FindOperationCategoryAsync(
+        OperationType type,
+        string categoryName,
+        bool activeOnly)
+    {
+        var typeCode = OperationTypeCodes.For(type);
+        return db.OperationCategories.AsNoTracking()
+            .Where(x => x.OperationTypeCode == typeCode
+                && x.Name == categoryName
+                && (!activeOnly || x.IsActive))
+            .SingleOrDefaultAsync();
     }
 
     private Task<int?> FindProductCategoryIdAsync(string categoryName)
     {
         return db.Categories.AsNoTracking()
-            .Where(x => x.Name == categoryName)
+            .Where(x => x.Name == categoryName && x.IsActive)
+            .Select(x => (int?)x.Id)
+            .SingleOrDefaultAsync();
+    }
+
+    private Task<int?> FindExpenseCategoryIdAsync(string categoryName)
+    {
+        return db.ExpenseCategories.AsNoTracking()
+            .Where(x => x.Name == categoryName && x.IsActive)
             .Select(x => (int?)x.Id)
             .SingleOrDefaultAsync();
     }
@@ -391,10 +601,12 @@ public sealed class OperationsController(PlantNurseryDbContext db) : Controller
     private async Task<List<string>> GetAllowedCategoriesAsync(OperationType type)
     {
         var options = await GetCategoryOptionsAsync();
-        return options.TryGetValue(type.ToString(), out var categories)
-            ? categories
+        return options.TryGetValue(OperationTypeCodes.For(type), out var categories)
+            ? categories.Select(x => x.Name).ToList()
             : [];
     }
+
+    private sealed record CategoryOption(string Name, string Code);
 
     /// <summary>
     /// يحول الفراغات النصية الاختيارية إلى null ويزيل المسافات الزائدة قبل الحفظ.

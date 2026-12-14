@@ -27,12 +27,22 @@ public sealed class ReportsController(
         }
         var selectedDate = date?.Date ?? DateTime.Today;
         var canViewBank2 = PermissionNames.HasPermission(User, PermissionNames.Bank2);
+        var operationTypes = await db.OperationTypes.AsNoTracking()
+            .OrderBy(x => x.SortOrder)
+            .ToListAsync();
+        var typeNames = operationTypes.ToDictionary(x => x.Code, x => x.Name);
         var operations = await db.Operations.AsNoTracking()
             .Where(x => !x.IsDeleted)
             .Where(x => x.OperationDate == selectedDate)
+            .Include(x => x.OperationTypeDefinition)
+            .Include(x => x.ProductCategory)
+            .Include(x => x.ExpenseCategory)
+            .Include(x => x.OperationCategory)
             .ToListAsync();
 
         ViewBag.SelectedDate = selectedDate;
+        ViewBag.OperationTypes = operationTypes;
+        ViewBag.OperationTypeNames = typeNames;
         ViewBag.CanViewBank2 = canViewBank2;
         ViewBag.Sales = operations.Where(x => x.Type == Models.OperationType.Sale).Sum(x => x.CashAmount + x.BankAmount + (canViewBank2 ? x.Bank2Amount : 0) + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
         ViewBag.Purchases = operations.Where(x => x.Type == Models.OperationType.Purchase).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
@@ -62,14 +72,24 @@ public sealed class ReportsController(
         var from = new DateTime(selectedYear, selectedMonth, 1);
         var to = from.AddMonths(1);
         var canViewBank2 = PermissionNames.HasPermission(User, PermissionNames.Bank2);
+        var operationTypes = await db.OperationTypes.AsNoTracking()
+            .OrderBy(x => x.SortOrder)
+            .ToListAsync();
+        var typeNames = operationTypes.ToDictionary(x => x.Code, x => x.Name);
 
         var operations = await db.Operations.AsNoTracking()
             .Where(x => !x.IsDeleted)
             .Where(x => x.OperationDate >= from && x.OperationDate < to)
+            .Include(x => x.OperationTypeDefinition)
+            .Include(x => x.ProductCategory)
+            .Include(x => x.ExpenseCategory)
+            .Include(x => x.OperationCategory)
             .ToListAsync();
 
         ViewBag.SelectedYear = selectedYear;
         ViewBag.SelectedMonth = selectedMonth;
+        ViewBag.OperationTypes = operationTypes;
+        ViewBag.OperationTypeNames = typeNames;
         ViewBag.CanViewBank2 = canViewBank2;
         ViewBag.Sales = operations.Where(x => x.Type == Models.OperationType.Sale).Sum(x => x.CashAmount + x.BankAmount + (canViewBank2 ? x.Bank2Amount : 0) + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
         ViewBag.Purchases = operations.Where(x => x.Type == Models.OperationType.Purchase).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
@@ -99,9 +119,14 @@ public sealed class ReportsController(
 
         var selectedDate = date?.Date ?? DateTime.Today;
         var canViewBank2 = PermissionNames.HasPermission(User, PermissionNames.Bank2);
+        var typeNames = await GetOperationTypeNamesAsync();
         var operations = await db.Operations.AsNoTracking()
             .Where(x => !x.IsDeleted)
             .Where(x => x.OperationDate == selectedDate)
+            .Include(x => x.OperationTypeDefinition)
+            .Include(x => x.ProductCategory)
+            .Include(x => x.ExpenseCategory)
+            .Include(x => x.OperationCategory)
             .OrderByDescending(x => x.Id)
             .ToListAsync();
 
@@ -111,7 +136,8 @@ public sealed class ReportsController(
                 selectedDate,
                 operations,
                 User.Identity?.Name ?? "غير معروف",
-                canViewBank2);
+                canViewBank2,
+                typeNames);
 
             return File(pdf, "application/pdf", $"Daily-Report-{selectedDate:yyyy-MM-dd}.pdf");
         }
@@ -138,9 +164,14 @@ public sealed class ReportsController(
         var from = new DateTime(selectedYear, selectedMonth, 1);
         var to = from.AddMonths(1);
         var canViewBank2 = PermissionNames.HasPermission(User, PermissionNames.Bank2);
+        var typeNames = await GetOperationTypeNamesAsync();
         var operations = await db.Operations.AsNoTracking()
             .Where(x => !x.IsDeleted)
             .Where(x => x.OperationDate >= from && x.OperationDate < to)
+            .Include(x => x.OperationTypeDefinition)
+            .Include(x => x.ProductCategory)
+            .Include(x => x.ExpenseCategory)
+            .Include(x => x.OperationCategory)
             .OrderByDescending(x => x.OperationDate)
             .ThenByDescending(x => x.Id)
             .ToListAsync();
@@ -152,7 +183,8 @@ public sealed class ReportsController(
                 selectedMonth,
                 operations,
                 User.Identity?.Name ?? "غير معروف",
-                canViewBank2);
+                canViewBank2,
+                typeNames);
 
             return File(pdf, "application/pdf", $"Monthly-Report-{selectedYear}-{selectedMonth:00}.pdf");
         }
@@ -161,5 +193,11 @@ public sealed class ReportsController(
             TempData["Error"] = "تعذر إنشاء ملف PDF؛ يرجى المحاولة مرة أخرى أو التحقق من إعداد الخطوط.";
             return RedirectToAction(nameof(Monthly), new { year = selectedYear, month = selectedMonth });
         }
+    }
+
+    private Task<Dictionary<string, string>> GetOperationTypeNamesAsync()
+    {
+        return db.OperationTypes.AsNoTracking()
+            .ToDictionaryAsync(x => x.Code, x => x.Name);
     }
 }

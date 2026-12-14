@@ -1,6 +1,10 @@
 @* الشاشة الرئيسية: تجمع الترحيب والملخص اليومي والبطاقات المصرح بها والموجز الشهري. *@
 @{
     ViewData["Title"] = "الرئيسية";
+    var operationTypes = (List<OperationTypeDefinition>)ViewBag.OperationTypes;
+    var operationTypeNames = (Dictionary<string, string>)ViewBag.OperationTypeNames;
+    var todayTotals = (Dictionary<string, decimal>)ViewBag.TodayTotals;
+    var monthTotals = (Dictionary<string, decimal>)ViewBag.MonthTotals;
 }
 
 @if (TempData["Success"] is string success)
@@ -53,9 +57,9 @@
                 <div class="summary-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="M3 6h18v13H3zM7 6V4h10v2M3 10h18M8 14h3M14 14h3"/></svg>
                 </div>
-                <span>المبيعات</span>
+                <span>@operationTypeNames[OperationTypeCodes.Sale]</span>
             </div>
-            <strong>@(((decimal)ViewBag.TodaySales).ToString("N2"))</strong>
+            <strong>@todayTotals[OperationTypeCodes.Sale].ToString("N2")</strong>
         </article>
 
         <article class="summary-card purchases">
@@ -63,9 +67,9 @@
                 <div class="summary-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="M3 6h2l2 10h11l2-7H6M9 20h.01M17 20h.01"/></svg>
                 </div>
-                <span>المشتريات</span>
+                <span>@operationTypeNames[OperationTypeCodes.Purchase]</span>
             </div>
-            <strong>@(((decimal)ViewBag.TodayPurchases).ToString("N2"))</strong>
+            <strong>@todayTotals[OperationTypeCodes.Purchase].ToString("N2")</strong>
         </article>
 
         <article class="summary-card expenses">
@@ -73,9 +77,9 @@
                 <div class="summary-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM4 10h16M8 15h4"/></svg>
                 </div>
-                <span>المصروفات</span>
+                <span>@operationTypeNames[OperationTypeCodes.Expense]</span>
             </div>
-            <strong>@(((decimal)ViewBag.TodayExpenses).ToString("N2"))</strong>
+            <strong>@todayTotals[OperationTypeCodes.Expense].ToString("N2")</strong>
         </article>
 
         <article class="summary-card withdrawals">
@@ -83,9 +87,9 @@
                 <div class="summary-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM8 11h8M12 7V3M9 5l3-2 3 2"/></svg>
                 </div>
-                <span>السحوبات</span>
+                <span>@operationTypeNames[OperationTypeCodes.Withdrawal]</span>
             </div>
-            <strong>@(((decimal)ViewBag.TodayWithdrawals).ToString("N2"))</strong>
+            <strong>@todayTotals[OperationTypeCodes.Withdrawal].ToString("N2")</strong>
         </article>
 
         <article class="summary-card repayments">
@@ -93,9 +97,9 @@
                 <div class="summary-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0015 6M18 18h-5v-5M21 12A9 9 0 006 6M6 6h5v5"/></svg>
                 </div>
-                <span>التسديدات</span>
+                <span>@operationTypeNames[OperationTypeCodes.Repayment]</span>
             </div>
-            <strong>@(((decimal)ViewBag.TodayRepayments).ToString("N2"))</strong>
+            <strong>@todayTotals[OperationTypeCodes.Repayment].ToString("N2")</strong>
         </article>
     </div>
 </section>
@@ -108,24 +112,24 @@
         <aside class="monthly-summary" aria-labelledby="month-summary-title">
             <h2 id="month-summary-title">ملخص الشهر</h2>
             <article class="monthly-card month-sales">
-                <span>المبيعات</span>
-                <strong>@(((decimal)ViewBag.MonthSales).ToString("N2"))</strong>
+                <span>@operationTypeNames[OperationTypeCodes.Sale]</span>
+                <strong>@monthTotals[OperationTypeCodes.Sale].ToString("N2")</strong>
             </article>
             <article class="monthly-card month-purchases">
-                <span>المشتريات</span>
-                <strong>@(((decimal)ViewBag.MonthPurchases).ToString("N2"))</strong>
+                <span>@operationTypeNames[OperationTypeCodes.Purchase]</span>
+                <strong>@monthTotals[OperationTypeCodes.Purchase].ToString("N2")</strong>
             </article>
             <article class="monthly-card month-expenses">
-                <span>المصروفات</span>
-                <strong>@(((decimal)ViewBag.MonthExpenses).ToString("N2"))</strong>
+                <span>@operationTypeNames[OperationTypeCodes.Expense]</span>
+                <strong>@monthTotals[OperationTypeCodes.Expense].ToString("N2")</strong>
             </article>
             <article class="monthly-card month-withdrawals">
-                <span>السحوبات</span>
-                <strong>@(((decimal)ViewBag.MonthWithdrawals).ToString("N2"))</strong>
+                <span>@operationTypeNames[OperationTypeCodes.Withdrawal]</span>
+                <strong>@monthTotals[OperationTypeCodes.Withdrawal].ToString("N2")</strong>
             </article>
             <article class="monthly-card month-repayments">
-                <span>التسديدات</span>
-                <strong>@(((decimal)ViewBag.MonthRepayments).ToString("N2"))</strong>
+                <span>@operationTypeNames[OperationTypeCodes.Repayment]</span>
+                <strong>@monthTotals[OperationTypeCodes.Repayment].ToString("N2")</strong>
             </article>
         </aside>
         }
@@ -137,64 +141,35 @@
             <h2 id="actions-title">الخدمات المتاحة</h2>
         </div>
         <div class="dashboard-grid">
-        @if ((bool)ViewBag.CanPurchase)
+        @foreach (var operationType in operationTypes)
         {
-        <a class="dashboard-card" href="/Operations/Create?type=Purchase">
-            <span class="dashboard-icon purchases-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M3 6h2l2 10h11l2-7H6M9 20h.01M17 20h.01"/></svg>
-            </span>
-            <span>
-                <strong>مشتريات</strong>
-            </span>
-        </a>
-        }
-
-        @if ((bool)ViewBag.CanSale)
-        {
-        <a class="dashboard-card" href="/Operations/Create?type=Sale">
-            <span class="dashboard-icon sales-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M3 6h18v13H3zM7 6V4h10v2M3 10h18M8 14h3M14 14h3"/></svg>
-            </span>
-            <span>
-                <strong>مبيعات</strong>
-            </span>
-        </a>
-        }
-
-        @if ((bool)ViewBag.CanExpense)
-        {
-        <a class="dashboard-card" href="/Operations/Create?type=Expense">
-            <span class="dashboard-icon expense-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM4 10h16M8 15h4"/></svg>
-            </span>
-            <span>
-                <strong>مصروفات</strong>
-            </span>
-        </a>
-        }
-
-        @if ((bool)ViewBag.CanWithdrawal)
-        {
-        <a class="dashboard-card" href="/Operations/Create?type=Withdrawal">
-            <span class="dashboard-icon withdrawals-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM8 11h8M12 7V3M9 5l3-2 3 2"/></svg>
-            </span>
-            <span>
-                <strong>سحوبات</strong>
-            </span>
-        </a>
-        }
-
-        @if ((bool)ViewBag.CanRepayment)
-        {
-        <a class="dashboard-card" href="/Operations/Create?type=Repayment">
-            <span class="dashboard-icon repayment-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0015 6M18 18h-5v-5M21 12A9 9 0 006 6M6 6h5v5"/></svg>
-            </span>
-            <span>
-                <strong>تسديدات</strong>
-            </span>
-        </a>
+            var canCreate = operationType.Code switch
+            {
+                OperationTypeCodes.Purchase => (bool)ViewBag.CanPurchase,
+                OperationTypeCodes.Sale => (bool)ViewBag.CanSale,
+                OperationTypeCodes.Expense => (bool)ViewBag.CanExpense,
+                OperationTypeCodes.Withdrawal => (bool)ViewBag.CanWithdrawal,
+                OperationTypeCodes.Repayment => (bool)ViewBag.CanRepayment,
+                _ => false
+            };
+            if (canCreate)
+            {
+                var iconClass = operationType.Code switch
+                {
+                    OperationTypeCodes.Purchase => "purchases-icon",
+                    OperationTypeCodes.Sale => "sales-icon",
+                    OperationTypeCodes.Expense => "expense-icon",
+                    OperationTypeCodes.Withdrawal => "withdrawals-icon",
+                    OperationTypeCodes.Repayment => "repayment-icon",
+                    _ => "operations-icon"
+                };
+                <a class="dashboard-card" href="/Operations/Create?type=@operationType.Code">
+                    <span class="dashboard-icon @iconClass" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5" /></svg>
+                    </span>
+                    <span><strong>@operationType.Name</strong></span>
+                </a>
+            }
         }
 
         @if ((bool)ViewBag.CanOperations)
@@ -266,6 +241,16 @@
                 <span>
                     <strong>المستخدمون والأدوار</strong>
                 </span>
+            </a>
+        }
+
+        @if ((bool)ViewBag.IsManager)
+        {
+            <a class="dashboard-card" href="/ReferenceData">
+                <span class="dashboard-icon products-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 13h5M8 16h3"/></svg>
+                </span>
+                <span><strong>البيانات الأساسية</strong></span>
             </a>
         }
 

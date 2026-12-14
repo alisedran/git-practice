@@ -1,0 +1,30 @@
+namespace Plant_Nursery.Models;
+
+public static class OperationTypeCodes
+{
+    public const string Purchase = "Purchase";
+    public const string Sale = "Sale";
+    public const string Expense = "Expense";
+    public const string Withdrawal = "Withdrawal";
+    public const string Repayment = "Repayment";
+
+    public static string For(OperationType type) => type switch
+    {
+        OperationType.Purchase => Purchase,
+        OperationType.Sale => Sale,
+        OperationType.Expense => Expense,
+        OperationType.Withdrawal => Withdrawal,
+        OperationType.Repayment => Repayment,
+        _ => throw new ArgumentOutOfRangeException(nameof(type), type, "نوع العملية غير معروف")
+    };
+
+    public static OperationType Parse(string code) => code switch
+    {
+        Purchase => OperationType.Purchase,
+        Sale => OperationType.Sale,
+        Expense => OperationType.Expense,
+        Withdrawal => OperationType.Withdrawal,
+        Repayment => OperationType.Repayment,
+        _ => throw new InvalidOperationException($"رمز نوع العملية غير معروف: {code}")
+    };
+}

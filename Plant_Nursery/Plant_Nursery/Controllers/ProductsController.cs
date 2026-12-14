@@ -44,7 +44,7 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
         {
             return Forbid();
         }
-        var categories = await GetCategoriesAsync(cancellationToken);
+        var categories = await GetCategoriesAsync(null, cancellationToken);
         ViewBag.CategoryOptions = new SelectList(categories, nameof(Category.Id), nameof(Category.Name), categories[0].Id);
         return View(new Product { CategoryId = categories[0].Id });
     }
@@ -62,7 +62,7 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
         product.Name = product.Name.Trim();
         var category = await db.Categories.AsNoTracking()
             .SingleOrDefaultAsync(x => x.Id == product.CategoryId, cancellationToken);
-        if (category is null)
+        if (category is null || !category.IsActive)
         {
             ModelState.AddModelError(nameof(product.CategoryId), "اختر تصنيفًا موجودًا");
         }
@@ -141,7 +141,7 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
         product.Name = product.Name.Trim();
         var category = await db.Categories.AsNoTracking()
             .SingleOrDefaultAsync(x => x.Id == product.CategoryId, cancellationToken);
-        if (category is null)
+        if (category is null || (!category.IsActive && category.Id != existingProduct.CategoryId))
         {
             ModelState.AddModelError(nameof(product.CategoryId), "اختر تصنيفًا موجودًا");
         }
@@ -182,9 +182,12 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    private async Task<List<Category>> GetCategoriesAsync(CancellationToken cancellationToken)
+    private async Task<List<Category>> GetCategoriesAsync(
+        int? selectedCategoryId,
+        CancellationToken cancellationToken)
     {
         var categories = await db.Categories.AsNoTracking()
+            .Where(x => x.IsActive || x.Id == selectedCategoryId)
             .OrderBy(x => x.SortOrder)
             .ThenBy(x => x.Id)
             .ToListAsync(cancellationToken);
@@ -197,7 +200,7 @@ public sealed class ProductsController(PlantNurseryDbContext db) : Controller
 
     private async Task PrepareCategoryOptionsAsync(int? selectedCategoryId, CancellationToken cancellationToken)
     {
-        var categories = await GetCategoriesAsync(cancellationToken);
+        var categories = await GetCategoriesAsync(selectedCategoryId, cancellationToken);
         ViewBag.CategoryOptions = new SelectList(
             categories,
             nameof(Category.Id),

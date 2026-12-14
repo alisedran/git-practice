@@ -2,15 +2,8 @@
 @* نموذج إنشاء العملية: يربط النوع المخفي والتصنيف والطرق المالية والبيانات الاختيارية. *@
 @{
     var canViewBank2 = ViewBag.CanViewBank2 is bool allowed && allowed;
-    var initialTitle = Model.Type switch
-    {
-        OperationType.Purchase => "تسجيل مشتريات",
-        OperationType.Sale => "تسجيل مبيعات",
-        OperationType.Expense => "تسجيل مصروفات",
-        OperationType.Withdrawal => "تسجيل سحوبات",
-        OperationType.Repayment => "تسجيل تسديدات",
-        _ => "تسجيل عملية"
-    };
+    var operationTypes = (List<OperationTypeDefinition>)ViewBag.OperationTypes;
+    var initialTitle = $"تسجيل {operationTypes.Single(x => x.Code == Model.TypeCode).Name}";
     ViewData["Title"] = initialTitle;
 }
 
@@ -50,7 +43,7 @@
     <div asp-validation-summary="ModelOnly" class="errors"></div>
     <div id="voice-input-status" class="voice-input-status" role="status" aria-live="polite"></div>
     @* النوع مخفي؛ النوع القادم محدد من بطاقة العملية في الشاشة الرئيسية، ولا يحتاج المستخدم اختياره يدويًا. *@
-    <input asp-for="Type" type="hidden" id="operation-type" />
+    <input type="hidden" name="Type" value="@Model.TypeCode" id="operation-type" />
 
     <div class="field-row">
         <label asp-for="OperationDate"><span class="required-marker">*</span> التاريخ</label>
@@ -75,6 +68,26 @@
         <div class="field-control">
             <input asp-for="Party" id="party-field" />
             <span asp-validation-for="Party" class="errors"></span>
+        </div>
+    </div>
+
+    <div class="field-row" id="supplier-group" style="display:none">
+        <label asp-for="SupplierId">المورد المسجل</label>
+        <div class="field-control">
+            <select asp-for="SupplierId" asp-items="ViewBag.SupplierOptions" id="supplier-field">
+                <option value="">اختر المورد (اختياري)</option>
+            </select>
+            <span asp-validation-for="SupplierId" class="errors"></span>
+        </div>
+    </div>
+
+    <div class="field-row" id="worker-group" style="display:none">
+        <label asp-for="WorkerId">العامل المسجل</label>
+        <div class="field-control">
+            <select asp-for="WorkerId" asp-items="ViewBag.WorkerOptions" id="worker-field">
+                <option value="">اختر العامل (اختياري)</option>
+            </select>
+            <span asp-validation-for="WorkerId" class="errors"></span>
         </div>
     </div>
 
@@ -133,6 +146,8 @@
     <script src="~/js/voice-input.js" asp-append-version="true"></script>
     <script>
         const categoryOptions = @Html.Raw(ViewBag.CategoryOptionsJson ?? "{}");
+        const operationTypeNames = @Html.Raw(ViewBag.OperationTypeNamesJson ?? "{}");
+        const operationCategoryCodes = @Html.Raw(ViewBag.OperationCategoryCodesJson ?? "{}");
         const initialCategory = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Category));
 
         const operationLabels = {
@@ -174,14 +189,7 @@
             });
             const categoryField = document.getElementById("category-field");
             const previousCategory = categoryField.value || initialCategory;
-            const operationTitles = {
-                Purchase: "تسجيل مشتريات",
-                Sale: "تسجيل مبيعات",
-                Expense: "تسجيل مصروفات",
-                Withdrawal: "تسجيل سحوبات",
-                Repayment: "تسجيل تسديدات"
-            };
-            const pageTitle = operationTitles[type] || "تسجيل عملية";
+            const pageTitle = operationTypeNames[type] ? "تسجيل " + operationTypeNames[type] : "تسجيل عملية";
             document.getElementById("operation-page-title").textContent = pageTitle;
             document.title = pageTitle;
 
@@ -213,20 +221,40 @@
             }
 
             categoryField.innerHTML = '<option value="">اختر التصنيف</option>';
-            (categoryOptions[type] || []).forEach(function (name) {
+            (categoryOptions[type] || []).forEach(function (category) {
                 const option = document.createElement("option");
-                option.value = name;
-                option.textContent = name;
+                option.value = category.name;
+                option.textContent = category.name;
+                option.dataset.categoryCode = category.code;
                 categoryField.appendChild(option);
             });
 
-            if ((categoryOptions[type] || []).includes(previousCategory)) {
+            if ((categoryOptions[type] || []).some(function (category) { return category.name === previousCategory; })) {
                 categoryField.value = previousCategory;
-            } else if (type === "Withdrawal" && (categoryOptions[type] || []).includes("سحب المالك")) {
-                categoryField.value = "سحب المالك";
+            } else if (type === "Withdrawal") {
+                const ownerWithdrawal = (categoryOptions[type] || []).find(function (category) {
+                    return category.code === operationCategoryCodes.ownerWithdrawal;
+                });
+                if (ownerWithdrawal) categoryField.value = ownerWithdrawal.name;
             }
+            updateReferenceFields();
         }
 
+        function updateReferenceFields() {
+            const type = document.getElementById("operation-type").value;
+            const categoryOption = document.getElementById("category-field").selectedOptions[0];
+            const categoryCode = categoryOption ? categoryOption.dataset.categoryCode : "";
+            const supplierGroup = document.getElementById("supplier-group");
+            const workerGroup = document.getElementById("worker-group");
+            const showSupplier = type === "Purchase" || (type === "Repayment" && categoryCode === operationCategoryCodes.supplierRepayment);
+            const showWorker = type === "Withdrawal" && categoryCode === operationCategoryCodes.workerWithdrawal;
+            supplierGroup.style.display = showSupplier ? "" : "none";
+            workerGroup.style.display = showWorker ? "" : "none";
+            if (!showSupplier) document.getElementById("supplier-field").value = "";
+            if (!showWorker) document.getElementById("worker-field").value = "";
+        }
+
+        document.getElementById("category-field").addEventListener("change", updateReferenceFields);
         document.querySelector(".form-grid").addEventListener("submit", function (event) {
             const cashField = document.getElementById("cash-field");
             const bankField = document.getElementById("bank-field");

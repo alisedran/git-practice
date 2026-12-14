@@ -4,6 +4,8 @@
     var operations = Model.ToList();
     var net = (decimal)ViewBag.Net;
     var canViewBank2 = ViewBag.CanViewBank2 is bool allowed && allowed;
+    var operationTypes = (List<OperationTypeDefinition>)ViewBag.OperationTypes;
+    var operationTypeNames = (Dictionary<string, string>)ViewBag.OperationTypeNames;
     var revenueOperations = operations.Where(operation => operation.Type == OperationType.Sale).ToList();
     var paymentOperations = operations.Where(operation => operation.Type != OperationType.Sale).ToList();
     var paymentMethods = new[]
@@ -27,13 +29,14 @@
             .Concat(paymentMethods.Skip(2))
             .ToArray();
     }
-    var outgoingRows = new[]
-    {
-        new { Name = "المشتريات", Operations = operations.Where(operation => operation.Type == OperationType.Purchase).ToList() },
-        new { Name = "المصروفات", Operations = operations.Where(operation => operation.Type == OperationType.Expense).ToList() },
-        new { Name = "السحوبات", Operations = operations.Where(operation => operation.Type == OperationType.Withdrawal).ToList() },
-        new { Name = "التسديدات", Operations = operations.Where(operation => operation.Type == OperationType.Repayment).ToList() }
-    }.Select(group => new
+    var outgoingRows = operationTypes
+        .Where(type => type.Code != OperationTypeCodes.Sale)
+        .Select(type => new
+        {
+            Name = type.Name,
+            Operations = operations.Where(operation => operation.TypeCode == type.Code).ToList()
+        })
+        .Select(group => new
     {
         group.Name,
         Cash = group.Operations.Sum(operation => operation.CashAmount),
@@ -88,19 +91,19 @@
                 <span class="report-kpi-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="M4 18V8m5 10V5m5 13v-7m5 7V3M2 21h20"/></svg>
                 </span>
-                <div><span class="report-kpi-label">المبيعات</span><strong class="report-kpi-value">@(((decimal)ViewBag.Sales).ToString("N2"))</strong></div>
+                <div><span class="report-kpi-label">@operationTypeNames[OperationTypeCodes.Sale]</span><strong class="report-kpi-value">@(((decimal)ViewBag.Sales).ToString("N2"))</strong></div>
             </article>
             <article class="report-kpi report-purchases-kpi">
                 <span class="report-kpi-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="m3 8 9-5 9 5v11H3zM3 8l9 5 9-5M12 13v6"/></svg>
                 </span>
-                <div><span class="report-kpi-label">المشتريات</span><strong class="report-kpi-value">@(((decimal)ViewBag.Purchases).ToString("N2"))</strong></div>
+                <div><span class="report-kpi-label">@operationTypeNames[OperationTypeCodes.Purchase]</span><strong class="report-kpi-value">@(((decimal)ViewBag.Purchases).ToString("N2"))</strong></div>
             </article>
             <article class="report-kpi report-expenses-kpi">
                 <span class="report-kpi-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="M4 5h16v15H4zM4 9h16m-11 5h6"/></svg>
                 </span>
-                <div><span class="report-kpi-label">المصروفات</span><strong class="report-kpi-value">@(((decimal)ViewBag.Expenses).ToString("N2"))</strong></div>
+                <div><span class="report-kpi-label">@operationTypeNames[OperationTypeCodes.Expense]</span><strong class="report-kpi-value">@(((decimal)ViewBag.Expenses).ToString("N2"))</strong></div>
             </article>
             <article class="report-kpi report-net-kpi @(net >= 0 ? "is-positive" : "is-negative")">
                 <span class="report-kpi-icon" aria-hidden="true">
@@ -222,28 +225,12 @@
                     <tbody>
                     @foreach (var operation in operations)
                     {
-                        var typeName = operation.Type switch
-                        {
-                            OperationType.Purchase => "شراء",
-                            OperationType.Sale => "بيع",
-                            OperationType.Expense => "مصروف",
-                            OperationType.Withdrawal => "سحب",
-                            OperationType.Repayment => "تسديد",
-                            _ => operation.Type.ToString()
-                        };
-                        var typeClass = operation.Type switch
-                        {
-                            OperationType.Purchase => "purchase",
-                            OperationType.Sale => "sale",
-                            OperationType.Expense => "expense",
-                            OperationType.Withdrawal => "withdrawal",
-                            OperationType.Repayment => "repayment",
-                            _ => "other"
-                        };
+                        var typeName = operationTypeNames[operation.TypeCode];
+                        var typeClass = operation.TypeCode.ToLowerInvariant();
                         <tr>
                             <td><span class="type-badge @typeClass">@typeName</span></td>
                             <td>@operation.Description</td>
-                            <td>@operation.Category</td>
+                            <td>@(operation.OperationCategory?.Name ?? operation.ProductCategory?.Name ?? operation.ExpenseCategory?.Name ?? operation.Category)</td>
                             <td>@operation.Party</td>
                             <td class="numeric-cell">@operation.CashAmount.ToString("N2")</td>
                             <td class="numeric-cell">@operation.BankAmount.ToString("N2")</td>

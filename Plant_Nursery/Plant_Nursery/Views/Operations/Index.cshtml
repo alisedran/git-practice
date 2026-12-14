@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = "العمليات";
     var canViewBank2 = ViewBag.CanViewBank2 is bool allowed && allowed;
+    var operationTypes = (List<OperationTypeDefinition>)ViewBag.OperationTypes;
 }
 
 <section class="list-page operations-list-page">
@@ -17,26 +18,18 @@
 
     @* أزرار التسجيل السريع تبقي نوع العملية محددا مسبقا في النموذج. *@
     <div class="operation-actions" aria-label="تسجيل العمليات">
-        <a class="operation-action purchase-action" href="/Operations/Create?type=Purchase" title="تسجيل مشتريات">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2l2 10h11l2-7H6M9 20h.01M17 20h.01"/></svg>
-            <span>مشتريات</span><small>تسجيل عملية</small>
-        </a>
-        <a class="operation-action sale-action" href="/Operations/Create?type=Sale" title="تسجيل مبيعات">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v13H3zM7 6V4h10v2M3 10h18M8 14h3M14 14h3"/></svg>
-            <span>مبيعات</span><small>تسجيل عملية</small>
-        </a>
-        <a class="operation-action expense-action" href="/Operations/Create?type=Expense" title="تسجيل مصروفات">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v12H4zM4 10h16M8 15h4"/></svg>
-            <span>مصروفات</span><small>تسجيل عملية</small>
-        </a>
-        <a class="operation-action withdrawal-action" href="/Operations/Create?type=Withdrawal" title="تسجيل سحوبات">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v12H4zM8 11h8M12 7V3M9 5l3-2 3 2"/></svg>
-            <span>سحوبات</span><small>تسجيل عملية</small>
-        </a>
-        <a class="operation-action repayment-action" href="/Operations/Create?type=Repayment" title="تسجيل تسديدات">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0015 6M18 18h-5v-5M21 12A9 9 0 006 6M6 6h5v5"/></svg>
-            <span>تسديدات</span><small>تسجيل عملية</small>
-        </a>
+        @foreach (var operationType in operationTypes)
+        {
+            var actionClass = operationType.Code.ToLowerInvariant();
+            <a class="operation-action @actionClass-action"
+               href="/Operations/Create?type=@operationType.Code"
+               title="تسجيل @operationType.Name">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 6h18v13H3zM7 6V4h10v2M3 10h18M8 14h3M14 14h3" />
+                </svg>
+                <span>@operationType.Name</span><small>تسجيل عملية</small>
+            </a>
+        }
     </div>
 
     @* المرشحات قابلة للاستخدام معا أو بشكل منفصل. *@
@@ -44,11 +37,12 @@
         <label for="operation-type-filter">نوع العملية</label>
         <select id="operation-type-filter" name="type">
             <option value="">كل العمليات</option>
-            <option value="Purchase">شراء</option>
-            <option value="Sale">بيع</option>
-            <option value="Expense">مصروف</option>
-            <option value="Withdrawal">سحب</option>
-            <option value="Repayment">تسديد</option>
+            @foreach (var operationType in operationTypes)
+            {
+                <option value="@operationType.Code" selected="@(ViewBag.Type?.ToString() == operationType.Code)">
+                    @operationType.Name
+                </option>
+            }
         </select>
         <label for="operation-date-filter">التاريخ</label>
         <input id="operation-date-filter" name="date" type="date" value="@(ViewBag.Date is DateTime d ? d.ToString("yyyy-MM-dd") : "")" />
@@ -77,28 +71,12 @@
             <tbody>
             @foreach (var item in Model)
             {
-                var typeName = item.Type switch
-                {
-                    OperationType.Purchase => "شراء",
-                    OperationType.Sale => "بيع",
-                    OperationType.Expense => "مصروف",
-                    OperationType.Withdrawal => "سحب",
-                    OperationType.Repayment => "تسديد",
-                    _ => item.Type.ToString()
-                };
-                var typeClass = item.Type switch
-                {
-                    OperationType.Purchase => "purchase",
-                    OperationType.Sale => "sale",
-                    OperationType.Expense => "expense",
-                    OperationType.Withdrawal => "withdrawal",
-                    OperationType.Repayment => "repayment",
-                    _ => "other"
-                };
+                var typeDefinition = operationTypes.Single(x => x.Code == item.TypeCode);
+                var typeClass = item.TypeCode.ToLowerInvariant();
                 <tr>
                     <td class="numeric-cell">@item.OperationDate.ToString("yyyy-MM-dd")</td>
-                    <td><span class="type-badge @typeClass">@typeName</span></td>
-                    <td>@item.Category</td>
+                    <td><span class="type-badge @typeClass">@typeDefinition.Name</span></td>
+                    <td>@(item.OperationCategory?.Name ?? item.ProductCategory?.Name ?? item.ExpenseCategory?.Name ?? item.Category)</td>
                     <td>@item.Party</td>
                     <td class="numeric-cell">@item.CashAmount.ToString("N2")</td>
                     <td class="numeric-cell">@item.BankAmount.ToString("N2")</td>

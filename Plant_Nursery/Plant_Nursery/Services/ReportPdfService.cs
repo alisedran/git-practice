@@ -24,7 +24,8 @@ public sealed class ReportPdfService
         DateTime date,
         IReadOnlyCollection<Operation> operations,
         string preparedBy,
-        bool canViewBank2)
+        bool canViewBank2,
+        IReadOnlyDictionary<string, string> operationTypeNames)
     {
         var sales = operations
             .Where(x => x.Type == OperationType.Sale)
@@ -39,9 +40,9 @@ public sealed class ReportPdfService
 
         var totals = new Dictionary<string, decimal>
         {
-            ["المبيعات"] = sales,
-            ["المشتريات"] = purchases,
-            ["المصروفات"] = expenses,
+            [operationTypeNames[OperationTypeCodes.Sale]] = sales,
+            [operationTypeNames[OperationTypeCodes.Purchase]] = purchases,
+            [operationTypeNames[OperationTypeCodes.Expense]] = expenses,
             ["النتيجة"] = net,
             ["النقد"] = operations.Sum(x => x.CashAmount),
             ["البنك"] = operations.Sum(x => x.BankAmount),
@@ -60,7 +61,8 @@ public sealed class ReportPdfService
             operations,
             totals,
             preparedBy,
-            canViewBank2);
+            canViewBank2,
+            operationTypeNames);
     }
 
     /// <summary>
@@ -71,7 +73,8 @@ public sealed class ReportPdfService
         int month,
         IReadOnlyCollection<Operation> operations,
         string preparedBy,
-        bool canViewBank2)
+        bool canViewBank2,
+        IReadOnlyDictionary<string, string> operationTypeNames)
     {
         var sales = operations
             .Where(x => x.Type == OperationType.Sale)
@@ -95,11 +98,11 @@ public sealed class ReportPdfService
 
         var totals = new Dictionary<string, decimal>
         {
-            ["المبيعات"] = sales,
-            ["المشتريات"] = purchases,
-            ["المصروفات"] = expenses,
-            ["السحوبات"] = withdrawals,
-            ["التسديدات"] = repayments,
+            [operationTypeNames[OperationTypeCodes.Sale]] = sales,
+            [operationTypeNames[OperationTypeCodes.Purchase]] = purchases,
+            [operationTypeNames[OperationTypeCodes.Expense]] = expenses,
+            [operationTypeNames[OperationTypeCodes.Withdrawal]] = withdrawals,
+            [operationTypeNames[OperationTypeCodes.Repayment]] = repayments,
             ["النتيجة"] = net,
             ["النقد"] = operations.Sum(x => x.CashAmount),
             ["البنك"] = operations.Sum(x => x.BankAmount),
@@ -118,7 +121,8 @@ public sealed class ReportPdfService
             operations,
             totals,
             preparedBy,
-            canViewBank2);
+            canViewBank2,
+            operationTypeNames);
     }
 
     private static byte[] GenerateDocument(
@@ -127,7 +131,8 @@ public sealed class ReportPdfService
         IReadOnlyCollection<Operation> operations,
         IReadOnlyDictionary<string, decimal> totals,
         string preparedBy,
-        bool includeBank2)
+        bool includeBank2,
+        IReadOnlyDictionary<string, string> operationTypeNames)
     {
         return Document.Create(container =>
         {
@@ -240,8 +245,12 @@ public sealed class ReportPdfService
                         foreach (var operation in operations)
                         {
                             table.Cell().Element(BodyCell).AlignRight().Text(operation.OperationDate.ToString("yyyy-MM-dd"));
-                            table.Cell().Element(BodyCell).AlignRight().Text(GetOperationTypeName(operation.Type));
-                            table.Cell().Element(BodyCell).AlignRight().Text(operation.Category);
+                            table.Cell().Element(BodyCell).AlignRight().Text(operationTypeNames[operation.TypeCode]);
+                            table.Cell().Element(BodyCell).AlignRight().Text(
+                                operation.OperationCategory?.Name
+                                    ?? operation.ProductCategory?.Name
+                                    ?? operation.ExpenseCategory?.Name
+                                    ?? operation.Category);
                             table.Cell().Element(BodyCell).AlignRight().Text(operation.Party ?? "");
                             table.Cell().Element(BodyCell).AlignLeft().Text(FormatAmount(operation.CashAmount));
                             table.Cell().Element(BodyCell).AlignLeft().Text(FormatAmount(operation.BankAmount));
@@ -310,13 +319,4 @@ public sealed class ReportPdfService
         return amount.ToString("N2", CultureInfo.InvariantCulture);
     }
 
-    private static string GetOperationTypeName(OperationType type) => type switch
-    {
-        OperationType.Purchase => "شراء",
-        OperationType.Sale => "بيع",
-        OperationType.Expense => "مصروف",
-        OperationType.Withdrawal => "سحب",
-        OperationType.Repayment => "تسديد",
-        _ => type.ToString()
-    };
 }
