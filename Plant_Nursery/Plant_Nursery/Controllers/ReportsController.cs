@@ -45,6 +45,7 @@ public sealed class ReportsController(
         ViewBag.OperationTypeNames = typeNames;
         ViewBag.CanViewBank2 = canViewBank2;
         ViewBag.Sales = operations.Where(x => x.Type == Models.OperationType.Sale).Sum(x => x.CashAmount + x.BankAmount + (canViewBank2 ? x.Bank2Amount : 0) + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
+        ViewBag.CustomerCollections = operations.Where(x => x.Type == Models.OperationType.CustomerCollection).Sum(x => x.CashAmount + x.BankAmount + x.TabbyAmount + x.TamaraAmount);
         ViewBag.Purchases = operations.Where(x => x.Type == Models.OperationType.Purchase).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
         ViewBag.Expenses = operations.Where(x => x.Type == Models.OperationType.Expense).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
         ViewBag.Cash = operations.Sum(x => x.CashAmount);
@@ -92,6 +93,7 @@ public sealed class ReportsController(
         ViewBag.OperationTypeNames = typeNames;
         ViewBag.CanViewBank2 = canViewBank2;
         ViewBag.Sales = operations.Where(x => x.Type == Models.OperationType.Sale).Sum(x => x.CashAmount + x.BankAmount + (canViewBank2 ? x.Bank2Amount : 0) + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
+        ViewBag.CustomerCollections = operations.Where(x => x.Type == Models.OperationType.CustomerCollection).Sum(x => x.CashAmount + x.BankAmount + x.TabbyAmount + x.TamaraAmount);
         ViewBag.Purchases = operations.Where(x => x.Type == Models.OperationType.Purchase).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
         ViewBag.Expenses = operations.Where(x => x.Type == Models.OperationType.Expense).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
         ViewBag.Withdrawals = operations.Where(x => x.Type == Models.OperationType.Withdrawal).Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);

@@ -12,12 +12,6 @@
     </div>
     <div class="form-heading-actions">
         <button type="submit" form="operation-form" class="header-save-button">حفظ التعديل</button>
-        <button id="voice-input-button" class="voice-input-button" type="button" aria-controls="operation-form" aria-describedby="voice-input-status" hidden="@(Model.Type == OperationType.Purchase)">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm-7-3a7 7 0 0 0 14 0M12 18v4m-4 0h8"/>
-            </svg>
-            <span>إملاء</span>
-        </button>
         <span class="operation-type-icon" aria-hidden="true">
             <svg data-operation-icon="Purchase" class="@(Model.Type == OperationType.Purchase ? "" : "is-hidden")" viewBox="0 0 64 64">
                 <path d="M12 27 32 16l20 11v25H12zM12 27l20 12 20-12M32 39v13M32 8v12m-7-7 7 7 7-7"/>
@@ -41,7 +35,6 @@
     @Html.AntiForgeryToken()
     <input type="hidden" asp-for="Id" />
     <div asp-validation-summary="All" class="errors" role="alert"></div>
-    <div id="voice-input-status" class="voice-input-status" role="status" aria-live="polite" hidden="@(Model.Type == OperationType.Purchase)"></div>
     <div class="field-row">
         <label asp-for="Type"><span class="required-marker">*</span> النوع</label>
         <div class="field-control">
@@ -58,20 +51,25 @@
     <div class="field-row">
         <label asp-for="OperationDate"><span class="required-marker">*</span> التاريخ</label>
         <div class="field-control">
-            <input asp-for="OperationDate" type="date" required />
+            <input asp-for="OperationDate" type="date" min="@ViewBag.OpenPeriodStart" max="@ViewBag.OpenPeriodEnd" required />
             <span asp-validation-for="OperationDate" class="errors"></span>
         </div>
     </div>
 
-    <div class="field-row">
+    <div class="field-row" id="category-group" style="@(Model.Type == OperationType.CustomerCollection ? "display:none" : "")">
         <label asp-for="Category" id="category-label"><span class="required-marker">*</span> التصنيف</label>
         <div class="field-control">
-            <select asp-for="Category" id="category-field" required>
+            <select asp-for="Category" id="category-field" required disabled="@(Model.Type == OperationType.CustomerCollection)">
                 <option value="">اختر التصنيف</option>
             </select>
             <span asp-validation-for="Category" class="errors"></span>
         </div>
     </div>
+    <input type="hidden"
+           name="Category"
+           id="customer-collection-category-field"
+           value="@Model.Category"
+           disabled="@(Model.Type != OperationType.CustomerCollection)" />
 
     <div class="field-row" id="party-group">
         <label asp-for="Party" id="party-label">الطرف</label>
@@ -158,7 +156,6 @@
 </form>
 
 @section Scripts {
-    <script src="~/js/voice-input.js" asp-append-version="true"></script>
     <script>
         const categoryOptions = @Html.Raw(ViewBag.CategoryOptionsJson ?? "{}");
         const operationTypeNames = @Html.Raw(ViewBag.OperationTypeNamesJson ?? "{}");
@@ -172,7 +169,8 @@
             Sale: { category: "فئة المنتج أو الخدمة المباعة", party: "اسم العميل", description: "تفاصيل المبيعات" },
             Expense: { category: "نوع المصروف", party: "جهة أو شخص المصروف", description: "تفاصيل المصروف" },
             Withdrawal: { category: "نوع السحب", party: "المالك أو العامل", description: "تفاصيل السحب" },
-            Repayment: { category: "جهة التسديد", party: "اسم البنك أو المورد", description: "تفاصيل التسديد" }
+            Repayment: { category: "جهة التسديد", party: "اسم البنك أو المورد", description: "تفاصيل التسديد" },
+            CustomerCollection: { category: "نوع التحصيل", party: "اسم العميل", description: "تفاصيل التحصيل" }
         };
 
         function updateOperationForm() {
@@ -188,6 +186,8 @@
                 icon.classList.toggle("is-hidden", icon.dataset.operationIcon !== type);
             });
             const categoryField = document.getElementById("category-field");
+            const categoryGroup = document.getElementById("category-group");
+            const fixedCollectionCategoryField = document.getElementById("customer-collection-category-field");
             const previousCategory = categoryField.value || initialCategory;
             document.getElementById("category-label").innerHTML = '<span class="required-marker">*</span> ' + labels.category;
             document.getElementById("party-label").textContent = labels.party;
@@ -210,7 +210,7 @@
                 tabbyField.value = "";
                 tamaraField.value = "";
             }
-            if (type === "Withdrawal" || type === "Repayment") {
+            if (type === "Withdrawal" || type === "Repayment" || type === "CustomerCollection") {
                 creditGroup.style.display = "none";
                 creditField.value = "";
             } else {
@@ -225,6 +225,16 @@
                 option.dataset.categoryCode = category.code;
                 categoryField.appendChild(option);
             });
+            const isCustomerCollection = type === "CustomerCollection";
+            categoryGroup.style.display = isCustomerCollection ? "none" : "";
+            categoryField.disabled = isCustomerCollection;
+            fixedCollectionCategoryField.disabled = !isCustomerCollection;
+            if (isCustomerCollection) {
+                const fixedCategory = options.find(function (category) {
+                    return category.code === operationCategoryCodes.customerCollection;
+                });
+                fixedCollectionCategoryField.value = fixedCategory ? fixedCategory.name : initialCategory;
+            }
 
             if (type === preservedCategoryType
                 && preservedCategory
@@ -261,15 +271,14 @@
             const customerField = document.getElementById("customer-field");
             const showSupplier = type === "Purchase" || (type === "Repayment" && categoryCode === operationCategoryCodes.supplierRepayment);
             const showWorker = type === "Withdrawal" && categoryCode === operationCategoryCodes.workerWithdrawal;
-            const showCustomer = type === "Sale";
+            const showCustomer = type === "Sale" || type === "CustomerCollection";
             supplierGroup.style.display = showSupplier ? "" : "none";
             workerGroup.style.display = showWorker ? "" : "none";
             customerGroup.style.display = showCustomer ? "" : "none";
             partyGroup.style.display = type === "Expense" ? "" : "none";
-            document.getElementById("voice-input-button").hidden = type === "Purchase";
-            document.getElementById("voice-input-status").hidden = type === "Purchase";
             supplierField.required = showSupplier;
             workerField.required = showWorker;
+            customerField.required = type === "CustomerCollection";
             supplierField.setCustomValidity("");
             workerField.setCustomValidity("");
             document.querySelector("#supplier-group label").innerHTML =

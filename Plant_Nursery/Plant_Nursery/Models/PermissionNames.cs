@@ -17,6 +17,8 @@ public static class PermissionNames
     public const string Expense = "Expense";
     public const string Withdrawal = "Withdrawal";
     public const string Repayment = "Repayment";
+    public const string CustomerCollection = "CustomerCollection";
+    public const string FinancialPeriodsManage = "FinancialPeriodsManage";
     public const string DailyOperations = "DailyOperations";
     public const string Bank2 = "Bank2";
     public const string Products = "Products";
@@ -33,6 +35,8 @@ public static class PermissionNames
             [Expense] = "تسجيل المصروفات",
             [Withdrawal] = "تسجيل السحوبات",
             [Repayment] = "تسجيل التسديدات",
+            [CustomerCollection] = "تحصيل مستحقات العملاء",
+            [FinancialPeriodsManage] = "إدارة الفترات المالية",
             [DailyOperations] = "العمليات اليومية",
             [Bank2] = "بنك 2",
             [Products] = "المنتجات والخدمات",
@@ -58,6 +62,7 @@ public static class PermissionNames
         OperationType.Expense => Expense,
         OperationType.Withdrawal => Withdrawal,
         OperationType.Repayment => Repayment,
+        OperationType.CustomerCollection => CustomerCollection,
         _ => Operations
     };
 }

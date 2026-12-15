@@ -511,48 +511,6 @@ h1 { margin-top: 0; color: var(--green-dark); }
 .payment-field {
     min-width: 0;
 }
-.operation-heading .voice-input-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    min-width: 92px;
-    height: 44px;
-    margin: 0;
-    padding: 8px 12px;
-    border: 1px solid var(--operation-border);
-    border-radius: 8px;
-    background: var(--operation-tint);
-    color: var(--operation-color);
-    font-size: 13px;
-    font-weight: 700;
-    white-space: nowrap;
-    box-shadow: none;
-}
-.voice-input-button svg {
-    width: 16px;
-    height: 16px;
-    fill: none;
-    stroke: currentColor;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-width: 1.8;
-}
-.voice-input-button:disabled {
-    cursor: not-allowed;
-    opacity: 0.65;
-}
-.operation-form .voice-input-status {
-    display: block;
-    grid-column: 1 / -1;
-    margin: 0;
-    color: #506253;
-    font-size: 12px;
-    line-height: 1.4;
-}
-.operation-form .voice-input-status:empty {
-    display: none;
-}
 .payment-field label {
     display: block;
     margin: 0 0 5px;
@@ -1753,13 +1711,6 @@ body {
         padding: 7px 9px;
         border-radius: 9px;
         font-size: 12px;
-    }
-
-    .operation-heading .voice-input-button {
-        min-width: 0;
-        height: 40px;
-        padding: 7px 8px;
-        font-size: 11px;
     }
 
     .operation-heading {
@@ -3509,6 +3460,182 @@ body :is(
     accent-color: var(--green);
 }
 
+.financial-period-page {
+    display: grid;
+    gap: 14px;
+    width: min(1120px, 100%);
+    margin: 0 auto;
+}
+
+.financial-period-page > .form-page-heading {
+    align-items: center;
+    gap: 14px;
+    padding: 18px 20px;
+    border: 1px solid #e1e9de;
+    border-radius: 14px;
+    background: linear-gradient(120deg, #f8fbf6, #edf5e9);
+}
+
+.financial-period-overview {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.financial-period-metric {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+    padding: 13px 15px;
+    border: 1px solid #e2eae0;
+    border-radius: 11px;
+    background: #fff;
+}
+
+.financial-period-metric span {
+    color: #647267;
+    font-size: 12px;
+}
+
+.financial-period-metric strong {
+    overflow-wrap: anywhere;
+    color: #285935;
+    font-size: 18px;
+    font-variant-numeric: tabular-nums;
+}
+
+.financial-period-section-note {
+    margin: 5px 0 0;
+    color: #647267;
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.financial-period-page .form-page-heading p,
+.financial-year-create p {
+    margin: 6px 0 0;
+    color: #59695d;
+}
+
+.financial-period-page .financial-year-create {
+    margin-top: 0;
+}
+
+.period-state-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 28px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.period-state-badge.is-open {
+    background: #e2f2e3;
+    color: #245c32;
+}
+
+.period-state-badge.is-closed {
+    background: #eef0ed;
+    color: #58625a;
+}
+
+.financial-period-actions,
+.financial-period-toolbar,
+.financial-period-toolbar form,
+.inline-balance-form {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.financial-period-actions form,
+.financial-period-toolbar form {
+    margin: 0;
+}
+
+.financial-period-toolbar {
+    justify-content: space-between;
+}
+
+.financial-period-reopen {
+    padding: 10px;
+    border: 1px solid #e1e9de;
+    border-radius: 10px;
+    background: #f8faf7;
+}
+
+.financial-period-reopen input,
+.inline-balance-form input {
+    box-sizing: border-box;
+    min-width: 120px;
+    height: 36px;
+    padding: 6px 9px;
+    border: 1px solid #ccd7c7;
+    border-radius: 7px;
+    background: #fff;
+    color: #263229;
+    font: inherit;
+}
+
+.inline-balance-form input {
+    width: 125px;
+}
+
+.financial-period-page .reference-data-table {
+    table-layout: auto;
+}
+
+.financial-period-page .reference-data-table tbody tr:hover {
+    background: #f7faf5;
+}
+
+.financial-period-page .summary-frame {
+    overflow: hidden;
+    border: 1px solid #e3eae0;
+    border-radius: 13px;
+    box-shadow: 0 3px 12px rgb(37 69 44 / 4%);
+}
+
+.financial-period-page .summary-frame > .frame-heading {
+    align-items: center;
+    padding: 13px 16px;
+    background: #f8faf7;
+}
+
+.financial-period-page .financial-period-list {
+    padding: 0;
+}
+
+.financial-period-page .financial-period-list > .frame-heading {
+    padding: 14px 16px;
+}
+
+.financial-period-page .reference-data-table tfoot th,
+.financial-period-page .reference-data-table tfoot td {
+    background: #f3f7f1;
+    font-weight: 700;
+}
+
+.daily-operations-fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.period-status-note {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 9px;
+    background: #f0f5ed;
+    color: #395742;
+}
+
 @media (max-width: 650px) {
     .reference-data-tab-list {
         display: grid;
@@ -3526,6 +3653,26 @@ body :is(
     .reference-data-add input:not([type="hidden"]),
     .reference-data-add select {
         flex: 1 1 180px;
+    }
+
+    .financial-period-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .financial-period-toolbar form,
+    .financial-period-reopen {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .financial-period-overview {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .financial-period-page > .form-page-heading {
+        align-items: flex-start;
+        flex-direction: column;
     }
 
     .reference-data-table,

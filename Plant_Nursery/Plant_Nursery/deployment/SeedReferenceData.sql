@@ -7,7 +7,8 @@ FROM (VALUES
         (N'Sale', N'مبيعات', 1, 1),
         (N'Expense', N'مصروفات', 2, 2),
         (N'Withdrawal', N'سحوبات', 3, 3),
-        (N'Repayment', N'تسديدات', 4, 4)
+        (N'Repayment', N'تسديدات', 4, 4),
+        (N'CustomerCollection', N'تحصيل ديون العملاء', 5, 5)
 ) seed([Code], [Name], [SortOrder], [LegacyValue])
 WHERE NOT EXISTS (SELECT 1 FROM [dbo].[OperationTypes] item WHERE item.[Code] = seed.[Code]);
 
@@ -18,7 +19,8 @@ FROM (VALUES
         (N'worker-withdrawal', N'Withdrawal', N'سحب العامل', 1, 1),
         (N'bank-repayment', N'Repayment', N'تسديد للبنك', 0, 1),
         (N'supplier-repayment', N'Repayment', N'تسديد للمورد', 1, 1),
-        (N'unspecified-repayment', N'Repayment', N'غير محدد', 2, 1)
+        (N'unspecified-repayment', N'Repayment', N'غير محدد', 2, 1),
+        (N'customer-collection', N'CustomerCollection', N'تحصيل من العميل', 0, 1)
 ) seed([Code], [OperationTypeCode], [Name], [SortOrder], [IsActive])
 WHERE NOT EXISTS (SELECT 1 FROM [dbo].[OperationCategories] item WHERE item.[Code] = seed.[Code]);
 

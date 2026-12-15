@@ -38,6 +38,7 @@ builder.Services
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddSingleton<Plant_Nursery.Services.ReportPdfService>();
+builder.Services.AddScoped<Plant_Nursery.Services.FinancialPeriodService>();
 
 // تحديد مسارات المصادقة ورفض الوصول دون الاعتماد على مسارات افتراضية متعددة.
 builder.Services.ConfigureApplicationCookie(options =>
@@ -569,6 +570,7 @@ async Task EnsureUserPermissionsAsync(
             PermissionNames.Expense,
             PermissionNames.Withdrawal,
             PermissionNames.Repayment,
+            PermissionNames.CustomerCollection,
             PermissionNames.Products,
             PermissionNames.DailyReport,
             PermissionNames.MonthlyReport

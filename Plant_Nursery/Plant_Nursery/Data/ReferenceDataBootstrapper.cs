@@ -17,6 +17,7 @@ public static class ReferenceDataBootstrapper
         await db.Database.ExecuteSqlRawAsync(seedSql, cancellationToken);
 
         await MigrateLegacyDataAsync(db, cancellationToken);
+        await FinancialPeriodBootstrapper.InitializeAsync(db, cancellationToken);
     }
 
     private static async Task EnsureSchemaAsync(
@@ -323,12 +324,12 @@ public static class ReferenceDataBootstrapper
             ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_Bank2_SaleOnly]
                 CHECK ([TypeCode] = N'Sale' OR [Bank2Amount] = 0);
             ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_RepaymentCreditZero]
-                CHECK ([TypeCode] NOT IN (N'Withdrawal', N'Repayment') OR [CreditAmount] = 0);
+                CHECK ([TypeCode] NOT IN (N'Withdrawal', N'Repayment', N'CustomerCollection') OR [CreditAmount] = 0);
             ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_SupplierType]
                 CHECK ([SupplierId] IS NULL OR [TypeCode] = N'Purchase'
                     OR ([TypeCode] = N'Repayment' AND [OperationCategoryId] IS NOT NULL));
             ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_CustomerType]
-                CHECK ([CustomerId] IS NULL OR [TypeCode] = N'Sale');
+                CHECK ([CustomerId] IS NULL OR [TypeCode] IN (N'Sale', N'CustomerCollection'));
             ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_WorkerType]
                 CHECK ([WorkerId] IS NULL OR ([TypeCode] = N'Withdrawal' AND [OperationCategoryId] IS NOT NULL));
             ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_ExpenseCategoryType]

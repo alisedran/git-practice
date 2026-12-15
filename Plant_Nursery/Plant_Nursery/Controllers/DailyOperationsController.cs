@@ -9,7 +9,9 @@ using Plant_Nursery.Services;
 namespace Plant_Nursery.Controllers;
 
 [Authorize]
-public sealed class DailyOperationsController(PlantNurseryDbContext db) : Controller
+public sealed class DailyOperationsController(
+    PlantNurseryDbContext db,
+    FinancialPeriodService financialPeriodService) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index(DateTime? date)
@@ -20,6 +22,9 @@ public sealed class DailyOperationsController(PlantNurseryDbContext db) : Contro
         }
 
         var selectedDate = date?.Date ?? DateTime.Today;
+        var selectedPeriod = await financialPeriodService.GetOpenPeriodForDateAsync(selectedDate);
+        ViewBag.CanWriteToSelectedPeriod = selectedPeriod is not null && selectedDate <= DateTime.Today;
+        ViewBag.SelectedFinancialPeriod = selectedPeriod;
         ViewBag.CanViewBank2 = PermissionNames.HasPermission(User, PermissionNames.Bank2);
         var operationTypes = await GetOperationTypesAsync();
         var typeNames = operationTypes.ToDictionary(x => x.Code, x => x.Name);
@@ -68,6 +73,13 @@ public sealed class DailyOperationsController(PlantNurseryDbContext db) : Contro
         }
 
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var financialPeriod = await financialPeriodService.GetOpenPeriodForDateAsync(model.OperationDate);
+        ViewBag.CanWriteToSelectedPeriod = financialPeriod is not null && model.OperationDate <= DateTime.Today;
+        ViewBag.SelectedFinancialPeriod = financialPeriod;
+        if (financialPeriod is null)
+        {
+            ModelState.AddModelError(nameof(model.OperationDate), "تاريخ العمليات يجب أن يقع ضمن الفترة المالية المفتوحة");
+        }
         var sheet = await db.DailyOperationSheets
             .SingleOrDefaultAsync(x => x.OperationDate == model.OperationDate);
         List<Operation> existingOperations = sheet is null
@@ -101,17 +113,27 @@ public sealed class DailyOperationsController(PlantNurseryDbContext db) : Contro
             var supplier = row.SupplierId.HasValue
                 ? await db.Suppliers.SingleOrDefaultAsync(x => x.Id == row.SupplierId.Value)
                 : null;
+            var customer = row.CustomerId.HasValue
+                ? await db.Customers.SingleOrDefaultAsync(x => x.Id == row.CustomerId.Value)
+                : null;
             var worker = row.WorkerId.HasValue
                 ? await db.Workers.SingleOrDefaultAsync(x => x.Id == row.WorkerId.Value)
                 : null;
             var expenseCategory = row.ExpenseCategoryId.HasValue
                 ? await db.ExpenseCategories.SingleOrDefaultAsync(x => x.Id == row.ExpenseCategoryId.Value)
                 : null;
-            var operationCategory = row.OperationCategoryId.HasValue
-                ? await db.OperationCategories.SingleOrDefaultAsync(x => x.Id == row.OperationCategoryId.Value)
-                : null;
+            var operationCategory = row.Type == OperationType.CustomerCollection
+                ? await db.OperationCategories.SingleOrDefaultAsync(
+                    x => x.Code == OperationCategoryCodes.CustomerCollection && x.IsActive)
+                : row.OperationCategoryId.HasValue
+                    ? await db.OperationCategories.SingleOrDefaultAsync(x => x.Id == row.OperationCategoryId.Value)
+                    : null;
+            if (row.Type == OperationType.CustomerCollection)
+            {
+                row.OperationCategoryId = operationCategory?.Id;
+            }
             var categoryTypeCode = OperationTypeCodes.For(row.Type);
-            var requiresOperationCategory = row.Type is OperationType.Withdrawal or OperationType.Repayment;
+            var requiresOperationCategory = row.Type is OperationType.Withdrawal or OperationType.Repayment or OperationType.CustomerCollection;
             if (requiresOperationCategory
                 && (operationCategory is null
                     || operationCategory.OperationTypeCode != categoryTypeCode
@@ -130,6 +152,11 @@ public sealed class DailyOperationsController(PlantNurseryDbContext db) : Contro
                 && (supplier is null || (!supplier.IsActive && row.SupplierId != existing?.SupplierId)))
             {
                 ModelState.AddModelError(string.Empty, "اختر موردًا نشطًا");
+            }
+            if (row.CustomerId.HasValue
+                && (customer is null || (!customer.IsActive && row.CustomerId != existing?.CustomerId)))
+            {
+                ModelState.AddModelError(string.Empty, "اختر عميلًا نشطًا");
             }
             if (row.WorkerId.HasValue
                 && (worker is null || (!worker.IsActive && row.WorkerId != existing?.WorkerId)))
@@ -189,6 +216,29 @@ public sealed class DailyOperationsController(PlantNurseryDbContext db) : Contro
             {
                 ModelState.AddModelError(string.Empty, "لا يمكن ربط عامل أو تصنيف مصروف بالتسديدات");
             }
+            if (row.Type == OperationType.CustomerCollection && !row.CustomerId.HasValue)
+            {
+                ModelState.AddModelError(string.Empty, "اختر العميل الذي تم التحصيل منه");
+            }
+            if (row.Type == OperationType.CustomerCollection
+                && customer is not null
+                && !customer.IsActive
+                && row.CustomerId != existing?.CustomerId)
+            {
+                ModelState.AddModelError(string.Empty, "اختر عميلًا نشطًا للتحصيل");
+            }
+            if (row.Type is not (OperationType.Sale or OperationType.CustomerCollection) && row.CustomerId.HasValue)
+            {
+                ModelState.AddModelError(string.Empty, "يمكن ربط العميل بالمبيعات أو التحصيل فقط");
+            }
+            if (row.Type == OperationType.CustomerCollection
+                && (operationCategory?.Code != OperationCategoryCodes.CustomerCollection
+                    || row.SupplierId.HasValue
+                    || row.WorkerId.HasValue
+                    || row.ExpenseCategoryId.HasValue))
+            {
+                ModelState.AddModelError(string.Empty, "بيانات تحصيل العميل غير صحيحة");
+            }
             if (row.Type == OperationType.Sale
                 && (row.SupplierId.HasValue || row.WorkerId.HasValue || row.ExpenseCategoryId.HasValue))
             {
@@ -221,10 +271,10 @@ public sealed class DailyOperationsController(PlantNurseryDbContext db) : Contro
             {
                 ModelState.AddModelError(string.Empty, "تابي وتمارا غير متاحين للسحوبات");
             }
-            if ((row.Type == OperationType.Withdrawal || row.Type == OperationType.Repayment)
+            if ((row.Type is OperationType.Withdrawal or OperationType.Repayment or OperationType.CustomerCollection)
                 && row.CreditAmount != 0)
             {
-                ModelState.AddModelError(string.Empty, "السحوبات والتسديدات لا تقبل مبلغًا آجلًا");
+                ModelState.AddModelError(string.Empty, "السحوبات والتسديدات والتحصيلات لا تقبل مبلغًا آجلًا");
             }
         }
 
@@ -285,11 +335,13 @@ public sealed class DailyOperationsController(PlantNurseryDbContext db) : Contro
             }
 
             var supplierChanged = operation.SupplierId != row.SupplierId;
+            var customerChanged = operation.CustomerId != row.CustomerId;
             var workerChanged = operation.WorkerId != row.WorkerId;
             var operationCategory = row.OperationCategoryId.HasValue
                 ? await db.OperationCategories.SingleAsync(x => x.Id == row.OperationCategoryId.Value)
                 : null;
             operation.OperationDate = model.OperationDate;
+            operation.FinancialPeriodId = financialPeriod!.Id;
             operation.LegacyTypeValue = legacyTypeValues[OperationTypeCodes.For(row.Type)]
                 ?? throw new InvalidOperationException("نوع العملية لا يملك قيمة توافقية.");
             operation.Category = operationCategory?.Name
@@ -299,6 +351,9 @@ public sealed class DailyOperationsController(PlantNurseryDbContext db) : Contro
             operation.SupplierId = row.Type is OperationType.Purchase or OperationType.Repayment
                 ? row.SupplierId
                 : null;
+            operation.CustomerId = row.Type is OperationType.Sale or OperationType.CustomerCollection
+                ? row.CustomerId
+                : null;
             operation.WorkerId = row.Type == OperationType.Withdrawal ? row.WorkerId : null;
             operation.ExpenseCategoryId = row.Type == OperationType.Expense ? row.ExpenseCategoryId : null;
             operation.OperationCategoryId = operationCategory?.Id;
@@ -306,7 +361,7 @@ public sealed class DailyOperationsController(PlantNurseryDbContext db) : Contro
             operation.CashAmount = row.CashAmount;
             operation.BankAmount = row.BankAmount;
             operation.Bank2Amount = row.Type == OperationType.Sale ? row.Bank2Amount : 0;
-            operation.CreditAmount = row.Type is OperationType.Withdrawal or OperationType.Repayment
+            operation.CreditAmount = row.Type is OperationType.Withdrawal or OperationType.Repayment or OperationType.CustomerCollection
                 ? 0
                 : row.CreditAmount;
             operation.TabbyAmount = row.TabbyAmount;
@@ -320,10 +375,12 @@ public sealed class DailyOperationsController(PlantNurseryDbContext db) : Contro
                         ? operation.Party
                         : await db.Workers.Where(x => x.Id == row.WorkerId.Value).Select(x => x.Name).SingleAsync()
                     : operation.CustomerId.HasValue
-                        ? operation.Party ?? await db.Customers
-                            .Where(x => x.Id == operation.CustomerId.Value)
-                            .Select(x => x.Name)
-                            .SingleAsync()
+                        ? !customerChanged && !string.IsNullOrWhiteSpace(operation.Party)
+                            ? operation.Party
+                            : await db.Customers
+                                .Where(x => x.Id == operation.CustomerId.Value)
+                                .Select(x => x.Name)
+                                .SingleAsync()
                     : null;
         }
 
@@ -341,11 +398,16 @@ public sealed class DailyOperationsController(PlantNurseryDbContext db) : Contro
     private async Task PrepareReferenceOptionsAsync(IEnumerable<DailyOperationRowViewModel> rows)
     {
         var supplierIds = rows.Where(x => x.SupplierId.HasValue).Select(x => x.SupplierId!.Value).ToHashSet();
+        var customerIds = rows.Where(x => x.CustomerId.HasValue).Select(x => x.CustomerId!.Value).ToHashSet();
         var workerIds = rows.Where(x => x.WorkerId.HasValue).Select(x => x.WorkerId!.Value).ToHashSet();
         var expenseCategoryIds = rows.Where(x => x.ExpenseCategoryId.HasValue).Select(x => x.ExpenseCategoryId!.Value).ToHashSet();
 
         ViewBag.Suppliers = await db.Suppliers.AsNoTracking()
             .Where(x => x.IsActive || supplierIds.Contains(x.Id))
+            .OrderBy(x => x.Name)
+            .ToListAsync();
+        ViewBag.Customers = await db.Customers.AsNoTracking()
+            .Where(x => x.IsActive || customerIds.Contains(x.Id))
             .OrderBy(x => x.Name)
             .ToListAsync();
         ViewBag.Workers = await db.Workers.AsNoTracking()
@@ -371,13 +433,13 @@ public sealed class DailyOperationsController(PlantNurseryDbContext db) : Contro
         ViewBag.RepaymentCategories = operationCategories
             .Where(x => x.OperationTypeCode == OperationTypeCodes.Repayment)
             .ToList();
-
         foreach (var row in rows.Where(x => x.OperationCategoryId is null))
         {
             var defaultCode = row.Type switch
             {
                 OperationType.Withdrawal => OperationCategoryCodes.OwnerWithdrawal,
                 OperationType.Repayment => OperationCategoryCodes.UnspecifiedRepayment,
+                OperationType.CustomerCollection => OperationCategoryCodes.CustomerCollection,
                 _ => null
             };
             if (defaultCode is not null)
@@ -425,6 +487,7 @@ public sealed class DailyOperationsController(PlantNurseryDbContext db) : Contro
             rows[index].TamaraAmount = submitted.TamaraAmount;
             rows[index].Description = submitted.Description;
             rows[index].SupplierId = submitted.SupplierId;
+            rows[index].CustomerId = submitted.CustomerId;
             rows[index].WorkerId = submitted.WorkerId;
             rows[index].ExpenseCategoryId = submitted.ExpenseCategoryId;
             rows[index].OperationCategoryId = submitted.OperationCategoryId;
@@ -450,6 +513,7 @@ public sealed class DailyOperationsController(PlantNurseryDbContext db) : Contro
             row.TamaraAmount = operation.TamaraAmount;
             row.Description = operation.Description;
             row.SupplierId = operation.SupplierId;
+            row.CustomerId = operation.CustomerId;
             row.WorkerId = operation.WorkerId;
             row.ExpenseCategoryId = operation.ExpenseCategoryId;
             row.OperationCategoryId = operation.OperationCategoryId;

@@ -1,0 +1,149 @@
+@model FinancialPeriodOverviewViewModel
+@{
+    ViewData["Title"] = "إدارة الفترات المالية";
+    var selectedYear = Model.Years.FirstOrDefault(x => x.Year == Model.SelectedYear);
+    var allPeriods = Model.Years.SelectMany(x => x.Periods).ToList();
+    var lastOpened = allPeriods.Where(x => x.OpenedAt.HasValue)
+        .OrderBy(x => x.StartDate)
+        .LastOrDefault();
+    var expectedStart = lastOpened?.StartDate.AddMonths(1);
+    var hasOpenPeriod = allPeriods.Any(x => x.IsOpen);
+    var openPeriod = allPeriods.FirstOrDefault(x => x.IsOpen);
+    var latestYear = Model.Years.Select(x => x.Year).DefaultIfEmpty(DateTime.Today.Year - 1).Max();
+    var nextYear = Math.Max(DateTime.Today.Year, latestYear + 1);
+}
+
+<section class="financial-period-page">
+    <header class="form-page-heading">
+        <div>
+            <h1>إدارة الفترات المالية</h1>
+            <p>افتح فترة واحدة فقط، واتبع ترتيب الفترات دون تجاوز.</p>
+        </div>
+        <span class="period-state-badge @(hasOpenPeriod ? "is-open" : "is-closed")">
+            @(openPeriod is null ? "لا توجد فترة مفتوحة" : $"الفترة المفتوحة: {openPeriod.FinancialYear.Year}/{openPeriod.PeriodNumber:00}")
+        </span>
+    </header>
+
+    @if (TempData["Success"] is string success)
+    {
+        <div class="daily-operations-success" role="status">@success</div>
+    }
+    @if (TempData["Error"] is string error)
+    {
+        <div class="errors" role="alert">@error</div>
+    }
+
+    <section class="summary-frame financial-year-create">
+        <div class="frame-heading"><h2>إنشاء سنة مالية</h2></div>
+        <p>سيُنشئ النظام فترات الأشهر الاثني عشر مغلقة، ثم يمكنك فتح الفترة التالية حسب التسلسل.</p>
+        <form method="post" action="/FinancialPeriods/CreateYear" class="reference-data-add">
+            @Html.AntiForgeryToken()
+            <label for="new-financial-year">السنة</label>
+            <input id="new-financial-year" name="Year" type="number" min="2000" max="9999" value="@nextYear" required />
+            <button type="submit">إنشاء السنة وفتراتها</button>
+        </form>
+    </section>
+
+    @if (Model.Years.Count == 0)
+    {
+        <div class="report-empty-state"><strong>لا توجد سنوات مالية بعد</strong></div>
+    }
+    else
+    {
+        <form method="get" action="/FinancialPeriods" class="report-toolbar financial-year-filter">
+            <label for="year">السنة المالية</label>
+            <select id="year" name="year">
+                @foreach (var year in Model.Years)
+                {
+                    <option value="@year.Year" selected="@(year.Year == Model.SelectedYear)">
+                        @year.Year @(year.IsOpen ? "(مفتوحة)" : "(مغلقة)")
+                    </option>
+                }
+            </select>
+            <button type="submit" class="report-button report-primary-button">عرض السنة</button>
+            @if (selectedYear is not null && selectedYear.IsOpen && selectedYear.Periods.All(x => !x.IsOpen))
+            {
+                <button type="submit"
+                        form="close-year-@selectedYear.Id"
+                        class="report-button"
+                        onclick="return confirm('سيتم إغلاق السنة المالية. هل تريد المتابعة؟');">
+                    إغلاق السنة
+                </button>
+            }
+        </form>
+
+        @if (selectedYear is not null && selectedYear.IsOpen && selectedYear.Periods.All(x => !x.IsOpen))
+        {
+            <form id="close-year-@selectedYear.Id" method="post" action="/FinancialPeriods/CloseYear">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@selectedYear.Id" />
+            </form>
+        }
+
+        @if (selectedYear is not null)
+        {
+            <section class="financial-period-overview" aria-label="ملخص السنة المالية">
+                <article class="financial-period-metric">
+                    <span>عدد الفترات</span>
+                    <strong>@selectedYear.Periods.Count</strong>
+                </article>
+                <article class="financial-period-metric">
+                    <span>فترات أُغلقت</span>
+                    <strong>@selectedYear.Periods.Count(x => x.OpenedAt.HasValue && !x.IsOpen)</strong>
+                </article>
+                <article class="financial-period-metric">
+                    <span>حالة السنة</span>
+                    <strong>@(selectedYear.IsOpen ? "مفتوحة للإدارة" : "مغلقة")</strong>
+                </article>
+            </section>
+
+            <section class="summary-frame financial-period-list">
+                <div class="frame-heading">
+                    <h2>فترات سنة @selectedYear.Year</h2>
+                    <span class="period-state-badge @(selectedYear.IsOpen ? "is-open" : "is-closed")">
+                        @(selectedYear.IsOpen ? "السنة مفتوحة" : "السنة مغلقة")
+                    </span>
+                </div>
+                <div class="daily-operations-table-wrap">
+                    <table class="reference-data-table">
+                        <thead>
+                            <tr><th>الفترة</th><th>التاريخ</th><th>الحالة</th><th>الإجراءات</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var period in Model.Periods.OrderBy(x => x.PeriodNumber))
+                            {
+                                var canOpenNext = selectedYear.IsOpen
+                                    && !hasOpenPeriod
+                                    && !period.IsOpen
+                                    && period.OpenedAt is null
+                                    && (expectedStart.HasValue
+                                        ? period.StartDate == expectedStart.Value
+                                        : period.PeriodNumber == 1 && selectedYear.Year == Model.Years.Min(x => x.Year));
+                                <tr>
+                                    <th scope="row">الشهر @period.PeriodNumber.ToString("00")</th>
+                                    <td>@period.StartDate.ToString("yyyy-MM-dd") — @period.EndDate.ToString("yyyy-MM-dd")</td>
+                                    <td>
+                                        <span class="period-state-badge @(period.IsOpen ? "is-open" : "is-closed")">
+                                            @(period.IsOpen ? "مفتوحة" : period.OpenedAt.HasValue ? "مغلقة" : "لم تُفتح")
+                                        </span>
+                                    </td>
+                                    <td class="financial-period-actions">
+                                        <a class="table-action" href="/FinancialPeriods/Details/@period.Id">التفاصيل</a>
+                                        @if (canOpenNext)
+                                        {
+                                            <form method="post" action="/FinancialPeriods/OpenPeriod">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="PeriodId" value="@period.Id" />
+                                                <button type="submit">فتح الفترة</button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        }
+    }
+</section>

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Plant_Nursery.Data;
 using Plant_Nursery.Models;
 using Plant_Nursery.Services;
+using System.Data;
 using System.Text.Json;
 
 namespace Plant_Nursery.Controllers;
@@ -15,7 +16,8 @@ namespace Plant_Nursery.Controllers;
 /// </summary>
 public sealed class OperationsController(
     PlantNurseryDbContext db,
-    ILogger<OperationsController> logger) : Controller
+    ILogger<OperationsController> logger,
+    FinancialPeriodService financialPeriodService) : Controller
 {
     /// <summary>
     /// يعرض أحدث العمليات مع ترشيح النوع والتاريخ وصلاحية بنك 2 على المبالغ.
@@ -43,6 +45,7 @@ public sealed class OperationsController(
             .Include(x => x.ProductCategory)
             .Include(x => x.ExpenseCategory)
             .Include(x => x.OperationCategory)
+            .Include(x => x.FinancialPeriod)
             .OrderByDescending(x => x.OperationDate)
             .ThenByDescending(x => x.Id)
             .Take(200)
@@ -50,6 +53,8 @@ public sealed class OperationsController(
 
         ViewBag.Type = type;
         ViewBag.Date = date?.Date;
+        var activePeriodId = await financialPeriodService.GetOpenPeriodAsync();
+        ViewBag.CanWriteInPeriod = activePeriodId is not null;
         ViewBag.CanViewBank2 = PermissionNames.HasPermission(User, PermissionNames.Bank2);
         ViewBag.OperationTypes = await db.OperationTypes.AsNoTracking()
             .OrderBy(x => x.SortOrder)
@@ -69,6 +74,12 @@ public sealed class OperationsController(
             return Forbid();
         }
         var operationType = type ?? OperationType.Sale;
+        var openPeriod = await financialPeriodService.GetOpenPeriodAsync();
+        if (openPeriod is null)
+        {
+            TempData["Error"] = "لا توجد فترة مالية مفتوحة لتسجيل العمليات";
+            return RedirectToAction(nameof(Index));
+        }
         var categories = await GetAllowedCategoriesAsync(operationType);
         var defaultCategory = operationType == OperationType.Withdrawal
             ? (await GetCategoryOptionsAsync())[OperationTypeCodes.Withdrawal]
@@ -88,7 +99,7 @@ public sealed class OperationsController(
                 .Select(x => (int?)x.Id)
                 .FirstOrDefaultAsync();
         }
-        else if (operationType == OperationType.Sale)
+        else if (operationType is OperationType.Sale or OperationType.CustomerCollection)
         {
             operation.CustomerId = await db.Customers.AsNoTracking()
                 .Where(x => x.IsActive)
@@ -97,6 +108,7 @@ public sealed class OperationsController(
                 .FirstOrDefaultAsync();
         }
         ViewBag.CanViewBank2 = PermissionNames.HasPermission(User, PermissionNames.Bank2);
+        SetPeriodDateBounds(openPeriod);
         await PrepareOperationFormAsync(operation.SupplierId, operation.WorkerId, operation.CustomerId);
         return View(operation);
     }
@@ -115,6 +127,7 @@ public sealed class OperationsController(
         {
             return Forbid();
         }
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         EmptyAmountModelStateNormalizer.Normalize(ModelState);
         var canUseBank2 = PermissionNames.HasPermission(User, PermissionNames.Bank2);
         ViewBag.CanViewBank2 = canUseBank2;
@@ -142,12 +155,26 @@ public sealed class OperationsController(
         {
             ModelState.AddModelError(nameof(operation.Type), "نوع العملية غير معرف في البيانات الأساسية");
         }
+        if (operation.Type == OperationType.CustomerCollection)
+        {
+            var fixedCollectionCategory = await db.OperationCategories.AsNoTracking()
+                .SingleOrDefaultAsync(x => x.Code == OperationCategoryCodes.CustomerCollection && x.IsActive);
+            if (fixedCollectionCategory is null)
+            {
+                ModelState.AddModelError(nameof(operation.Category), "تصنيف تحصيل العملاء غير مهيأ");
+            }
+            else
+            {
+                operation.Category = fixedCollectionCategory.Name;
+                ModelState.Remove(nameof(operation.Category));
+            }
+        }
         if (operation.Type == OperationType.Withdrawal)
         {
             operation.TabbyAmount = 0;
             operation.TamaraAmount = 0;
         }
-        if (operation.Type == OperationType.Withdrawal || operation.Type == OperationType.Repayment)
+        if (operation.Type is OperationType.Withdrawal or OperationType.Repayment or OperationType.CustomerCollection)
         {
             operation.CreditAmount = 0;
         }
@@ -173,6 +200,16 @@ public sealed class OperationsController(
         {
             ModelState.AddModelError(nameof(operation.OperationDate), "لا يمكن تسجيل عملية بتاريخ مستقبلي");
         }
+        var openPeriod = await financialPeriodService.GetOpenPeriodForDateAsync(operation.OperationDate);
+        if (openPeriod is null)
+        {
+            ModelState.AddModelError(nameof(operation.OperationDate), "تاريخ العملية يجب أن يقع ضمن الفترة المالية المفتوحة");
+        }
+        else
+        {
+            operation.FinancialPeriodId = openPeriod.Id;
+            SetPeriodDateBounds(openPeriod);
+        }
         var allowedCategories = await GetAllowedCategoriesAsync(operation.Type);
         if (string.IsNullOrWhiteSpace(operation.Category) || !allowedCategories.Contains(operation.Category))
         {
@@ -192,10 +229,10 @@ public sealed class OperationsController(
         {
             ModelState.AddModelError(nameof(operation.Category), "اختر تصنيف مصروف موجودًا ونشطًا");
         }
-        var operationCategory = operation.Type is OperationType.Withdrawal or OperationType.Repayment
+        var operationCategory = operation.Type is OperationType.Withdrawal or OperationType.Repayment or OperationType.CustomerCollection
             ? await FindOperationCategoryAsync(operation.Type, operation.Category, activeOnly: true)
             : null;
-        if (operation.Type is OperationType.Withdrawal or OperationType.Repayment
+        if (operation.Type is OperationType.Withdrawal or OperationType.Repayment or OperationType.CustomerCollection
             && operationCategory is null)
         {
             ModelState.AddModelError(nameof(operation.Category), "اختر تصنيفًا نشطًا لنوع العملية");
@@ -212,6 +249,10 @@ public sealed class OperationsController(
         if (operation.Type == OperationType.Purchase && !operation.SupplierId.HasValue)
         {
             ModelState.AddModelError(nameof(operation.SupplierId), "اختر موردًا مسجلًا لإتمام الشراء");
+        }
+        if (operation.Type == OperationType.CustomerCollection && !operation.CustomerId.HasValue)
+        {
+            ModelState.AddModelError(nameof(operation.CustomerId), "اختر العميل الذي تم التحصيل منه");
         }
         if (operation.Type == OperationType.Repayment
             && operationCategory?.Code == OperationCategoryCodes.SupplierRepayment
@@ -234,9 +275,9 @@ public sealed class OperationsController(
         {
             ModelState.AddModelError(nameof(operation.CustomerId), "اختر عميلًا نشطًا");
         }
-        if (operation.CustomerId.HasValue && operation.Type != OperationType.Sale)
+        if (operation.CustomerId.HasValue && operation.Type is not (OperationType.Sale or OperationType.CustomerCollection))
         {
-            ModelState.AddModelError(nameof(operation.CustomerId), "يمكن ربط العميل بالمبيعات فقط");
+            ModelState.AddModelError(nameof(operation.CustomerId), "يمكن ربط العميل بالمبيعات أو التحصيل فقط");
         }
 
         var worker = operation.WorkerId.HasValue
@@ -283,6 +324,7 @@ public sealed class OperationsController(
         try
         {
             await db.SaveChangesAsync();
+            await transaction.CommitAsync();
         }
         catch (DbUpdateException exception)
         {
@@ -306,6 +348,11 @@ public sealed class OperationsController(
         {
             return NotFound();
         }
+        var openPeriod = await financialPeriodService.GetOpenPeriodAsync();
+        if (openPeriod is null || operation.FinancialPeriodId != openPeriod.Id)
+        {
+            return Forbid();
+        }
 
         if (!PermissionNames.HasPermission(User, PermissionNames.PermissionFor(operation.Type)))
         {
@@ -319,6 +366,7 @@ public sealed class OperationsController(
             .Select(x => x.Code)
             .SingleOrDefaultAsync();
         ViewBag.CanViewBank2 = PermissionNames.HasPermission(User, PermissionNames.Bank2);
+        SetPeriodDateBounds(openPeriod);
         await PrepareOperationFormAsync(operation.SupplierId, operation.WorkerId, operation.CustomerId);
         return View(operation);
     }
@@ -340,6 +388,12 @@ public sealed class OperationsController(
         }
 
         if (!PermissionNames.HasPermission(User, PermissionNames.PermissionFor(submitted.Type)))
+        {
+            return Forbid();
+        }
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var openPeriod = await financialPeriodService.GetOpenPeriodAsync();
+        if (openPeriod is null || operation.FinancialPeriodId != openPeriod.Id)
         {
             return Forbid();
         }
@@ -377,7 +431,7 @@ public sealed class OperationsController(
             submitted.TabbyAmount = 0;
             submitted.TamaraAmount = 0;
         }
-        if (submitted.Type == OperationType.Withdrawal || submitted.Type == OperationType.Repayment)
+        if (submitted.Type is OperationType.Withdrawal or OperationType.Repayment or OperationType.CustomerCollection)
         {
             submitted.CreditAmount = 0;
         }
@@ -404,7 +458,26 @@ public sealed class OperationsController(
         {
             ModelState.AddModelError(nameof(submitted.OperationDate), "لا يمكن تسجيل عملية بتاريخ مستقبلي");
         }
+        if (submitted.OperationDate.Date < openPeriod.StartDate.Date
+            || submitted.OperationDate.Date > openPeriod.EndDate.Date)
+        {
+            ModelState.AddModelError(nameof(submitted.OperationDate), "تاريخ العملية يجب أن يقع ضمن الفترة المالية المفتوحة");
+        }
         var allowedCategories = await GetAllowedCategoriesAsync(submitted.Type);
+        if (submitted.Type == OperationType.CustomerCollection)
+        {
+            var fixedCollectionCategory = await db.OperationCategories.AsNoTracking()
+                .SingleOrDefaultAsync(x => x.Code == OperationCategoryCodes.CustomerCollection && x.IsActive);
+            if (fixedCollectionCategory is null)
+            {
+                ModelState.AddModelError(nameof(submitted.Category), "تصنيف تحصيل العملاء غير مهيأ");
+            }
+            else
+            {
+                submitted.Category = fixedCollectionCategory.Name;
+                ModelState.Remove(nameof(submitted.Category));
+            }
+        }
         var isPreservedLegacyCategory = submitted.Type == operation.Type
             && submitted.Category == operation.Category;
         if (string.IsNullOrWhiteSpace(submitted.Category)
@@ -442,12 +515,12 @@ public sealed class OperationsController(
             expenseCategoryId = operation.ExpenseCategoryId;
         }
 
-        var operationCategory = submitted.Type is OperationType.Withdrawal or OperationType.Repayment
+        var operationCategory = submitted.Type is OperationType.Withdrawal or OperationType.Repayment or OperationType.CustomerCollection
             ? isPreservedLegacyCategory && operation.OperationCategoryId.HasValue
                 ? await db.OperationCategories.SingleOrDefaultAsync(x => x.Id == operation.OperationCategoryId.Value)
                 : await FindOperationCategoryAsync(submitted.Type, submitted.Category, activeOnly: true)
             : null;
-        if (submitted.Type is OperationType.Withdrawal or OperationType.Repayment
+        if (submitted.Type is OperationType.Withdrawal or OperationType.Repayment or OperationType.CustomerCollection
             && operationCategory is null)
         {
             ModelState.AddModelError(nameof(submitted.Category), "اختر تصنيفًا نشطًا لنوع العملية");
@@ -487,9 +560,13 @@ public sealed class OperationsController(
         {
             ModelState.AddModelError(nameof(submitted.CustomerId), "اختر عميلًا نشطًا");
         }
-        if (submitted.CustomerId.HasValue && submitted.Type != OperationType.Sale)
+        if (submitted.Type == OperationType.CustomerCollection && !submitted.CustomerId.HasValue)
         {
-            ModelState.AddModelError(nameof(submitted.CustomerId), "يمكن ربط العميل بالمبيعات فقط");
+            ModelState.AddModelError(nameof(submitted.CustomerId), "اختر العميل الذي تم التحصيل منه");
+        }
+        if (submitted.CustomerId.HasValue && submitted.Type is not (OperationType.Sale or OperationType.CustomerCollection))
+        {
+            ModelState.AddModelError(nameof(submitted.CustomerId), "يمكن ربط العميل بالمبيعات أو التحصيل فقط");
         }
 
         var worker = submitted.WorkerId.HasValue
@@ -517,6 +594,7 @@ public sealed class OperationsController(
         {
             ViewBag.PreservedCategory = operation.Category;
             ViewBag.PreservedCategoryType = operation.Type.ToString();
+            SetPeriodDateBounds(openPeriod);
             await PrepareOperationFormAsync(submitted.SupplierId, submitted.WorkerId, submitted.CustomerId);
             return View(submitted);
         }
@@ -532,6 +610,7 @@ public sealed class OperationsController(
             operation.LegacyTypeValue = mappedLegacyTypeValue;
         }
         operation.OperationDate = submitted.OperationDate;
+        operation.FinancialPeriodId = openPeriod.Id;
         operation.Category = submitted.Category;
         operation.ProductCategoryId = productCategoryId;
         operation.ExpenseCategoryId = expenseCategoryId;
@@ -594,6 +673,7 @@ public sealed class OperationsController(
         try
         {
             await db.SaveChangesAsync();
+            await transaction.CommitAsync();
         }
         catch (DbUpdateException exception)
         {
@@ -620,16 +700,23 @@ public sealed class OperationsController(
         {
             return Forbid();
         }
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var operation = await db.Operations.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted);
         if (operation is null)
         {
             return NotFound();
+        }
+        var openPeriodId = await financialPeriodService.GetOpenPeriodIdForDateAsync(operation.OperationDate);
+        if (openPeriodId != operation.FinancialPeriodId)
+        {
+            return Forbid();
         }
 
         operation.IsDeleted = true;
         operation.UpdatedBy = User.Identity?.Name ?? "غير معروف";
         operation.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync();
+        await transaction.CommitAsync();
         TempData["Success"] = "تم حذف العملية من الحسابات";
         return RedirectToAction(nameof(Index));
     }
@@ -657,7 +744,8 @@ public sealed class OperationsController(
         {
             OperationCategoryCodes.OwnerWithdrawal,
             OperationCategoryCodes.WorkerWithdrawal,
-            OperationCategoryCodes.SupplierRepayment
+            OperationCategoryCodes.SupplierRepayment,
+            OperationCategoryCodes.CustomerCollection
         }, new JsonSerializerOptions
         {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase
@@ -678,6 +766,13 @@ public sealed class OperationsController(
         ViewBag.SupplierOptions = new SelectList(suppliers, nameof(Supplier.Id), nameof(Supplier.Name), selectedSupplierId);
         ViewBag.WorkerOptions = new SelectList(workers, nameof(Worker.Id), nameof(Worker.Name), selectedWorkerId);
         ViewBag.CustomerOptions = new SelectList(customers, nameof(Customer.Id), nameof(Customer.Name), selectedCustomerId);
+    }
+
+    private void SetPeriodDateBounds(FinancialPeriod period)
+    {
+        ViewBag.OpenPeriodStart = period.StartDate.ToString("yyyy-MM-dd");
+        ViewBag.OpenPeriodEnd = period.EndDate < DateTime.Today ? period.EndDate.ToString("yyyy-MM-dd") : DateTime.Today.ToString("yyyy-MM-dd");
+        ViewBag.OpenPeriodLabel = $"{period.FinancialYear.Year} / {period.PeriodNumber}";
     }
 
     /// <summary>
@@ -703,7 +798,8 @@ public sealed class OperationsController(
                 .Select(x => new CategoryOption(x.Name, string.Empty))
                 .ToListAsync(),
             [OperationTypeCodes.Withdrawal] = await GetOperationCategoryOptionsAsync(OperationTypeCodes.Withdrawal),
-            [OperationTypeCodes.Repayment] = await GetOperationCategoryOptionsAsync(OperationTypeCodes.Repayment)
+            [OperationTypeCodes.Repayment] = await GetOperationCategoryOptionsAsync(OperationTypeCodes.Repayment),
+            [OperationTypeCodes.CustomerCollection] = await GetOperationCategoryOptionsAsync(OperationTypeCodes.CustomerCollection)
         };
     }
 

@@ -33,6 +33,9 @@ public sealed class ReportPdfService
         var purchases = operations
             .Where(x => x.Type == OperationType.Purchase)
             .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
+        var customerCollections = operations
+            .Where(x => x.Type == OperationType.CustomerCollection)
+            .Sum(TotalPayment);
         var expenses = operations
             .Where(x => x.Type == OperationType.Expense)
             .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
@@ -43,6 +46,7 @@ public sealed class ReportPdfService
             [operationTypeNames[OperationTypeCodes.Sale]] = sales,
             [operationTypeNames[OperationTypeCodes.Purchase]] = purchases,
             [operationTypeNames[OperationTypeCodes.Expense]] = expenses,
+            [operationTypeNames[OperationTypeCodes.CustomerCollection]] = customerCollections,
             ["النتيجة"] = net,
             ["النقد"] = operations.Sum(x => x.CashAmount),
             ["البنك"] = operations.Sum(x => x.BankAmount),
@@ -62,7 +66,8 @@ public sealed class ReportPdfService
             totals,
             preparedBy,
             canViewBank2,
-            operationTypeNames);
+            operationTypeNames,
+            includeOperationDetails: true);
     }
 
     /// <summary>
@@ -91,6 +96,9 @@ public sealed class ReportPdfService
         var repayments = operations
             .Where(x => x.Type == OperationType.Repayment)
             .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
+        var customerCollections = operations
+            .Where(x => x.Type == OperationType.CustomerCollection)
+            .Sum(TotalPayment);
         var net = sales - purchases - expenses;
 
         var monthName = new DateTime(year, month, 1)
@@ -103,6 +111,7 @@ public sealed class ReportPdfService
             [operationTypeNames[OperationTypeCodes.Expense]] = expenses,
             [operationTypeNames[OperationTypeCodes.Withdrawal]] = withdrawals,
             [operationTypeNames[OperationTypeCodes.Repayment]] = repayments,
+            [operationTypeNames[OperationTypeCodes.CustomerCollection]] = customerCollections,
             ["النتيجة"] = net,
             ["النقد"] = operations.Sum(x => x.CashAmount),
             ["البنك"] = operations.Sum(x => x.BankAmount),
@@ -122,7 +131,8 @@ public sealed class ReportPdfService
             totals,
             preparedBy,
             canViewBank2,
-            operationTypeNames);
+            operationTypeNames,
+            includeOperationDetails: false);
     }
 
     private static byte[] GenerateDocument(
@@ -132,7 +142,8 @@ public sealed class ReportPdfService
         IReadOnlyDictionary<string, decimal> totals,
         string preparedBy,
         bool includeBank2,
-        IReadOnlyDictionary<string, string> operationTypeNames)
+        IReadOnlyDictionary<string, string> operationTypeNames,
+        bool includeOperationDetails)
     {
         return Document.Create(container =>
         {
@@ -200,69 +211,72 @@ public sealed class ReportPdfService
                         });
                     });
 
-                    column.Item().Text("تفاصيل العمليات")
-                        .FontSize(12)
-                        .SemiBold()
-                        .FontColor(Green)
-                        .AlignRight();
-
-                    column.Item().PaddingTop(5).Table(table =>
+                    if (includeOperationDetails)
                     {
-                        table.ColumnsDefinition(columns =>
+                        column.Item().Text("تفاصيل العمليات")
+                            .FontSize(12)
+                            .SemiBold()
+                            .FontColor(Green)
+                            .AlignRight();
+
+                        column.Item().PaddingTop(5).Table(table =>
                         {
-                            columns.RelativeColumn(2);
-                            columns.RelativeColumn(2);
-                            columns.RelativeColumn(2);
-                            columns.RelativeColumn(3);
-                            columns.RelativeColumn(1.2f);
-                            columns.RelativeColumn(1.2f);
-                            if (includeBank2)
+                            table.ColumnsDefinition(columns =>
                             {
+                                columns.RelativeColumn(2);
+                                columns.RelativeColumn(2);
+                                columns.RelativeColumn(2);
+                                columns.RelativeColumn(3);
                                 columns.RelativeColumn(1.2f);
-                            }
-                            columns.RelativeColumn(1.2f);
-                            columns.RelativeColumn(1.2f);
-                            columns.RelativeColumn(1.2f);
-                        });
+                                columns.RelativeColumn(1.2f);
+                                if (includeBank2)
+                                {
+                                    columns.RelativeColumn(1.2f);
+                                }
+                                columns.RelativeColumn(1.2f);
+                                columns.RelativeColumn(1.2f);
+                                columns.RelativeColumn(1.2f);
+                            });
 
-                        table.Header(header =>
-                        {
-                            header.Cell().Element(HeaderCell).AlignRight().Text("التاريخ").FontColor(Colors.White).SemiBold();
-                            header.Cell().Element(HeaderCell).AlignRight().Text("النوع").FontColor(Colors.White).SemiBold();
-                            header.Cell().Element(HeaderCell).AlignRight().Text("التصنيف").FontColor(Colors.White).SemiBold();
-                            header.Cell().Element(HeaderCell).AlignRight().Text("الطرف").FontColor(Colors.White).SemiBold();
-                            header.Cell().Element(HeaderCell).AlignLeft().Text("نقدا").FontColor(Colors.White).SemiBold();
-                            header.Cell().Element(HeaderCell).AlignLeft().Text("بنك").FontColor(Colors.White).SemiBold();
-                            if (includeBank2)
+                            table.Header(header =>
                             {
-                                header.Cell().Element(HeaderCell).AlignLeft().Text("بنك 2").FontColor(Colors.White).SemiBold();
-                            }
-                            header.Cell().Element(HeaderCell).AlignLeft().Text("آجل").FontColor(Colors.White).SemiBold();
-                            header.Cell().Element(HeaderCell).AlignLeft().Text("تابي").FontColor(Colors.White).SemiBold();
-                            header.Cell().Element(HeaderCell).AlignLeft().Text("تمارا").FontColor(Colors.White).SemiBold();
-                        });
+                                header.Cell().Element(HeaderCell).AlignRight().Text("التاريخ").FontColor(Colors.White).SemiBold();
+                                header.Cell().Element(HeaderCell).AlignRight().Text("النوع").FontColor(Colors.White).SemiBold();
+                                header.Cell().Element(HeaderCell).AlignRight().Text("التصنيف").FontColor(Colors.White).SemiBold();
+                                header.Cell().Element(HeaderCell).AlignRight().Text("الطرف").FontColor(Colors.White).SemiBold();
+                                header.Cell().Element(HeaderCell).AlignLeft().Text("نقدا").FontColor(Colors.White).SemiBold();
+                                header.Cell().Element(HeaderCell).AlignLeft().Text("بنك").FontColor(Colors.White).SemiBold();
+                                if (includeBank2)
+                                {
+                                    header.Cell().Element(HeaderCell).AlignLeft().Text("بنك 2").FontColor(Colors.White).SemiBold();
+                                }
+                                header.Cell().Element(HeaderCell).AlignLeft().Text("آجل").FontColor(Colors.White).SemiBold();
+                                header.Cell().Element(HeaderCell).AlignLeft().Text("تابي").FontColor(Colors.White).SemiBold();
+                                header.Cell().Element(HeaderCell).AlignLeft().Text("تمارا").FontColor(Colors.White).SemiBold();
+                            });
 
-                        foreach (var operation in operations)
-                        {
-                            table.Cell().Element(BodyCell).AlignRight().Text(operation.OperationDate.ToString("yyyy-MM-dd"));
-                            table.Cell().Element(BodyCell).AlignRight().Text(operationTypeNames[operation.TypeCode]);
-                            table.Cell().Element(BodyCell).AlignRight().Text(
-                                operation.OperationCategory?.Name
-                                    ?? operation.ProductCategory?.Name
-                                    ?? operation.ExpenseCategory?.Name
-                                    ?? operation.Category);
-                            table.Cell().Element(BodyCell).AlignRight().Text(operation.Party ?? "");
-                            table.Cell().Element(BodyCell).AlignLeft().Text(FormatAmount(operation.CashAmount));
-                            table.Cell().Element(BodyCell).AlignLeft().Text(FormatAmount(operation.BankAmount));
-                            if (includeBank2)
+                            foreach (var operation in operations)
                             {
-                                table.Cell().Element(BodyCell).AlignLeft().Text(FormatAmount(operation.Bank2Amount));
+                                table.Cell().Element(BodyCell).AlignRight().Text(operation.OperationDate.ToString("yyyy-MM-dd"));
+                                table.Cell().Element(BodyCell).AlignRight().Text(operationTypeNames[operation.TypeCode]);
+                                table.Cell().Element(BodyCell).AlignRight().Text(
+                                    operation.OperationCategory?.Name
+                                        ?? operation.ProductCategory?.Name
+                                        ?? operation.ExpenseCategory?.Name
+                                        ?? operation.Category);
+                                table.Cell().Element(BodyCell).AlignRight().Text(operation.Party ?? "");
+                                table.Cell().Element(BodyCell).AlignLeft().Text(FormatAmount(operation.CashAmount));
+                                table.Cell().Element(BodyCell).AlignLeft().Text(FormatAmount(operation.BankAmount));
+                                if (includeBank2)
+                                {
+                                    table.Cell().Element(BodyCell).AlignLeft().Text(FormatAmount(operation.Bank2Amount));
+                                }
+                                table.Cell().Element(BodyCell).AlignLeft().Text(FormatAmount(operation.CreditAmount));
+                                table.Cell().Element(BodyCell).AlignLeft().Text(FormatAmount(operation.TabbyAmount));
+                                table.Cell().Element(BodyCell).AlignLeft().Text(FormatAmount(operation.TamaraAmount));
                             }
-                            table.Cell().Element(BodyCell).AlignLeft().Text(FormatAmount(operation.CreditAmount));
-                            table.Cell().Element(BodyCell).AlignLeft().Text(FormatAmount(operation.TabbyAmount));
-                            table.Cell().Element(BodyCell).AlignLeft().Text(FormatAmount(operation.TamaraAmount));
-                        }
-                    });
+                        });
+                    }
                 });
 
                 page.Footer().BorderTop(1).BorderColor(Border).PaddingTop(7).Row(row =>
@@ -318,5 +332,8 @@ public sealed class ReportPdfService
     {
         return amount.ToString("N2", CultureInfo.InvariantCulture);
     }
+
+    private static decimal TotalPayment(Operation operation) =>
+        operation.CashAmount + operation.BankAmount + operation.TabbyAmount + operation.TamaraAmount;
 
 }

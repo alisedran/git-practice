@@ -49,6 +49,8 @@ public sealed class HomeController(PlantNurseryDbContext db) : Controller
         ViewBag.CanExpense = PermissionNames.HasPermission(User, PermissionNames.Expense);
         ViewBag.CanWithdrawal = PermissionNames.HasPermission(User, PermissionNames.Withdrawal);
         ViewBag.CanRepayment = PermissionNames.HasPermission(User, PermissionNames.Repayment);
+        ViewBag.CanCustomerCollection = PermissionNames.HasPermission(User, PermissionNames.CustomerCollection);
+        ViewBag.CanManageFinancialPeriods = PermissionNames.HasPermission(User, PermissionNames.FinancialPeriodsManage);
         ViewBag.CanDailyOperations = PermissionNames.HasPermission(User, PermissionNames.DailyOperations);
         ViewBag.CanProducts = PermissionNames.HasPermission(User, PermissionNames.Products);
         ViewBag.CanDailyReport = PermissionNames.HasPermission(User, PermissionNames.DailyReport);
@@ -79,6 +81,8 @@ public sealed class HomeController(PlantNurseryDbContext db) : Controller
                         + operation.TabbyAmount + operation.TamaraAmount,
                 OperationTypeCodes.Withdrawal => operation.CashAmount + operation.BankAmount + operation.CreditAmount,
                 OperationTypeCodes.Repayment => operation.CashAmount + operation.BankAmount + operation.CreditAmount
+                    + operation.TabbyAmount + operation.TamaraAmount,
+                OperationTypeCodes.CustomerCollection => operation.CashAmount + operation.BankAmount
                     + operation.TabbyAmount + operation.TamaraAmount,
                 _ => throw new InvalidOperationException($"نوع العملية غير مدعوم في ملخص الصفحة الرئيسية: {typeCode}")
             });

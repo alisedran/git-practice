@@ -9,7 +9,7 @@
     var operationTypes = (List<OperationTypeDefinition>)ViewBag.OperationTypes;
     var operationTypeNames = (Dictionary<string, string>)ViewBag.OperationTypeNames;
     var revenueOperations = operations.Where(operation => operation.Type == OperationType.Sale).ToList();
-    var paymentOperations = operations.Where(operation => operation.Type != OperationType.Sale).ToList();
+    var paymentOperations = operations.Where(operation => operation.Type is not (OperationType.Sale or OperationType.CustomerCollection)).ToList();
     var paymentMethods = new[]
     {
         new { Name = "نقدا", Revenue = revenueOperations.Sum(operation => operation.CashAmount), Payment = paymentOperations.Sum(operation => operation.CashAmount) },
@@ -32,7 +32,7 @@
             .ToArray();
     }
     var outgoingRows = operationTypes
-        .Where(type => type.Code != OperationTypeCodes.Sale)
+        .Where(type => type.Code is not (OperationTypeCodes.Sale or OperationTypeCodes.CustomerCollection))
         .Select(type => new
         {
             Name = type.Name,
@@ -115,6 +115,12 @@
                     <svg viewBox="0 0 24 24"><path d="M4 5h16v15H4zM4 9h16m-11 5h6"/></svg>
                 </span>
                 <div><span class="report-kpi-label">@operationTypeNames[OperationTypeCodes.Expense]</span><strong class="report-kpi-value">@(((decimal)ViewBag.Expenses).ToString("N2"))</strong></div>
+            </article>
+            <article class="report-kpi report-repayments-kpi">
+                <span class="report-kpi-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+                </span>
+                <div><span class="report-kpi-label">@operationTypeNames[OperationTypeCodes.CustomerCollection]</span><strong class="report-kpi-value">@(((decimal)ViewBag.CustomerCollections).ToString("N2"))</strong></div>
             </article>
             <article class="report-kpi report-withdrawals-kpi">
                 <span class="report-kpi-icon" aria-hidden="true">
@@ -215,60 +221,4 @@
         </div>
     </section>
 
-    <section class="report-section report-details-section" aria-labelledby="monthly-details-title">
-        <div class="report-section-heading">
-            <div>
-                <h2 id="monthly-details-title">تفاصيل العمليات</h2>
-            </div>
-            <span class="report-count">@operations.Count سجل</span>
-        </div>
-        @if (operations.Count == 0)
-        {
-            <div class="report-empty-state">
-                <span aria-hidden="true">—</span>
-                <strong>لا توجد عمليات لهذا الشهر</strong>
-                <p>اختر فترة أخرى لعرض سجلاتها.</p>
-            </div>
-        }
-        else
-        {
-            <div class="table-wrap report-table-wrap">
-                <table class="data-table report-table">
-                    <thead>
-                        <tr>
-                            <th>التاريخ</th><th>النوع</th><th>التصنيف</th><th>الطرف</th>
-                            <th>نقدا</th><th>بنك</th>
-                            @if (canViewBank2)
-                            {
-                                <th>بنك 2</th>
-                            }
-                            <th>آجل</th><th>تابي</th><th>تمارا</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                    @foreach (var operation in operations)
-                    {
-                        var typeName = operationTypeNames[operation.TypeCode];
-                        var typeClass = operation.TypeCode.ToLowerInvariant();
-                        <tr>
-                            <td class="numeric-cell">@operation.OperationDate.ToString("yyyy-MM-dd")</td>
-                            <td><span class="type-badge @typeClass">@typeName</span></td>
-                            <td>@(operation.OperationCategory?.Name ?? operation.ProductCategory?.Name ?? operation.ExpenseCategory?.Name ?? operation.Category)</td>
-                            <td>@operation.Party</td>
-                            <td class="numeric-cell">@operation.CashAmount.ToString("N2")</td>
-                            <td class="numeric-cell">@operation.BankAmount.ToString("N2")</td>
-                            @if (canViewBank2)
-                            {
-                                <td class="numeric-cell">@operation.Bank2Amount.ToString("N2")</td>
-                            }
-                            <td class="numeric-cell">@operation.CreditAmount.ToString("N2")</td>
-                            <td class="numeric-cell">@operation.TabbyAmount.ToString("N2")</td>
-                            <td class="numeric-cell">@operation.TamaraAmount.ToString("N2")</td>
-                        </tr>
-                    }
-                    </tbody>
-                </table>
-            </div>
-        }
-    </section>
 </section>

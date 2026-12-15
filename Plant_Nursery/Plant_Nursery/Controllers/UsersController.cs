@@ -113,6 +113,7 @@ public sealed class UsersController(
                     PermissionNames.Expense,
                     PermissionNames.Withdrawal,
                     PermissionNames.Repayment,
+                    PermissionNames.CustomerCollection,
                     PermissionNames.Products,
                     PermissionNames.DailyReport,
                     PermissionNames.MonthlyReport

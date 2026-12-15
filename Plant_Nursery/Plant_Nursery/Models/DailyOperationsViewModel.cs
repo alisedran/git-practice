@@ -19,6 +19,8 @@ public sealed class DailyOperationRowViewModel
 
     public int? SupplierId { get; set; }
 
+    public int? CustomerId { get; set; }
+
     public int? WorkerId { get; set; }
 
     public int? ExpenseCategoryId { get; set; }

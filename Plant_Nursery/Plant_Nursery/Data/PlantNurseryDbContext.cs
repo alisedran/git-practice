@@ -39,6 +39,18 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
 
     public DbSet<OperationCategory> OperationCategories => Set<OperationCategory>();
 
+    public DbSet<FinancialYear> FinancialYears => Set<FinancialYear>();
+
+    public DbSet<FinancialPeriod> FinancialPeriods => Set<FinancialPeriod>();
+
+    public DbSet<FinancialPeriodExpense> FinancialPeriodExpenses => Set<FinancialPeriodExpense>();
+
+    public DbSet<FinancialPeriodSupplierBalance> FinancialPeriodSupplierBalances => Set<FinancialPeriodSupplierBalance>();
+
+    public DbSet<FinancialPeriodCustomerBalance> FinancialPeriodCustomerBalances => Set<FinancialPeriodCustomerBalance>();
+
+    public DbSet<FinancialPeriodAction> FinancialPeriodActions => Set<FinancialPeriodAction>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         // تهيئة Identity أولًا حتى لا تتعارض الجداول الأساسية مع جداول الهوية.
@@ -53,6 +65,16 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
         builder.Entity<Operation>().Property(x => x.TamaraAmount).HasPrecision(18, 2);
         builder.Entity<Product>().Property(x => x.Price).HasPrecision(18, 2);
         builder.Entity<MonthlyExpenseDefault>().Property(x => x.Amount).HasPrecision(18, 2);
+        builder.Entity<FinancialPeriodExpense>().Property(x => x.DefaultAmount).HasPrecision(18, 2);
+        builder.Entity<FinancialPeriodExpense>().Property(x => x.CarriedAmount).HasPrecision(18, 2);
+        builder.Entity<FinancialPeriodExpense>().Property(x => x.ExpectedAmount).HasPrecision(18, 2);
+        builder.Entity<FinancialPeriodExpense>().Property(x => x.UnpaidClosingAmount).HasPrecision(18, 2);
+        builder.Entity<FinancialPeriodExpense>().Property(x => x.IsReviewed).HasDefaultValue(false);
+        builder.Entity<FinancialPeriodSupplierBalance>().Property(x => x.OpeningBalance).HasPrecision(18, 2);
+        builder.Entity<FinancialPeriodCustomerBalance>().Property(x => x.OpeningBalance).HasPrecision(18, 2);
+        builder.Entity<FinancialPeriodAction>().Property(x => x.Action).HasMaxLength(32).IsRequired();
+        builder.Entity<FinancialPeriodAction>().Property(x => x.UserName).HasMaxLength(256).IsRequired();
+        builder.Entity<FinancialPeriodAction>().Property(x => x.Reason).HasMaxLength(300);
         builder.Entity<Category>().Property(x => x.Name).HasMaxLength(100).IsRequired();
         builder.Entity<Supplier>().Property(x => x.Name).HasMaxLength(200).IsRequired();
         builder.Entity<Customer>().Property(x => x.Name).HasMaxLength(200).IsRequired();
@@ -84,6 +106,12 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
             .HasForeignKey(x => x.DailyOperationSheetId)
             .OnDelete(DeleteBehavior.Restrict);
         builder.Entity<Operation>().HasIndex(x => x.DailyOperationSheetId);
+        builder.Entity<Operation>()
+            .HasOne(x => x.FinancialPeriod)
+            .WithMany(x => x.Operations)
+            .HasForeignKey(x => x.FinancialPeriodId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<Operation>().HasIndex(x => new { x.FinancialPeriodId, x.OperationDate });
         builder.Entity<Operation>()
             .HasOne(x => x.ProductCategory)
             .WithMany(x => x.Operations)
@@ -130,6 +158,46 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
             .WithMany(x => x.MonthlyDefaults)
             .HasForeignKey(x => x.ExpenseCategoryId)
             .OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinancialPeriod>()
+            .HasOne(x => x.FinancialYear)
+            .WithMany(x => x.Periods)
+            .HasForeignKey(x => x.FinancialYearId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinancialPeriodExpense>()
+            .HasOne(x => x.FinancialPeriod)
+            .WithMany(x => x.Expenses)
+            .HasForeignKey(x => x.FinancialPeriodId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinancialPeriodExpense>()
+            .HasOne(x => x.ExpenseCategory)
+            .WithMany()
+            .HasForeignKey(x => x.ExpenseCategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinancialPeriodSupplierBalance>()
+            .HasOne(x => x.FinancialPeriod)
+            .WithMany(x => x.SupplierBalances)
+            .HasForeignKey(x => x.FinancialPeriodId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinancialPeriodSupplierBalance>()
+            .HasOne(x => x.Supplier)
+            .WithMany()
+            .HasForeignKey(x => x.SupplierId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinancialPeriodCustomerBalance>()
+            .HasOne(x => x.FinancialPeriod)
+            .WithMany(x => x.CustomerBalances)
+            .HasForeignKey(x => x.FinancialPeriodId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinancialPeriodCustomerBalance>()
+            .HasOne(x => x.Customer)
+            .WithMany()
+            .HasForeignKey(x => x.CustomerId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<FinancialPeriodAction>()
+            .HasOne(x => x.FinancialPeriod)
+            .WithMany()
+            .HasForeignKey(x => x.FinancialPeriodId)
+            .OnDelete(DeleteBehavior.Restrict);
         builder.Entity<DailyOperationSheet>().Property(x => x.OperationDate).HasColumnType("date");
         builder.Entity<DailyOperationSheet>().Property(x => x.CreatedBy).HasMaxLength(256).IsRequired();
         builder.Entity<DailyOperationSheet>().Property(x => x.UpdatedBy).HasMaxLength(256);
@@ -159,9 +227,9 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
             t.HasCheckConstraint("CK_Operations_TypeCode_NotEmpty", "LTRIM(RTRIM([TypeCode])) <> ''");
             t.HasCheckConstraint("CK_Operations_Bank2_SaleOnly", "[TypeCode] = N'Sale' OR [Bank2Amount] = 0");
             t.HasCheckConstraint("CK_Operations_Category_NotEmpty", "LTRIM(RTRIM([Category])) <> ''");
-            t.HasCheckConstraint("CK_Operations_RepaymentCreditZero", "[TypeCode] NOT IN (N'Withdrawal', N'Repayment') OR [CreditAmount] = 0");
+            t.HasCheckConstraint("CK_Operations_RepaymentCreditZero", "[TypeCode] NOT IN (N'Withdrawal', N'Repayment', N'CustomerCollection') OR [CreditAmount] = 0");
             t.HasCheckConstraint("CK_Operations_SupplierType", "[SupplierId] IS NULL OR [TypeCode] = N'Purchase' OR ([TypeCode] = N'Repayment' AND [OperationCategoryId] IS NOT NULL)");
-            t.HasCheckConstraint("CK_Operations_CustomerType", "[CustomerId] IS NULL OR [TypeCode] = N'Sale'");
+            t.HasCheckConstraint("CK_Operations_CustomerType", "[CustomerId] IS NULL OR [TypeCode] IN (N'Sale', N'CustomerCollection')");
             t.HasCheckConstraint("CK_Operations_WorkerType", "[WorkerId] IS NULL OR ([TypeCode] = N'Withdrawal' AND [OperationCategoryId] IS NOT NULL)");
             t.HasCheckConstraint("CK_Operations_ExpenseCategoryType", "[ExpenseCategoryId] IS NULL OR [TypeCode] = N'Expense'");
         });
@@ -190,6 +258,23 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
             t.HasCheckConstraint("CK_MonthlyExpenseDefaults_MonthNumber", "[MonthNumber] BETWEEN 1 AND 12");
             t.HasCheckConstraint("CK_MonthlyExpenseDefaults_Amount", "[Amount] >= 0");
         });
+        builder.Entity<FinancialYear>().ToTable(t =>
+            t.HasCheckConstraint("CK_FinancialYears_Year", "[Year] BETWEEN 2000 AND 9999"));
+        builder.Entity<FinancialPeriod>().ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_FinancialPeriods_PeriodNumber", "[PeriodNumber] BETWEEN 1 AND 12");
+            t.HasCheckConstraint("CK_FinancialPeriods_DateRange", "[StartDate] <= [EndDate]");
+        });
+        builder.Entity<FinancialPeriodExpense>().ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_FinancialPeriodExpenses_Amounts", "[DefaultAmount] >= 0 AND [CarriedAmount] >= 0 AND [ExpectedAmount] >= 0 AND [UnpaidClosingAmount] >= 0");
+        });
+        builder.Entity<FinancialPeriodSupplierBalance>().ToTable(t =>
+            t.HasCheckConstraint("CK_FinancialPeriodSupplierBalances_OpeningBalance", "[OpeningBalance] >= 0"));
+        builder.Entity<FinancialPeriodCustomerBalance>().ToTable(t =>
+            t.HasCheckConstraint("CK_FinancialPeriodCustomerBalances_OpeningBalance", "[OpeningBalance] >= 0"));
+        builder.Entity<FinancialPeriodAction>().ToTable(t =>
+            t.HasCheckConstraint("CK_FinancialPeriodActions_Action_NotEmpty", "LTRIM(RTRIM([Action])) <> ''"));
 
         builder.Entity<Product>().ToTable(t =>
         {
@@ -213,6 +298,33 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
         builder.Entity<MonthlyExpenseDefault>()
             .HasIndex(x => new { x.ExpenseCategoryId, x.MonthNumber })
             .IsUnique();
+        builder.Entity<FinancialYear>().HasIndex(x => x.Year).IsUnique();
+        builder.Entity<FinancialPeriod>()
+            .HasIndex(x => new { x.FinancialYearId, x.PeriodNumber })
+            .IsUnique();
+        builder.Entity<FinancialPeriod>()
+            .HasIndex(x => x.IsOpen)
+            .IsUnique()
+            .HasFilter("[IsOpen] = 1")
+            .HasDatabaseName("IX_FinancialPeriods_OnlyOneOpen");
+        builder.Entity<FinancialPeriodExpense>()
+            .HasIndex(x => new { x.FinancialPeriodId, x.ExpenseCategoryId })
+            .IsUnique()
+            .HasDatabaseName("IX_FinancialPeriodExpenses_Period_Category");
+        builder.Entity<FinancialPeriodSupplierBalance>()
+            .HasIndex(x => new { x.FinancialPeriodId, x.SupplierId })
+            .IsUnique()
+            .HasDatabaseName("IX_FinancialPeriodSupplierBalances_Period_Supplier");
+        builder.Entity<FinancialPeriodCustomerBalance>()
+            .HasIndex(x => new { x.FinancialPeriodId, x.CustomerId })
+            .IsUnique()
+            .HasDatabaseName("IX_FinancialPeriodCustomerBalances_Period_Customer");
+        builder.Entity<FinancialPeriodAction>().HasIndex(x => new { x.FinancialPeriodId, x.OccurredAt });
+        builder.Entity<FinancialYear>()
+            .HasIndex(x => x.IsOpen)
+            .IsUnique()
+            .HasFilter("[IsOpen] = 1")
+            .HasDatabaseName("IX_FinancialYears_OnlyOneOpen");
         builder.Entity<Category>().HasIndex(x => x.SortOrder);
         builder.Entity<Operation>().HasIndex(x => x.OperationDate);
         builder.Entity<Operation>().HasIndex(x => new { x.TypeCode, x.OperationDate, x.IsDeleted });

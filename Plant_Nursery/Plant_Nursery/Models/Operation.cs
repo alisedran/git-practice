@@ -18,7 +18,8 @@ public enum OperationType
     // سجل سحب مال من رأس المال، للمالك أو العامل.
     Withdrawal,
     // سجل تسديد للبنك أو للمورد دون آجال إضافية.
-    Repayment
+    Repayment,
+    CustomerCollection
 }
 
 /// <summary>
@@ -32,6 +33,11 @@ public sealed class Operation
     public int? DailyOperationSheetId { get; set; }
 
     public DailyOperationSheet? DailyOperationSheet { get; set; }
+
+    public int FinancialPeriodId { get; set; }
+
+    [ValidateNever]
+    public FinancialPeriod FinancialPeriod { get; set; } = null!;
 
     /// <summary>نوع العملية التشغيلية ويحدد التصنيفات وطرق التحصيل المتاحة.</summary>
     [NotMapped]

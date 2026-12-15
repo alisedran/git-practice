@@ -2,7 +2,9 @@
 @{
     ViewData["Title"] = "العمليات اليومية";
     var canViewBank2 = ViewBag.CanViewBank2 is bool allowed && allowed;
+    var canWriteToSelectedPeriod = ViewBag.CanWriteToSelectedPeriod is bool canWrite && canWrite;
     var suppliers = (List<Supplier>)ViewBag.Suppliers;
+    var customers = (List<Customer>)ViewBag.Customers;
     var workers = (List<Worker>)ViewBag.Workers;
     var expenseCategories = (List<ExpenseCategory>)ViewBag.ExpenseCategories;
     var withdrawalCategories = (List<OperationCategory>)ViewBag.WithdrawalCategories;
@@ -14,7 +16,10 @@
         <h1>العمليات اليومية</h1>
     </div>
     <div class="form-heading-actions">
-        <button type="submit" form="daily-operations-form" class="header-save-button">حفظ العمليات اليومية</button>
+        @if (canWriteToSelectedPeriod)
+        {
+            <button type="submit" form="daily-operations-form" class="header-save-button">حفظ العمليات اليومية</button>
+        }
         <span class="form-heading-mark" aria-hidden="true">✦</span>
     </div>
 </header>
@@ -35,7 +40,16 @@
     @Html.AntiForgeryToken()
     <input type="hidden" name="OperationDate" value="@Model.OperationDate.ToString("yyyy-MM-dd")" />
     <div asp-validation-summary="All" class="errors"></div>
+    @if (canWriteToSelectedPeriod)
+    {
+        <p class="period-status-note">الفترة المالية مفتوحة ويمكن تعديل عمليات هذا اليوم.</p>
+    }
+    else
+    {
+        <p class="period-status-note">هذا اليوم خارج الفترة المفتوحة؛ البيانات للعرض فقط.</p>
+    }
 
+    <fieldset class="daily-operations-fieldset" disabled="@(!canWriteToSelectedPeriod)">
     <div class="daily-operations-table-wrap">
         <table class="daily-operations-table @(canViewBank2 ? "has-bank2" : "")">
             <thead>
@@ -50,7 +64,7 @@
                     <th scope="col">آجل</th>
                     <th scope="col">تابي</th>
                     <th scope="col">تمارا</th>
-                    <th scope="col" class="daily-reference-column" hidden>تصنيف أو طرف (اختياري)</th>
+                    <th scope="col" class="daily-reference-column">تصنيف أو طرف</th>
                     <th scope="col">التفاصيل</th>
                 </tr>
             </thead>
@@ -74,7 +88,7 @@
                             }
                         }
                         <td data-label="آجل">
-                            @if (row.Type is OperationType.Withdrawal or OperationType.Repayment)
+                            @if (row.Type is OperationType.Withdrawal or OperationType.Repayment or OperationType.CustomerCollection)
                             {
                                 <input asp-for="Rows[index].CreditAmount" type="number" step="0.01" min="0" disabled aria-label="@($"{row.Label} - آجل غير متاح")" />
                             }
@@ -103,7 +117,7 @@
                                 <input asp-for="Rows[index].TamaraAmount" type="number" step="0.01" min="0" disabled aria-label="@($"{row.Label} - تمارا غير متاح")" />
                             }
                         </td>
-                        <td data-label="تصنيف أو طرف" class="daily-reference-column" hidden>
+                        <td data-label="تصنيف أو طرف" class="daily-reference-column">
                             @if (row.Type == OperationType.Purchase)
                             {
                                 <label for="Rows_@(index)__SupplierId">المورد إذا كانت العملية لمورد واحد</label>
@@ -152,6 +166,24 @@
                                     }
                                 </select>
                             }
+                            else if (row.Type is OperationType.Sale or OperationType.CustomerCollection)
+                            {
+                                <label for="Rows_@(index)__CustomerId">العميل</label>
+                                <select asp-for="Rows[index].CustomerId" id="Rows_@(index)__CustomerId">
+                                    <option value="">@(row.Type == OperationType.Sale ? "غير محدد" : "اختر العميل")</option>
+                                    @foreach (var customer in customers)
+                                    {
+                                        <option value="@customer.Id" selected="@(row.CustomerId == customer.Id)">
+                                            @customer.Name@(customer.IsActive ? "" : " (غير نشط)")
+                                        </option>
+                                    }
+                                </select>
+                                @if (row.Type == OperationType.CustomerCollection)
+                                {
+                                    <input type="hidden" asp-for="Rows[index].OperationCategoryId" />
+                                    <span>تحصيل من العميل</span>
+                                }
+                            }
                             else if (row.Type == OperationType.Repayment)
                             {
                                 <label for="Rows_@(index)__OperationCategoryId">جهة التسديد</label>
@@ -185,6 +217,7 @@
             </tbody>
         </table>
     </div>
+    </fieldset>
 
 </form>
 
