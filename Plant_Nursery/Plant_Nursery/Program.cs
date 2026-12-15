@@ -176,12 +176,24 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
                 [Name] nvarchar(200) NOT NULL,
                 [IsActive] bit NOT NULL CONSTRAINT [DF_Suppliers_IsActive] DEFAULT(CAST(1 AS bit))
             );
+        IF OBJECT_ID(N'dbo.Customers', N'U') IS NULL
+            CREATE TABLE [dbo].[Customers] (
+                [Id] int IDENTITY(1,1) NOT NULL CONSTRAINT [PK_Customers] PRIMARY KEY,
+                [Name] nvarchar(200) NOT NULL,
+                [IsActive] bit NOT NULL CONSTRAINT [DF_Customers_IsActive] DEFAULT(CAST(1 AS bit))
+            );
         IF OBJECT_ID(N'dbo.Workers', N'U') IS NULL
             CREATE TABLE [dbo].[Workers] (
                 [Id] int IDENTITY(1,1) NOT NULL CONSTRAINT [PK_Workers] PRIMARY KEY,
                 [Name] nvarchar(200) NOT NULL,
                 [IsActive] bit NOT NULL CONSTRAINT [DF_Workers_IsActive] DEFAULT(CAST(1 AS bit))
             );
+        IF COL_LENGTH('dbo.Suppliers', 'PhoneNumber') IS NULL
+            ALTER TABLE [dbo].[Suppliers] ADD [PhoneNumber] nvarchar(30) NULL;
+        IF COL_LENGTH('dbo.Customers', 'PhoneNumber') IS NULL
+            ALTER TABLE [dbo].[Customers] ADD [PhoneNumber] nvarchar(30) NULL;
+        IF COL_LENGTH('dbo.Workers', 'PhoneNumber') IS NULL
+            ALTER TABLE [dbo].[Workers] ADD [PhoneNumber] nvarchar(30) NULL;
         IF OBJECT_ID(N'dbo.ExpenseCategories', N'U') IS NULL
             CREATE TABLE [dbo].[ExpenseCategories] (
                 [Id] int IDENTITY(1,1) NOT NULL CONSTRAINT [PK_ExpenseCategories] PRIMARY KEY,
@@ -204,6 +216,8 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
         """
         IF COL_LENGTH('dbo.Operations', 'SupplierId') IS NULL
             ALTER TABLE [dbo].[Operations] ADD [SupplierId] int NULL;
+        IF COL_LENGTH('dbo.Operations', 'CustomerId') IS NULL
+            ALTER TABLE [dbo].[Operations] ADD [CustomerId] int NULL;
         IF COL_LENGTH('dbo.Operations', 'WorkerId') IS NULL
             ALTER TABLE [dbo].[Operations] ADD [WorkerId] int NULL;
         IF COL_LENGTH('dbo.Operations', 'ExpenseCategoryId') IS NULL
@@ -216,6 +230,9 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
         IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name='FK_Operations_Suppliers_SupplierId')
             ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [FK_Operations_Suppliers_SupplierId]
                 FOREIGN KEY ([SupplierId]) REFERENCES [dbo].[Suppliers] ([Id]);
+        IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name='FK_Operations_Customers_CustomerId')
+            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [FK_Operations_Customers_CustomerId]
+                FOREIGN KEY ([CustomerId]) REFERENCES [dbo].[Customers] ([Id]);
         IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name='FK_Operations_Workers_WorkerId')
             ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [FK_Operations_Workers_WorkerId]
                 FOREIGN KEY ([WorkerId]) REFERENCES [dbo].[Workers] ([Id]);
@@ -224,6 +241,8 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
                 FOREIGN KEY ([ExpenseCategoryId]) REFERENCES [dbo].[ExpenseCategories] ([Id]);
         IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Suppliers_Name')
             CREATE UNIQUE INDEX [IX_Suppliers_Name] ON [dbo].[Suppliers] ([Name]);
+        IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Customers_Name')
+            CREATE UNIQUE INDEX [IX_Customers_Name] ON [dbo].[Customers] ([Name]);
         IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Workers_Name')
             CREATE UNIQUE INDEX [IX_Workers_Name] ON [dbo].[Workers] ([Name]);
         IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_ExpenseCategories_Name')
@@ -240,6 +259,9 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
         IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Suppliers_Name_NotEmpty')
             ALTER TABLE [dbo].[Suppliers] ADD CONSTRAINT [CK_Suppliers_Name_NotEmpty]
                 CHECK (LTRIM(RTRIM([Name])) <> '');
+        IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Customers_Name_NotEmpty')
+            ALTER TABLE [dbo].[Customers] ADD CONSTRAINT [CK_Customers_Name_NotEmpty]
+                CHECK (LTRIM(RTRIM([Name])) <> '');
         IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Workers_Name_NotEmpty')
             ALTER TABLE [dbo].[Workers] ADD CONSTRAINT [CK_Workers_Name_NotEmpty]
                 CHECK (LTRIM(RTRIM([Name])) <> '');
@@ -251,6 +273,8 @@ async Task EnsureDatabaseIntegrityAsync(PlantNurseryDbContext db)
                 CHECK ([SortOrder] >= 0);
         IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Operations_SupplierId')
             CREATE INDEX [IX_Operations_SupplierId] ON [dbo].[Operations] ([SupplierId]);
+        IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Operations_CustomerId')
+            CREATE INDEX [IX_Operations_CustomerId] ON [dbo].[Operations] ([CustomerId]);
         IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Operations_WorkerId')
             CREATE INDEX [IX_Operations_WorkerId] ON [dbo].[Operations] ([WorkerId]);
         IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Operations_ExpenseCategoryId')

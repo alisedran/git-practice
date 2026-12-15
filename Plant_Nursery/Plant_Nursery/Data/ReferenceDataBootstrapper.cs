@@ -44,12 +44,24 @@ public static class ReferenceDataBootstrapper
                     [Name] nvarchar(200) NOT NULL,
                     [IsActive] bit NOT NULL CONSTRAINT [DF_Suppliers_IsActive] DEFAULT(CAST(1 AS bit))
                 );
+            IF OBJECT_ID(N'dbo.Customers', N'U') IS NULL
+                CREATE TABLE [dbo].[Customers] (
+                    [Id] int IDENTITY(1,1) NOT NULL CONSTRAINT [PK_Customers] PRIMARY KEY,
+                    [Name] nvarchar(200) NOT NULL,
+                    [IsActive] bit NOT NULL CONSTRAINT [DF_Customers_IsActive] DEFAULT(CAST(1 AS bit))
+                );
             IF OBJECT_ID(N'dbo.Workers', N'U') IS NULL
                 CREATE TABLE [dbo].[Workers] (
                     [Id] int IDENTITY(1,1) NOT NULL CONSTRAINT [PK_Workers] PRIMARY KEY,
                     [Name] nvarchar(200) NOT NULL,
                     [IsActive] bit NOT NULL CONSTRAINT [DF_Workers_IsActive] DEFAULT(CAST(1 AS bit))
                 );
+            IF COL_LENGTH('dbo.Suppliers', 'PhoneNumber') IS NULL
+                ALTER TABLE [dbo].[Suppliers] ADD [PhoneNumber] nvarchar(30) NULL;
+            IF COL_LENGTH('dbo.Customers', 'PhoneNumber') IS NULL
+                ALTER TABLE [dbo].[Customers] ADD [PhoneNumber] nvarchar(30) NULL;
+            IF COL_LENGTH('dbo.Workers', 'PhoneNumber') IS NULL
+                ALTER TABLE [dbo].[Workers] ADD [PhoneNumber] nvarchar(30) NULL;
             IF OBJECT_ID(N'dbo.ExpenseCategories', N'U') IS NULL
                 CREATE TABLE [dbo].[ExpenseCategories] (
                     [Id] int IDENTITY(1,1) NOT NULL CONSTRAINT [PK_ExpenseCategories] PRIMARY KEY,
@@ -101,6 +113,8 @@ public static class ReferenceDataBootstrapper
                 ALTER TABLE [dbo].[Operations] ADD [OperationCategoryId] int NULL;
             IF COL_LENGTH('dbo.Operations', 'SupplierId') IS NULL
                 ALTER TABLE [dbo].[Operations] ADD [SupplierId] int NULL;
+            IF COL_LENGTH('dbo.Operations', 'CustomerId') IS NULL
+                ALTER TABLE [dbo].[Operations] ADD [CustomerId] int NULL;
             IF COL_LENGTH('dbo.Operations', 'WorkerId') IS NULL
                 ALTER TABLE [dbo].[Operations] ADD [WorkerId] int NULL;
             IF COL_LENGTH('dbo.Operations', 'ExpenseCategoryId') IS NULL
@@ -134,6 +148,8 @@ public static class ReferenceDataBootstrapper
                     ON [dbo].[OperationCategories] ([OperationTypeCode], [SortOrder]);
             IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Suppliers_Name')
                 CREATE UNIQUE INDEX [IX_Suppliers_Name] ON [dbo].[Suppliers] ([Name]);
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Customers_Name')
+                CREATE UNIQUE INDEX [IX_Customers_Name] ON [dbo].[Customers] ([Name]);
             IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Workers_Name')
                 CREATE UNIQUE INDEX [IX_Workers_Name] ON [dbo].[Workers] ([Name]);
             IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_ExpenseCategories_Name')
@@ -179,7 +195,8 @@ public static class ReferenceDataBootstrapper
             FROM (
                 SELECT DISTINCT LTRIM(RTRIM([Category])) AS [Name]
                 FROM [dbo].[Products]
-                WHERE NULLIF(LTRIM(RTRIM([Category])), N'') IS NOT NULL
+                WHERE [CategoryId] IS NULL
+                    AND NULLIF(LTRIM(RTRIM([Category])), N'') IS NOT NULL
             ) names
             WHERE NOT EXISTS (
                 SELECT 1 FROM [dbo].[Categories] category WHERE category.[Name] = names.[Name]
@@ -209,6 +226,7 @@ public static class ReferenceDataBootstrapper
                 FROM [dbo].[Operations] operation
                 WHERE operation.[TypeCode] IN (N'Purchase', N'Sale')
                     AND operation.[IsDeleted] = 0
+                    AND operation.[ProductCategoryId] IS NULL
                     AND NULLIF(LTRIM(RTRIM(operation.[Category])), N'') IS NOT NULL
             ) names
             WHERE NOT EXISTS (
@@ -225,6 +243,7 @@ public static class ReferenceDataBootstrapper
                 FROM [dbo].[Operations] operation
                 WHERE operation.[TypeCode] = N'Expense'
                     AND operation.[IsDeleted] = 0
+                    AND operation.[ExpenseCategoryId] IS NULL
                     AND NULLIF(LTRIM(RTRIM(operation.[Category])), N'') IS NOT NULL
             ) names
             WHERE NOT EXISTS (
@@ -293,6 +312,8 @@ public static class ReferenceDataBootstrapper
                 ALTER TABLE [dbo].[Operations] DROP CONSTRAINT [CK_Operations_RepaymentCreditZero];
             IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_SupplierType')
                 ALTER TABLE [dbo].[Operations] DROP CONSTRAINT [CK_Operations_SupplierType];
+            IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_CustomerType')
+                ALTER TABLE [dbo].[Operations] DROP CONSTRAINT [CK_Operations_CustomerType];
             IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_WorkerType')
                 ALTER TABLE [dbo].[Operations] DROP CONSTRAINT [CK_Operations_WorkerType];
             IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Operations_ExpenseCategoryType')
@@ -306,6 +327,8 @@ public static class ReferenceDataBootstrapper
             ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_SupplierType]
                 CHECK ([SupplierId] IS NULL OR [TypeCode] = N'Purchase'
                     OR ([TypeCode] = N'Repayment' AND [OperationCategoryId] IS NOT NULL));
+            ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_CustomerType]
+                CHECK ([CustomerId] IS NULL OR [TypeCode] = N'Sale');
             ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_WorkerType]
                 CHECK ([WorkerId] IS NULL OR ([TypeCode] = N'Withdrawal' AND [OperationCategoryId] IS NOT NULL));
             ALTER TABLE [dbo].[Operations] ADD CONSTRAINT [CK_Operations_ExpenseCategoryType]

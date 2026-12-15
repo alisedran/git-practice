@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 
 namespace Plant_Nursery.Models;
 
@@ -47,6 +48,7 @@ public sealed class Operation
     [MaxLength(32)]
     public string TypeCode { get; set; } = OperationTypeCodes.Sale;
 
+    [ValidateNever]
     public OperationTypeDefinition OperationTypeDefinition { get; set; } = null!;
 
     // تاريخ القيد ويمنع إنشاء أو تعديل سجل بتاريخ مستقبلي.
@@ -67,6 +69,10 @@ public sealed class Operation
     public int? SupplierId { get; set; }
 
     public Supplier? Supplier { get; set; }
+
+    public int? CustomerId { get; set; }
+
+    public Customer? Customer { get; set; }
 
     public int? WorkerId { get; set; }
 

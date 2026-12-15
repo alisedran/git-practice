@@ -178,7 +178,7 @@
     recognition.lang = "ar-SA";
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
-    status.textContent = "حدد الحقل أولًا، ثم اضغط إملاء. قد يعالج المتصفح الصوت عبر خدمته.";
+    status.textContent = "";
 
     recognition.onstart = function () {
         isListening = true;

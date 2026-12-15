@@ -319,6 +319,11 @@ public sealed class DailyOperationsController(PlantNurseryDbContext db) : Contro
                     ? !workerChanged && !string.IsNullOrWhiteSpace(operation.Party)
                         ? operation.Party
                         : await db.Workers.Where(x => x.Id == row.WorkerId.Value).Select(x => x.Name).SingleAsync()
+                    : operation.CustomerId.HasValue
+                        ? operation.Party ?? await db.Customers
+                            .Where(x => x.Id == operation.CustomerId.Value)
+                            .Select(x => x.Name)
+                            .SingleAsync()
                     : null;
         }
 

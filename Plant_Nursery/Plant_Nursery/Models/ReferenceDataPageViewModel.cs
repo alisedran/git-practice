@@ -6,6 +6,8 @@ public sealed class ReferenceDataPageViewModel
 
     public List<Supplier> Suppliers { get; set; } = [];
 
+    public List<Customer> Customers { get; set; } = [];
+
     public List<Worker> Workers { get; set; } = [];
 
     public List<ExpenseCategory> ExpenseCategories { get; set; } = [];

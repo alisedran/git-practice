@@ -50,7 +50,7 @@
                     <th scope="col">آجل</th>
                     <th scope="col">تابي</th>
                     <th scope="col">تمارا</th>
-                    <th scope="col">تصنيف أو طرف (اختياري)</th>
+                    <th scope="col" class="daily-reference-column" hidden>تصنيف أو طرف (اختياري)</th>
                     <th scope="col">التفاصيل</th>
                 </tr>
             </thead>
@@ -103,7 +103,7 @@
                                 <input asp-for="Rows[index].TamaraAmount" type="number" step="0.01" min="0" disabled aria-label="@($"{row.Label} - تمارا غير متاح")" />
                             }
                         </td>
-                        <td data-label="تصنيف أو طرف">
+                        <td data-label="تصنيف أو طرف" class="daily-reference-column" hidden>
                             @if (row.Type == OperationType.Purchase)
                             {
                                 <label for="Rows_@(index)__SupplierId">المورد إذا كانت العملية لمورد واحد</label>

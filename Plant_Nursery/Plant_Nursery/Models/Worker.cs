@@ -11,6 +11,10 @@ public sealed class Worker
     [MaxLength(200)]
     public string Name { get; set; } = string.Empty;
 
+    [Display(Name = "رقم الجوال")]
+    [MaxLength(30)]
+    public string? PhoneNumber { get; set; }
+
     public bool IsActive { get; set; } = true;
 
     public ICollection<Operation> Operations { get; set; } = new List<Operation>();

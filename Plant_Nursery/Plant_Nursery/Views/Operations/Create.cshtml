@@ -13,7 +13,7 @@
     </div>
     <div class="form-heading-actions">
         <button type="submit" form="operation-form" class="header-save-button">حفظ العملية</button>
-        <button id="voice-input-button" class="voice-input-button" type="button" aria-controls="operation-form" aria-describedby="voice-input-status">
+        <button id="voice-input-button" class="voice-input-button" type="button" aria-controls="operation-form" aria-describedby="voice-input-status" hidden="@(Model.Type == OperationType.Purchase)">
             <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm-7-3a7 7 0 0 0 14 0M12 18v4m-4 0h8"/>
             </svg>
@@ -40,8 +40,8 @@
 </header>
 <form id="operation-form" method="post" class="form-grid operation-form">
     @Html.AntiForgeryToken()
-    <div asp-validation-summary="ModelOnly" class="errors"></div>
-    <div id="voice-input-status" class="voice-input-status" role="status" aria-live="polite"></div>
+    <div asp-validation-summary="All" class="errors" role="alert"></div>
+    <div id="voice-input-status" class="voice-input-status" role="status" aria-live="polite" hidden="@(Model.Type == OperationType.Purchase)"></div>
     @* النوع مخفي؛ النوع القادم محدد من بطاقة العملية في الشاشة الرئيسية، ولا يحتاج المستخدم اختياره يدويًا. *@
     <input type="hidden" name="Type" value="@Model.TypeCode" id="operation-type" />
 
@@ -63,7 +63,7 @@
         </div>
     </div>
 
-    <div class="field-row">
+    <div class="field-row" id="party-group">
         <label asp-for="Party" id="party-label">الطرف</label>
         <div class="field-control">
             <input asp-for="Party" id="party-field" />
@@ -75,17 +75,27 @@
         <label asp-for="SupplierId">المورد المسجل</label>
         <div class="field-control">
             <select asp-for="SupplierId" asp-items="ViewBag.SupplierOptions" id="supplier-field">
-                <option value="">اختر المورد (اختياري)</option>
+                <option value="">اختر المورد</option>
             </select>
             <span asp-validation-for="SupplierId" class="errors"></span>
         </div>
     </div>
 
+    <div class="field-row" id="customer-group" style="display:none">
+        <label asp-for="CustomerId">العميل المسجل</label>
+        <div class="field-control">
+            <select asp-for="CustomerId" asp-items="ViewBag.CustomerOptions" id="customer-field">
+                <option value="">اختر العميل (اختياري)</option>
+            </select>
+            <span asp-validation-for="CustomerId" class="errors"></span>
+        </div>
+    </div>
+
     <div class="field-row" id="worker-group" style="display:none">
-        <label asp-for="WorkerId">العامل المسجل</label>
+        <label asp-for="WorkerId"><span class="required-marker">*</span> العامل</label>
         <div class="field-control">
             <select asp-for="WorkerId" asp-items="ViewBag.WorkerOptions" id="worker-field">
-                <option value="">اختر العامل (اختياري)</option>
+                <option value="">اختر العامل</option>
             </select>
             <span asp-validation-for="WorkerId" class="errors"></span>
         </div>
@@ -246,14 +256,45 @@
             const categoryCode = categoryOption ? categoryOption.dataset.categoryCode : "";
             const supplierGroup = document.getElementById("supplier-group");
             const workerGroup = document.getElementById("worker-group");
+            const customerGroup = document.getElementById("customer-group");
+            const partyGroup = document.getElementById("party-group");
+            const supplierField = document.getElementById("supplier-field");
+            const workerField = document.getElementById("worker-field");
+            const customerField = document.getElementById("customer-field");
             const showSupplier = type === "Purchase" || (type === "Repayment" && categoryCode === operationCategoryCodes.supplierRepayment);
             const showWorker = type === "Withdrawal" && categoryCode === operationCategoryCodes.workerWithdrawal;
+            const showCustomer = type === "Sale";
             supplierGroup.style.display = showSupplier ? "" : "none";
             workerGroup.style.display = showWorker ? "" : "none";
-            if (!showSupplier) document.getElementById("supplier-field").value = "";
-            if (!showWorker) document.getElementById("worker-field").value = "";
+            customerGroup.style.display = showCustomer ? "" : "none";
+            partyGroup.style.display = type === "Expense" ? "" : "none";
+            document.getElementById("voice-input-button").hidden = type === "Purchase";
+            document.getElementById("voice-input-status").hidden = type === "Purchase";
+            supplierField.required = showSupplier;
+            workerField.required = showWorker;
+            supplierField.setCustomValidity("");
+            workerField.setCustomValidity("");
+            document.getElementById("supplier-group").querySelector("label").innerHTML =
+                type === "Purchase" ? '<span class="required-marker">*</span> المورد المسجل' : '<span class="required-marker">*</span> المورد';
+            if (!showSupplier) supplierField.value = "";
+            if (!showWorker) workerField.value = "";
+            if (!showCustomer) customerField.value = "";
         }
 
+        document.getElementById("supplier-field").addEventListener("invalid", function () {
+            this.setCustomValidity(document.getElementById("operation-type").value === "Purchase"
+                ? "اختر موردًا مسجلًا لإتمام الشراء."
+                : "اختر المورد الذي تم تسديده.");
+        });
+        document.getElementById("supplier-field").addEventListener("change", function () {
+            this.setCustomValidity("");
+        });
+        document.getElementById("worker-field").addEventListener("invalid", function () {
+            this.setCustomValidity("اختر العامل المسحوب له.");
+        });
+        document.getElementById("worker-field").addEventListener("change", function () {
+            this.setCustomValidity("");
+        });
         document.getElementById("category-field").addEventListener("change", updateReferenceFields);
         document.querySelector(".form-grid").addEventListener("submit", function (event) {
             const cashField = document.getElementById("cash-field");

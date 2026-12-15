@@ -27,6 +27,8 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
 
     public DbSet<Supplier> Suppliers => Set<Supplier>();
 
+    public DbSet<Customer> Customers => Set<Customer>();
+
     public DbSet<Worker> Workers => Set<Worker>();
 
     public DbSet<ExpenseCategory> ExpenseCategories => Set<ExpenseCategory>();
@@ -53,7 +55,11 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
         builder.Entity<MonthlyExpenseDefault>().Property(x => x.Amount).HasPrecision(18, 2);
         builder.Entity<Category>().Property(x => x.Name).HasMaxLength(100).IsRequired();
         builder.Entity<Supplier>().Property(x => x.Name).HasMaxLength(200).IsRequired();
+        builder.Entity<Customer>().Property(x => x.Name).HasMaxLength(200).IsRequired();
         builder.Entity<Worker>().Property(x => x.Name).HasMaxLength(200).IsRequired();
+        builder.Entity<Supplier>().Property(x => x.PhoneNumber).HasMaxLength(30);
+        builder.Entity<Customer>().Property(x => x.PhoneNumber).HasMaxLength(30);
+        builder.Entity<Worker>().Property(x => x.PhoneNumber).HasMaxLength(30);
         builder.Entity<ExpenseCategory>().Property(x => x.Name).HasMaxLength(100).IsRequired();
         builder.Entity<OperationTypeDefinition>().Property(x => x.Code).HasMaxLength(32).IsRequired();
         builder.Entity<OperationTypeDefinition>().Property(x => x.Name).HasMaxLength(100).IsRequired();
@@ -90,6 +96,12 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
             .HasForeignKey(x => x.SupplierId)
             .OnDelete(DeleteBehavior.Restrict);
         builder.Entity<Operation>().HasIndex(x => x.SupplierId);
+        builder.Entity<Operation>()
+            .HasOne(x => x.Customer)
+            .WithMany(x => x.Operations)
+            .HasForeignKey(x => x.CustomerId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<Operation>().HasIndex(x => x.CustomerId);
         builder.Entity<Operation>()
             .HasOne(x => x.Worker)
             .WithMany(x => x.Operations)
@@ -149,6 +161,7 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
             t.HasCheckConstraint("CK_Operations_Category_NotEmpty", "LTRIM(RTRIM([Category])) <> ''");
             t.HasCheckConstraint("CK_Operations_RepaymentCreditZero", "[TypeCode] NOT IN (N'Withdrawal', N'Repayment') OR [CreditAmount] = 0");
             t.HasCheckConstraint("CK_Operations_SupplierType", "[SupplierId] IS NULL OR [TypeCode] = N'Purchase' OR ([TypeCode] = N'Repayment' AND [OperationCategoryId] IS NOT NULL)");
+            t.HasCheckConstraint("CK_Operations_CustomerType", "[CustomerId] IS NULL OR [TypeCode] = N'Sale'");
             t.HasCheckConstraint("CK_Operations_WorkerType", "[WorkerId] IS NULL OR ([TypeCode] = N'Withdrawal' AND [OperationCategoryId] IS NOT NULL)");
             t.HasCheckConstraint("CK_Operations_ExpenseCategoryType", "[ExpenseCategoryId] IS NULL OR [TypeCode] = N'Expense'");
         });
@@ -163,6 +176,8 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
         });
         builder.Entity<Supplier>().ToTable(t =>
             t.HasCheckConstraint("CK_Suppliers_Name_NotEmpty", "LTRIM(RTRIM([Name])) <> ''"));
+        builder.Entity<Customer>().ToTable(t =>
+            t.HasCheckConstraint("CK_Customers_Name_NotEmpty", "LTRIM(RTRIM([Name])) <> ''"));
         builder.Entity<Worker>().ToTable(t =>
             t.HasCheckConstraint("CK_Workers_Name_NotEmpty", "LTRIM(RTRIM([Name])) <> ''"));
         builder.Entity<ExpenseCategory>().ToTable(t =>
@@ -185,6 +200,7 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
 
         builder.Entity<Product>().HasIndex(x => x.Name).IsUnique();
         builder.Entity<Category>().HasIndex(x => x.Name).IsUnique();
+        builder.Entity<Customer>().HasIndex(x => x.Name).IsUnique();
         builder.Entity<OperationTypeDefinition>().HasIndex(x => x.Name).IsUnique();
         builder.Entity<OperationTypeDefinition>().HasIndex(x => x.LegacyValue).IsUnique().HasFilter("[LegacyValue] IS NOT NULL");
         builder.Entity<OperationTypeDefinition>().HasIndex(x => x.SortOrder);

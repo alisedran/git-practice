@@ -38,6 +38,9 @@ public sealed class ReferenceDataController(PlantNurseryDbContext db) : Controll
             Suppliers = await db.Suppliers.AsNoTracking()
                 .OrderBy(x => x.Name)
                 .ToListAsync(cancellationToken),
+            Customers = await db.Customers.AsNoTracking()
+                .OrderBy(x => x.Name)
+                .ToListAsync(cancellationToken),
             Workers = await db.Workers.AsNoTracking()
                 .OrderBy(x => x.Name)
                 .ToListAsync(cancellationToken),
@@ -69,16 +72,10 @@ public sealed class ReferenceDataController(PlantNurseryDbContext db) : Controll
             "Value",
             "Name");
         ViewBag.MonthNames = MonthNames;
-        ViewBag.NextExpenseCategorySortOrder = model.ExpenseCategories.Count == 0
-            ? 0
-            : model.ExpenseCategories.Max(x => x.SortOrder) + 1;
         ViewBag.OperationTypeOptions = new SelectList(
             model.OperationTypes.Where(x => x.Code is OperationTypeCodes.Withdrawal or OperationTypeCodes.Repayment),
             nameof(OperationTypeDefinition.Code),
             nameof(OperationTypeDefinition.Name));
-        ViewBag.NextProductCategorySortOrder = model.ProductCategories.Count == 0
-            ? 0
-            : model.ProductCategories.Max(x => x.SortOrder) + 1;
         ViewBag.NextOperationCategorySortOrder = model.OperationCategories.Count == 0
             ? 0
             : model.OperationCategories.Max(x => x.SortOrder) + 1;
@@ -90,7 +87,6 @@ public sealed class ReferenceDataController(PlantNurseryDbContext db) : Controll
     public async Task<IActionResult> SaveProductCategory(
         int? id,
         string? name,
-        int sortOrder,
         bool isActive = false,
         CancellationToken cancellationToken = default)
     {
@@ -99,11 +95,6 @@ public sealed class ReferenceDataController(PlantNurseryDbContext db) : Controll
         {
             return Fail("اسم تصنيف المنتجات مطلوب");
         }
-        if (sortOrder < 0)
-        {
-            return Fail("ترتيب التصنيف يجب أن يكون صفرًا أو أكبر");
-        }
-
         var category = id.HasValue
             ? await db.Categories.SingleOrDefaultAsync(x => x.Id == id.Value, cancellationToken)
             : new Category();
@@ -124,10 +115,16 @@ public sealed class ReferenceDataController(PlantNurseryDbContext db) : Controll
         }
 
         category.Name = normalizedName;
-        category.SortOrder = sortOrder;
         category.IsActive = isActive;
         if (!id.HasValue)
         {
+            var maxSortOrder = await db.Categories.AsNoTracking()
+                .MaxAsync(x => (int?)x.SortOrder, cancellationToken);
+            if (maxSortOrder == int.MaxValue)
+            {
+                return Fail("تعذر إضافة التصنيف لبلوغ الحد الأقصى للترتيب");
+            }
+            category.SortOrder = maxSortOrder.HasValue ? maxSortOrder.Value + 1 : 0;
             db.Categories.Add(category);
         }
         return await SaveAndRedirectAsync("تم حفظ تصنيف المنتجات", cancellationToken);
@@ -135,12 +132,24 @@ public sealed class ReferenceDataController(PlantNurseryDbContext db) : Controll
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveSupplier(int? id, string? name, bool isActive = false, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> SaveSupplier(int? id, string? name, string? phoneNumber, bool isActive = false, CancellationToken cancellationToken = default)
     {
+        if (!ModelState.IsValid)
+        {
+            return Fail("تحقق من بيانات المورد المدخلة");
+        }
         var normalizedName = NormalizeName(name);
         if (normalizedName is null)
         {
             return Fail("اسم المورد مطلوب");
+        }
+        if (normalizedName.Length > 200)
+        {
+            return Fail("اسم المورد يجب ألا يتجاوز 200 محرف");
+        }
+        if (phoneNumber?.Trim().Length > 30)
+        {
+            return Fail("رقم الجوال يجب ألا يتجاوز 30 محرفًا");
         }
 
         var supplier = id.HasValue
@@ -156,6 +165,7 @@ public sealed class ReferenceDataController(PlantNurseryDbContext db) : Controll
         }
 
         supplier.Name = normalizedName;
+        supplier.PhoneNumber = NormalizeName(phoneNumber);
         supplier.IsActive = isActive;
         if (!id.HasValue)
         {
@@ -166,12 +176,73 @@ public sealed class ReferenceDataController(PlantNurseryDbContext db) : Controll
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveWorker(int? id, string? name, bool isActive = false, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> SaveCustomer(
+        int? id,
+        string? name,
+        string? phoneNumber,
+        bool isActive = false,
+        CancellationToken cancellationToken = default)
     {
+        if (!ModelState.IsValid)
+        {
+            return Fail("تحقق من بيانات العميل المدخلة");
+        }
+        var normalizedName = NormalizeName(name);
+        if (normalizedName is null)
+        {
+            return Fail("اسم العميل مطلوب");
+        }
+        if (normalizedName.Length > 200)
+        {
+            return Fail("اسم العميل يجب ألا يتجاوز 200 محرف");
+        }
+        if (phoneNumber?.Trim().Length > 30)
+        {
+            return Fail("رقم الجوال يجب ألا يتجاوز 30 محرفًا");
+        }
+
+        var customer = id.HasValue
+            ? await db.Customers.SingleOrDefaultAsync(x => x.Id == id.Value, cancellationToken)
+            : new Customer();
+        if (customer is null)
+        {
+            return NotFound();
+        }
+        if (await db.Customers.AnyAsync(x => x.Id != customer.Id && x.Name == normalizedName, cancellationToken))
+        {
+            return Fail("اسم العميل مستخدم مسبقًا");
+        }
+
+        customer.Name = normalizedName;
+        customer.PhoneNumber = NormalizeName(phoneNumber);
+        customer.IsActive = isActive;
+        if (!id.HasValue)
+        {
+            db.Customers.Add(customer);
+        }
+        return await SaveAndRedirectAsync("تم حفظ بيانات العميل", cancellationToken);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveWorker(int? id, string? name, string? phoneNumber, bool isActive = false, CancellationToken cancellationToken = default)
+    {
+        if (!ModelState.IsValid)
+        {
+            return Fail("تحقق من بيانات العامل المدخلة");
+        }
         var normalizedName = NormalizeName(name);
         if (normalizedName is null)
         {
             return Fail("اسم العامل مطلوب");
+        }
+        if (normalizedName.Length > 200)
+        {
+            return Fail("اسم العامل يجب ألا يتجاوز 200 محرف");
+        }
+        if (phoneNumber?.Trim().Length > 30)
+        {
+            return Fail("رقم الجوال يجب ألا يتجاوز 30 محرفًا");
         }
 
         var worker = id.HasValue
@@ -187,6 +258,7 @@ public sealed class ReferenceDataController(PlantNurseryDbContext db) : Controll
         }
 
         worker.Name = normalizedName;
+        worker.PhoneNumber = NormalizeName(phoneNumber);
         worker.IsActive = isActive;
         if (!id.HasValue)
         {
@@ -200,7 +272,6 @@ public sealed class ReferenceDataController(PlantNurseryDbContext db) : Controll
     public async Task<IActionResult> SaveExpenseCategory(
         int? id,
         string? name,
-        int sortOrder,
         bool isActive = false,
         CancellationToken cancellationToken = default)
     {
@@ -209,11 +280,6 @@ public sealed class ReferenceDataController(PlantNurseryDbContext db) : Controll
         {
             return Fail("اسم تصنيف المصروف مطلوب");
         }
-        if (sortOrder < 0)
-        {
-            return Fail("ترتيب التصنيف يجب أن يكون صفرًا أو أكبر");
-        }
-
         var category = id.HasValue
             ? await db.ExpenseCategories.SingleOrDefaultAsync(x => x.Id == id.Value, cancellationToken)
             : new ExpenseCategory();
@@ -233,10 +299,16 @@ public sealed class ReferenceDataController(PlantNurseryDbContext db) : Controll
         }
 
         category.Name = normalizedName;
-        category.SortOrder = sortOrder;
         category.IsActive = isActive;
         if (!id.HasValue)
         {
+            var maxSortOrder = await db.ExpenseCategories.AsNoTracking()
+                .MaxAsync(x => (int?)x.SortOrder, cancellationToken);
+            if (maxSortOrder == int.MaxValue)
+            {
+                return Fail("تعذر إضافة التصنيف لبلوغ الحد الأقصى للترتيب");
+            }
+            category.SortOrder = maxSortOrder.HasValue ? maxSortOrder.Value + 1 : 0;
             db.ExpenseCategories.Add(category);
         }
         return await SaveAndRedirectAsync("تم حفظ تصنيف المصروف", cancellationToken);
@@ -435,13 +507,28 @@ public sealed class ReferenceDataController(PlantNurseryDbContext db) : Controll
         }
 
         TempData["Success"] = successMessage;
-        return RedirectToAction(nameof(Index));
+        return RedirectToCurrentTab();
     }
 
     private IActionResult Fail(string message)
     {
         TempData["Error"] = message;
-        return RedirectToAction(nameof(Index));
+        return RedirectToCurrentTab();
+    }
+
+    private IActionResult RedirectToCurrentTab()
+    {
+        var tab = ControllerContext.ActionDescriptor.ActionName switch
+        {
+            nameof(SaveProductCategory) => "product-categories-tab",
+            nameof(SaveSupplier) => "suppliers-tab",
+            nameof(SaveCustomer) => "customers-tab",
+            nameof(SaveWorker) => "workers-tab",
+            nameof(SaveExpenseCategory) => "expense-categories-tab",
+            nameof(SaveMonthlyDefault) => "monthly-defaults-tab",
+            _ => null
+        };
+        return RedirectToAction(nameof(Index), new { tab });
     }
 
     private static string? NormalizeName(string? name)
