@@ -26,7 +26,7 @@
             <strong>@supplierClosingTotal.ToString("N2")</strong>
         </article>
         <article class="financial-period-metric">
-            <span>استحقاقات العملاء الختامية</span>
+            <span>مديونية العملاء الختامية</span>
             <strong>@customerClosingTotal.ToString("N2")</strong>
         </article>
         <article class="financial-period-metric">
@@ -49,10 +49,13 @@
     }
 
     <nav class="financial-period-toolbar" aria-label="إجراءات الفترة">
-        <a class="report-button" href="/FinancialPeriods?year=@period.FinancialYear.Year">العودة إلى الفترات</a>
+        <a class="report-button period-back-button" href="/FinancialPeriods?year=@period.FinancialYear.Year">
+            <span aria-hidden="true">→</span>
+            العودة إلى الفترات
+        </a>
         @if (canEdit)
         {
-            <form method="post" action="/FinancialPeriods/ClosePeriod" onsubmit="return confirm('سيتم قفل التعديل على هذه الفترة. هل تريد المتابعة؟');">
+            <form method="post" action="/FinancialPeriods/ClosePeriod" data-confirm="سيتم قفل التعديل على هذه الفترة. هل تريد المتابعة؟">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="id" value="@period.Id" />
                 <button type="submit" class="report-button">إغلاق الفترة</button>
@@ -198,7 +201,7 @@
     </section>
 
     <section class="summary-frame">
-        <div class="frame-heading"><h2>استحقاقات العملاء</h2></div>
+        <div class="frame-heading"><h2>مديونية العملاء</h2></div>
         @if (canEdit)
         {
             <form method="post" action="/FinancialPeriods/SaveCustomerBalance" class="reference-data-add">

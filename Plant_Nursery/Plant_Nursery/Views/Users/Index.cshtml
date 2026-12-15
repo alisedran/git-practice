@@ -95,9 +95,9 @@
                                 <a href="/Users/ChangePassword/@user.Id" class="table-action edit-action">كلمة المرور</a>
                                 @if (user.UserName != "admin")
                                 {
-                                    <form method="post" action="/Users/Delete/@user.Id" class="inline-form">
+                                    <form method="post" action="/Users/Delete/@user.Id" class="inline-form" data-confirm="هل تريد حذف المستخدم؟">
                                         @Html.AntiForgeryToken()
-                                        <button type="submit" class="table-action danger" onclick="return confirm('هل تريد حذف المستخدم؟')">حذف</button>
+                                        <button type="submit" class="table-action danger">حذف</button>
                                     </form>
                                 }
                             </div>

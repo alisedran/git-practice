@@ -3569,6 +3569,168 @@ body :is(
     background: #f8faf7;
 }
 
+.financial-period-select,
+.financial-year-select {
+    min-width: 210px;
+    min-height: 44px;
+    padding: 9px 42px 9px 14px;
+    border: 1px solid #cbd8c7;
+    border-radius: 10px;
+    background-color: #fff;
+    background-image: linear-gradient(45deg, transparent 50%, #55705d 50%), linear-gradient(135deg, #55705d 50%, transparent 50%);
+    background-position: calc(100% - 18px) 19px, calc(100% - 13px) 19px;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+    color: #26352b;
+    font: inherit;
+    font-weight: 700;
+    appearance: none;
+}
+
+.financial-period-select:focus,
+.financial-year-select:focus {
+    outline: none;
+    border-color: #5b8c63;
+    box-shadow: 0 0 0 3px rgba(57, 116, 73, 0.13);
+}
+
+.financial-period-toolbar .period-back-button,
+.period-back-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
+    border-radius: 10px;
+}
+
+.period-back-button span {
+    display: grid;
+    width: 26px;
+    height: 26px;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.16);
+}
+
+.open-period-alert {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 12px;
+    margin: 14px 0;
+    padding: 14px 16px;
+    border: 1px solid #edc66c;
+    border-right: 5px solid #d79a22;
+    border-radius: 12px;
+    background: #fff9e8;
+    color: #5d4717;
+}
+
+.open-period-alert-icon {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    border-radius: 50%;
+    background: #d79a22;
+    color: #fff;
+    font-size: 21px;
+    font-weight: 800;
+}
+
+.open-period-alert div:nth-child(2) {
+    display: grid;
+    gap: 3px;
+}
+
+.open-period-alert strong {
+    font-size: 15px;
+}
+
+.open-period-alert span {
+    color: #74602f;
+    font-size: 13px;
+}
+
+.system-confirm-dialog {
+    width: min(430px, calc(100vw - 32px));
+    padding: 0;
+    border: 0;
+    border-radius: 16px;
+    background: transparent;
+    box-shadow: 0 22px 55px rgba(31, 48, 36, 0.28);
+}
+
+.system-confirm-dialog::backdrop {
+    background: rgba(27, 45, 34, 0.48);
+    backdrop-filter: blur(3px);
+}
+
+.system-confirm-card {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 24px;
+    border: 1px solid #dde7da;
+    border-radius: 16px;
+    background: #fff;
+    text-align: center;
+}
+
+.system-confirm-card h2 {
+    margin: 2px 0 0;
+    color: #26352b;
+}
+
+.system-confirm-card p {
+    margin: 0 0 6px;
+    color: #5d695f;
+    line-height: 1.7;
+}
+
+.system-confirm-icon {
+    display: grid;
+    width: 48px;
+    height: 48px;
+    place-items: center;
+    border-radius: 50%;
+    background: #f5e5bf;
+    color: #9a6811;
+    font-size: 25px;
+    font-weight: 800;
+}
+
+.system-confirm-actions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+}
+
+.report-danger-button {
+    border-color: #a94a45;
+    background: #a94a45;
+    color: #fff;
+}
+
+@media (max-width: 900px) {
+    .open-period-alert {
+        grid-template-columns: auto 1fr;
+    }
+
+    .open-period-alert .report-button {
+        grid-column: 1 / -1;
+        justify-self: stretch;
+        text-align: center;
+    }
+
+    .financial-period-select,
+    .financial-year-select {
+        width: 100%;
+        min-width: 0;
+    }
+}
+
 .financial-period-reopen input,
 .inline-balance-form input {
     box-sizing: border-box;

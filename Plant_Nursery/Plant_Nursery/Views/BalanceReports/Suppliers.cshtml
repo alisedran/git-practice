@@ -14,7 +14,7 @@
 
     <form method="get" class="report-toolbar">
         <label for="periodId">الفترة المالية</label>
-        <select id="periodId" name="periodId" required>
+        <select id="periodId" name="periodId" class="financial-period-select" required>
             @foreach (var period in Model.Periods)
             {
                 <option value="@period.Id" selected="@(period.Id == Model.SelectedPeriodId)">

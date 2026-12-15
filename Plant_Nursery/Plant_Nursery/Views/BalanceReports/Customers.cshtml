@@ -1,20 +1,20 @@
 @model CustomerBalanceReportViewModel
 @{
-    ViewData["Title"] = "استحقاقات العملاء";
+    ViewData["Title"] = "مديونية العملاء";
     var selectedPeriod = Model.Periods.FirstOrDefault(x => x.Id == Model.SelectedPeriodId);
 }
 
 <section class="report-page">
     <header class="report-heading">
         <div class="report-heading-copy">
-            <h1>استحقاقات العملاء</h1>
+            <h1>مديونية العملاء</h1>
             <p>الرصيد الافتتاحي والمبيعات الآجلة والتحصيلات ضمن الفترة المحددة.</p>
         </div>
     </header>
 
     <form method="get" class="report-toolbar">
         <label for="periodId">الفترة المالية</label>
-        <select id="periodId" name="periodId" required>
+        <select id="periodId" name="periodId" class="financial-period-select" required>
             @foreach (var period in Model.Periods)
             {
                 <option value="@period.Id" selected="@(period.Id == Model.SelectedPeriodId)">
@@ -39,7 +39,7 @@
             </div>
             @if (Model.Rows.Count == 0)
             {
-                <div class="report-empty-state"><strong>لا توجد استحقاقات مسجلة لهذه الفترة</strong></div>
+                <div class="report-empty-state"><strong>لا توجد مديونية مسجلة لهذه الفترة</strong></div>
             }
             else
             {

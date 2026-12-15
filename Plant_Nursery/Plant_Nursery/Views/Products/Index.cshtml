@@ -53,9 +53,9 @@
                             <a class="table-action edit-action" href="/Products/Edit/@product.Id">تعديل</a>
                             @if (User.IsInRole("مدير"))
                             {
-                                <form method="post" action="/Products/Delete/@product.Id" class="inline-form">
+                                <form method="post" action="/Products/Delete/@product.Id" class="inline-form" data-confirm="هل تريد حذف هذا السجل؟">
                                     @Html.AntiForgeryToken()
-                                    <button type="submit" class="table-action danger" onclick="return confirm('هل تريد حذف هذا السجل؟')">حذف</button>
+                                    <button type="submit" class="table-action danger">حذف</button>
                                 </form>
                             }
                         </div>

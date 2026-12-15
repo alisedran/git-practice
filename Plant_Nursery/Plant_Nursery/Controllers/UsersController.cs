@@ -105,19 +105,7 @@ public sealed class UsersController(
             selectedPermissions = model.Role switch
             {
                 "مدير" => PermissionNames.Labels.Keys.ToArray(),
-                _ =>
-                [
-                    PermissionNames.Operations,
-                    PermissionNames.Purchase,
-                    PermissionNames.Sale,
-                    PermissionNames.Expense,
-                    PermissionNames.Withdrawal,
-                    PermissionNames.Repayment,
-                    PermissionNames.CustomerCollection,
-                    PermissionNames.Products,
-                    PermissionNames.DailyReport,
-                    PermissionNames.MonthlyReport
-                ]
+                    _ => PermissionNames.DefaultEmployeePermissions.ToArray()
             };
         }
         await ReplaceUserPermissionsAsync(user, selectedPermissions);

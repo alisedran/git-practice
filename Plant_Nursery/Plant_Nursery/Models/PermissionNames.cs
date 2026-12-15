@@ -35,7 +35,7 @@ public static class PermissionNames
             [Expense] = "تسجيل المصروفات",
             [Withdrawal] = "تسجيل السحوبات",
             [Repayment] = "تسجيل التسديدات",
-            [CustomerCollection] = "تحصيل مستحقات العملاء",
+            [CustomerCollection] = "تحصيل مديونية العملاء",
             [FinancialPeriodsManage] = "إدارة الفترات المالية",
             [DailyOperations] = "العمليات اليومية",
             [Bank2] = "بنك 2",
@@ -44,6 +44,20 @@ public static class PermissionNames
             [MonthlyReport] = "التقرير الشهري",
             [Users] = "الأدوار والمستخدمون"
         };
+
+    public static readonly IReadOnlyList<string> DefaultEmployeePermissions =
+    [
+        Operations,
+        Purchase,
+        Sale,
+        Expense,
+        Withdrawal,
+        Repayment,
+        CustomerCollection,
+        Products,
+        DailyReport,
+        MonthlyReport
+    ];
 
     public static bool HasPermission(ClaimsPrincipal user, string permission)
     {

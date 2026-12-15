@@ -7,6 +7,20 @@
 }
 
 <section class="list-page operations-list-page">
+    @if (!(ViewBag.CanWriteInPeriod is bool canWriteInPeriod && canWriteInPeriod))
+    {
+        <div class="open-period-alert" role="alert">
+            <div class="open-period-alert-icon" aria-hidden="true">!</div>
+            <div>
+                <strong>لا توجد فترة مالية مفتوحة حاليًا</strong>
+                <span>لا يمكن تسجيل أو تعديل العمليات التشغيلية قبل فتح فترة مالية من شاشة إدارة الفترات.</span>
+            </div>
+            @if (Plant_Nursery.Models.PermissionNames.HasPermission(User, Plant_Nursery.Models.PermissionNames.FinancialPeriodsManage))
+            {
+                <a class="report-button report-primary-button" href="/FinancialPeriods">إدارة الفترات المالية</a>
+            }
+        </div>
+    }
     <header class="list-page-heading">
         <div>
             <h1>سجل العمليات</h1>
@@ -95,9 +109,9 @@
                             }
                             @if (User.IsInRole("مدير") && item.FinancialPeriod.IsOpen)
                             {
-                                <form method="post" action="/Operations/Delete/@item.Id" class="inline-form">
+                                <form method="post" action="/Operations/Delete/@item.Id" class="inline-form" data-confirm="هل تريد حذف هذه العملية؟">
                                     @Html.AntiForgeryToken()
-                                    <button type="submit" class="table-action danger" onclick="return confirm('هل تريد حذف هذه العملية؟')">حذف</button>
+                                    <button type="submit" class="table-action danger">حذف</button>
                                 </form>
                             }
                         </div>

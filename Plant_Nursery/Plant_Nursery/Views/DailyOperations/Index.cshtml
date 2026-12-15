@@ -24,6 +24,21 @@
     </div>
 </header>
 
+@if (!canWriteToSelectedPeriod)
+{
+    <div class="open-period-alert" role="alert">
+        <div class="open-period-alert-icon" aria-hidden="true">!</div>
+        <div>
+            <strong>لا توجد فترة مالية مفتوحة لهذا التاريخ</strong>
+            <span>لا يمكن تعديل العمليات اليومية خارج فترة مالية مفتوحة. يمكنك مراجعة البيانات بالقراءة فقط.</span>
+        </div>
+        @if (Plant_Nursery.Models.PermissionNames.HasPermission(User, Plant_Nursery.Models.PermissionNames.FinancialPeriodsManage))
+        {
+            <a class="report-button report-primary-button" href="/FinancialPeriods">إدارة الفترات المالية</a>
+        }
+    </div>
+}
+
 <form id="daily-date-navigation" method="get" action="/DailyOperations" class="daily-date-navigation">
     <label for="daily-operation-date">التاريخ</label>
     <input id="daily-operation-date"
@@ -269,9 +284,17 @@
             dateForm.requestSubmit();
         });
 
-        dateForm.addEventListener("submit", function (event) {
-            if (hasUnsavedChanges && !window.confirm("لديك تغييرات غير محفوظة. هل تريد تغيير التاريخ وفقدانها؟")) {
-                event.preventDefault();
+        dateForm.addEventListener("submit", async function (event) {
+            if (dateForm.dataset.confirmed === "true") {
+                delete dateForm.dataset.confirmed;
+                return;
+            }
+            if (!hasUnsavedChanges) return;
+            event.preventDefault();
+            if (await window.showSystemConfirm("لديك تغييرات غير محفوظة. هل تريد تغيير التاريخ وفقدانها؟")) {
+                dateForm.dataset.confirmed = "true";
+                dateForm.requestSubmit();
+            } else {
                 dateInput.value = selectedDate;
             }
         });

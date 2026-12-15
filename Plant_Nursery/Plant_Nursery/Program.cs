@@ -562,19 +562,7 @@ async Task EnsureUserPermissionsAsync(
     }
     else
     {
-        defaultPermissions.UnionWith(
-        [
-            PermissionNames.Operations,
-            PermissionNames.Purchase,
-            PermissionNames.Sale,
-            PermissionNames.Expense,
-            PermissionNames.Withdrawal,
-            PermissionNames.Repayment,
-            PermissionNames.CustomerCollection,
-            PermissionNames.Products,
-            PermissionNames.DailyReport,
-            PermissionNames.MonthlyReport
-        ]);
+        defaultPermissions.UnionWith(PermissionNames.DefaultEmployeePermissions);
     }
 
     foreach (var permission in defaultPermissions)
