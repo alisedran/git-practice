@@ -14,6 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="wwwroot\images\brand-mark.svg" LogicalName="PlantNursery.BrandMark.svg" />
     <Content Remove="deployment\appsettings.json" />
     <None Remove="deployment\appsettings.json" />
     <Content Remove="publish\**" />

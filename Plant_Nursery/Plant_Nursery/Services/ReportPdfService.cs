@@ -12,7 +12,7 @@ namespace Plant_Nursery.Services;
 public sealed class ReportPdfService
 {
     private static readonly CultureInfo NumberCulture = new("ar-SA");
-    private static readonly Color Green = Color.FromHex("#285935");
+    private static readonly Color Green = BrandPdf.Green;
     private static readonly Color LightGreen = Color.FromHex("#EDF4EA");
     private static readonly Color Border = Color.FromHex("#CBD8C6");
     private static readonly Color Text = Color.FromHex("#263229");
@@ -170,10 +170,7 @@ public sealed class ReportPdfService
                     {
                         column.Item().Row(row =>
                         {
-                            row.RelativeItem().AlignRight().Text("مشتل حقول الجنوب")
-                                .FontSize(20)
-                                .SemiBold()
-                                .FontColor(Green);
+                            row.RelativeItem().Element(BrandPdf.Compose);
                             row.RelativeItem().AlignLeft().Column(info =>
                             {
                                 info.Item().Text(title).FontSize(16).SemiBold().FontColor(Green);

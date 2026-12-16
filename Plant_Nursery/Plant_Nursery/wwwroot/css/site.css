@@ -203,18 +203,12 @@ h1 { margin-top: 0; color: var(--green-dark); }
     height: 58px;
     flex: 0 0 58px;
     border-radius: 18px;
-    background: var(--green);
-    color: white;
+    background: #f7f5ef;
     box-shadow: 0 8px 18px rgba(63, 125, 75, 0.18);
 }
-.login-showcase-brand .brand-mark svg {
+.login-showcase-brand .brand-mark img {
     width: 42px;
     height: 42px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 3;
-    stroke-linecap: round;
-    stroke-linejoin: round;
 }
 .login-showcase-copy {
     position: relative;
@@ -1252,9 +1246,9 @@ th { background: #edf3ea; }
 
 /* Refined form and brand system */
 :root {
-    --green: #397449;
-    --green-dark: #234f34;
-    --background: #f3f6f1;
+    --green: #657a58;
+    --green-dark: #405a40;
+    --background: #f7f5ef;
     --border: #dce5da;
     --form-shadow: 0 18px 48px rgba(35, 79, 52, 0.09);
     --focus-ring: 0 0 0 4px rgba(57, 116, 73, 0.13);
@@ -1301,9 +1295,9 @@ body {
     gap: 14px;
     min-height: 78px;
     padding: 14px 20px;
-    border: 1px solid #2d6541;
+    border: 1px solid #405a40;
     border-radius: 17px;
-    background: linear-gradient(115deg, #244f34, #397449 72%, #50865b);
+    background: linear-gradient(115deg, #405a40, #657a58 72%, #84936f);
     box-shadow: 0 12px 28px rgba(35, 79, 52, 0.18);
     color: #fff;
 }
@@ -1340,6 +1334,19 @@ body {
     color: #fff;
     font-size: 20px;
     font-weight: 800;
+}
+
+.welcome-brand-mark {
+    width: 45px;
+    height: 45px;
+    flex: 0 0 45px;
+    padding: 3px;
+    border-radius: 12px;
+    background: #f7f5ef;
+}
+
+.print-brand {
+    display: none;
 }
 
 .common-welcome .welcome-actions {
@@ -2727,14 +2734,9 @@ body {
     color: #2f738c;
 }
 
-.report-brand-mark svg {
+.report-brand-mark img {
     width: 40px;
     height: 40px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2.5;
-    stroke-linecap: round;
-    stroke-linejoin: round;
 }
 
 .report-heading-copy {
@@ -3241,7 +3243,7 @@ body {
         border-radius: 14px;
     }
 
-    .report-brand-mark svg {
+    .report-brand-mark img {
         width: 32px;
         height: 32px;
     }
@@ -3372,6 +3374,21 @@ body {
     .common-welcome,
     .report-toolbar {
         display: none !important;
+    }
+
+    .print-brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 10px;
+        border-bottom: 2px solid #405a40;
+        color: #405a40;
+        font-size: 18px;
+    }
+
+    .print-brand img {
+        width: 48px;
+        height: 48px;
     }
 
     .container:not(.login-container) {
