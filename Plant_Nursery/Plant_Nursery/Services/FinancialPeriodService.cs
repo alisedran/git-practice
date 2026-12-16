@@ -43,4 +43,57 @@ public sealed class FinancialPeriodService(PlantNurseryDbContext db)
             .Select(x => (int?)x.Id)
             .SingleOrDefaultAsync(cancellationToken);
     }
+
+    public async Task<decimal> GetOutstandingSupplierDebtTotalAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var period = await GetOpenPeriodAsync(cancellationToken);
+        if (period is null)
+        {
+            return 0m;
+        }
+
+        var openingBalances = await db.FinancialPeriodSupplierBalances.AsNoTracking()
+            .Where(x => x.FinancialPeriodId == period.Id)
+            .ToDictionaryAsync(x => x.SupplierId, x => x.OpeningBalance, cancellationToken);
+        var operations = await db.Operations.AsNoTracking()
+            .Where(x => x.FinancialPeriodId == period.Id
+                && !x.IsDeleted
+                && x.SupplierId.HasValue
+                && (x.TypeCode == OperationTypeCodes.Purchase
+                    || x.TypeCode == OperationTypeCodes.Repayment))
+            .Select(x => new
+            {
+                SupplierId = x.SupplierId!.Value,
+                x.TypeCode,
+                OperationCategoryCode = x.OperationCategory == null ? null : x.OperationCategory.Code,
+                x.CreditAmount,
+                x.CashAmount,
+                x.BankAmount,
+                x.TabbyAmount,
+                x.TamaraAmount
+            })
+            .ToListAsync(cancellationToken);
+        var operationTotals = operations
+            .GroupBy(x => x.SupplierId)
+            .ToDictionary(
+                group => group.Key,
+                group => (
+                    Purchases: group
+                        .Where(x => x.TypeCode == OperationTypeCodes.Purchase)
+                        .Sum(x => x.CreditAmount),
+                    Payments: group
+                        .Where(x => x.TypeCode == OperationTypeCodes.Repayment
+                            && x.OperationCategoryCode == OperationCategoryCodes.SupplierRepayment)
+                        .Sum(x => x.CashAmount + x.BankAmount + x.TabbyAmount + x.TamaraAmount)));
+        var supplierIds = openingBalances.Keys.Concat(operationTotals.Keys).Distinct();
+
+        return supplierIds.Sum(supplierId =>
+        {
+            var totals = operationTotals.GetValueOrDefault(supplierId);
+            return Math.Max(
+                0m,
+                openingBalances.GetValueOrDefault(supplierId) + totals.Purchases - totals.Payments);
+        });
+    }
 }

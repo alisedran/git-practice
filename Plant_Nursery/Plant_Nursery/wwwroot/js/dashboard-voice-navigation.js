@@ -30,8 +30,6 @@
     recognition.lang = "ar-SA";
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
-    status.textContent = "اضغط «أوامر صوتية» ثم انطق اسم بطاقة ظاهرة أو قل «خروج». قد يعالج المتصفح الصوت عبر خدمته.";
-
     recognition.onstart = function () {
         isListening = true;
         button.setAttribute("aria-pressed", "true");

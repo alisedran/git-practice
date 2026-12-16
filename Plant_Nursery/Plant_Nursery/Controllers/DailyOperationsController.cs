@@ -187,6 +187,14 @@ public sealed class DailyOperationsController(
             {
                 ModelState.AddModelError(string.Empty, "لا يمكن ربط مورد أو تصنيف مصروف بالسحوبات");
             }
+            if (row.Type == OperationType.OwnerSupport
+                && (row.SupplierId.HasValue
+                    || row.CustomerId.HasValue
+                    || row.WorkerId.HasValue
+                    || row.ExpenseCategoryId.HasValue))
+            {
+                ModelState.AddModelError(string.Empty, "دعم المتجر لا يرتبط بطرف أو تصنيف آخر");
+            }
             if (row.Type == OperationType.Withdrawal
                 && isWorkerWithdrawal
                 && row.WorkerId is null)
@@ -267,14 +275,15 @@ public sealed class DailyOperationsController(
 
         foreach (var row in model.Rows)
         {
-            if (row.Type == OperationType.Withdrawal && (row.TabbyAmount != 0 || row.TamaraAmount != 0))
+            if (row.Type is OperationType.Withdrawal or OperationType.OwnerSupport
+                && (row.TabbyAmount != 0 || row.TamaraAmount != 0))
             {
-                ModelState.AddModelError(string.Empty, "تابي وتمارا غير متاحين للسحوبات");
+                ModelState.AddModelError(string.Empty, "تابي وتمارا غير متاحين للسحوبات ودعم المتجر");
             }
-            if ((row.Type is OperationType.Withdrawal or OperationType.Repayment or OperationType.CustomerCollection)
+            if ((row.Type is OperationType.Withdrawal or OperationType.Repayment or OperationType.CustomerCollection or OperationType.OwnerSupport)
                 && row.CreditAmount != 0)
             {
-                ModelState.AddModelError(string.Empty, "السحوبات والتسديدات والتحصيلات لا تقبل مبلغًا آجلًا");
+                ModelState.AddModelError(string.Empty, "السحوبات والتسديدات والتحصيلات ودعم المتجر لا تقبل مبلغًا آجلًا");
             }
         }
 
@@ -361,7 +370,7 @@ public sealed class DailyOperationsController(
             operation.CashAmount = row.CashAmount;
             operation.BankAmount = row.BankAmount;
             operation.Bank2Amount = row.Type == OperationType.Sale ? row.Bank2Amount : 0;
-            operation.CreditAmount = row.Type is OperationType.Withdrawal or OperationType.Repayment or OperationType.CustomerCollection
+            operation.CreditAmount = row.Type is OperationType.Withdrawal or OperationType.Repayment or OperationType.CustomerCollection or OperationType.OwnerSupport
                 ? 0
                 : row.CreditAmount;
             operation.TabbyAmount = row.TabbyAmount;

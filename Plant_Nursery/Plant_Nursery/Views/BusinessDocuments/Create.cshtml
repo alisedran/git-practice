@@ -1,0 +1,222 @@
+@model BusinessDocumentFormViewModel
+@using System.Globalization
+@{
+    var documentId = ViewData["DocumentId"] as int?;
+    var isEdit = documentId.HasValue;
+    ViewData["Title"] = isEdit ? "تعديل المستند" : "إنشاء فاتورة أو عرض سعر";
+    var options = (BusinessDocumentFormOptions)ViewBag.FormOptions;
+}
+
+<section class="business-documents-page">
+    <header class="report-heading">
+        <div class="report-heading-copy">
+            <h1>@ViewData["Title"]</h1>
+        </div>
+        <a class="business-document-back-link" href="/BusinessDocuments">العودة إلى المستندات</a>
+    </header>
+
+    <form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@documentId" method="post" class="form-grid business-document-form">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="All" class="errors"></div>
+
+        <section class="business-document-section" aria-labelledby="document-details-title">
+            <div class="business-document-section-heading">
+                <h2 id="document-details-title">بيانات المستند</h2>
+                <span>أدخل البيانات الأساسية</span>
+            </div>
+            <div class="business-document-fields">
+                <div class="business-document-field">
+                    <label asp-for="Type"></label>
+                    <select asp-for="Type">
+                        <option value="@BusinessDocumentType.Invoice">فاتورة</option>
+                        <option value="@BusinessDocumentType.Quotation">عرض سعر</option>
+                    </select>
+                    <span asp-validation-for="Type"></span>
+                </div>
+                <div class="business-document-field">
+                    <label asp-for="Number"></label>
+                    <input asp-for="Number" autocomplete="off" placeholder="أدخل الرقم يدويًا" />
+                    <span asp-validation-for="Number"></span>
+                </div>
+                <div class="business-document-field">
+                    <label asp-for="IssueDate"></label>
+                    <input asp-for="IssueDate" type="date" />
+                    <span asp-validation-for="IssueDate"></span>
+                </div>
+                <div class="business-document-field">
+                    <label asp-for="CustomerId"></label>
+                    <select asp-for="CustomerId">
+                        <option value="0">اختر العميل</option>
+                        @foreach (var customer in options.Customers)
+                        {
+                            <option value="@customer.Id">@customer.Name</option>
+                        }
+                    </select>
+                    <span asp-validation-for="CustomerId"></span>
+                </div>
+            </div>
+        </section>
+
+        <section class="business-document-section business-document-lines" aria-labelledby="document-lines-title">
+            <div class="business-document-section-heading">
+                <h2 id="document-lines-title">بنود المستند</h2>
+                <span>اختر منتجًا أو أدخل بندًا يدويًا</span>
+            </div>
+            <div class="report-table-wrap">
+                <table class="report-table">
+                    <thead>
+                        <tr>
+                            <th>المنتج أو الخدمة</th>
+                            <th>البيان اليدوي</th>
+                            <th>الكمية</th>
+                            <th>السعر الإفرادي</th>
+                            <th>الإجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="business-document-lines">
+                        @for (var index = 0; index < Model.Lines.Count; index++)
+                        {
+                            <tr class="business-document-line">
+                                <td>
+                                    <select asp-for="Lines[index].ProductId" class="business-document-product" aria-label="المنتج أو الخدمة">
+                                        <option value="">بند يدوي</option>
+                                        @foreach (var product in options.Products)
+                                        {
+                                            <option value="@product.Id" data-price="@product.Price.ToString(CultureInfo.InvariantCulture)">@product.Name</option>
+                                        }
+                                    </select>
+                                    <span asp-validation-for="Lines[index].ProductId" class="field-validation-error"></span>
+                                </td>
+                                <td>
+                                    <input asp-for="Lines[index].Description" class="business-document-description" aria-label="البيان اليدوي" placeholder="اكتب البيان" />
+                                    <span asp-validation-for="Lines[index].Description" class="field-validation-error"></span>
+                                </td>
+                                <td>
+                                    <input asp-for="Lines[index].Quantity" type="number" step="0.001" min="0.001" aria-label="الكمية" />
+                                    <span asp-validation-for="Lines[index].Quantity" class="field-validation-error"></span>
+                                </td>
+                                <td>
+                                    <input asp-for="Lines[index].UnitPrice" type="number" step="0.01" min="0" aria-label="السعر الإفرادي" />
+                                    <span asp-validation-for="Lines[index].UnitPrice" class="field-validation-error"></span>
+                                </td>
+                                <td>
+                                    <div class="business-document-line-actions">
+                                        <button type="button" class="add-document-line" aria-label="إضافة بند بعد هذا البند" title="إضافة بند">+</button>
+                                        <button type="button" class="remove-document-line" aria-label="حذف هذا البند" title="حذف البند">−</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="business-document-total"><span>المجموع</span><strong id="business-document-total">0.00</strong></div>
+        </section>
+
+        <div class="business-document-actions">
+            <button type="submit">@(isEdit ? "حفظ التعديلات" : "حفظ المستند")</button>
+            <a class="report-button report-export-button" href="/BusinessDocuments">إلغاء والعودة</a>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <script>
+        (function () {
+            const body = document.getElementById("business-document-lines");
+            const totalElement = document.getElementById("business-document-total");
+
+            function updateActions() {
+                const rows = body.querySelectorAll(".business-document-line");
+                rows.forEach(function (row) {
+                    row.querySelector(".add-document-line").disabled = rows.length >= 50;
+                    row.querySelector(".remove-document-line").disabled = rows.length === 1;
+                });
+            }
+
+            function updateRow(row, updatePrice) {
+                const product = row.querySelector(".business-document-product");
+                const description = row.querySelector(".business-document-description");
+                const price = row.querySelector('input[name$=".UnitPrice"]');
+                const selectedOption = product.options[product.selectedIndex];
+                if (product.value) {
+                    description.value = selectedOption.text;
+                    description.readOnly = true;
+                    if (updatePrice) price.value = selectedOption.dataset.price || "";
+                } else {
+                    description.readOnly = false;
+                }
+            }
+
+            function updateTotal() {
+                let total = 0;
+                body.querySelectorAll(".business-document-line").forEach(function (row) {
+                    const quantity = Number(row.querySelector('input[name$=".Quantity"]').value) || 0;
+                    const price = Number(row.querySelector('input[name$=".UnitPrice"]').value) || 0;
+                    total += quantity * price;
+                });
+                totalElement.textContent = total.toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+
+            function bindRow(row) {
+                row.querySelector(".business-document-product").addEventListener("change", function () {
+                    updateRow(row, true);
+                    updateTotal();
+                });
+                row.querySelectorAll('input[type="number"]').forEach(function (input) {
+                    input.addEventListener("input", updateTotal);
+                });
+                row.querySelector(".remove-document-line").addEventListener("click", function () {
+                    if (body.querySelectorAll(".business-document-line").length > 1) {
+                        row.remove();
+                        renumberRows();
+                        updateTotal();
+                        updateActions();
+                    }
+                });
+                row.querySelector(".add-document-line").addEventListener("click", function () {
+                    if (body.querySelectorAll(".business-document-line").length >= 50) {
+                        return;
+                    }
+                    const newRow = row.cloneNode(true);
+                    newRow.querySelectorAll("input").forEach(function (input) { input.value = ""; });
+                    newRow.querySelectorAll("select").forEach(function (select) { select.selectedIndex = 0; });
+                    newRow.querySelectorAll(".field-validation-error").forEach(function (message) {
+                        message.textContent = "";
+                        message.classList.remove("field-validation-error");
+                        message.classList.add("field-validation-valid");
+                    });
+                    newRow.querySelectorAll(".input-validation-error").forEach(function (field) {
+                        field.classList.remove("input-validation-error");
+                    });
+                    row.after(newRow);
+                    renumberRows();
+                    bindRow(newRow);
+                    updateTotal();
+                    updateActions();
+                    newRow.querySelector(".business-document-product").focus();
+                });
+                updateRow(row, false);
+            }
+
+            function renumberRows() {
+                body.querySelectorAll(".business-document-line").forEach(function (row, index) {
+                    row.querySelectorAll("[name], [id], [for], [data-valmsg-for]").forEach(function (element) {
+                        ["name", "id", "for", "data-valmsg-for"].forEach(function (attribute) {
+                            const value = element.getAttribute(attribute);
+                            if (value) {
+                                element.setAttribute(attribute, value.replace(/Lines(?:\[|_)\d+(?:\]|__)/g, function (match) {
+                                    return match.startsWith("Lines[") ? "Lines[" + index + "]" : "Lines_" + index + "__";
+                                }));
+                            }
+                        });
+                    });
+                });
+            }
+
+            body.querySelectorAll(".business-document-line").forEach(bindRow);
+            updateTotal();
+            updateActions();
+        })();
+    </script>
+}

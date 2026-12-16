@@ -8,9 +8,15 @@ FROM (VALUES
         (N'Expense', N'مصروفات', 2, 2),
         (N'Withdrawal', N'سحوبات', 3, 3),
         (N'Repayment', N'تسديدات', 4, 4),
-        (N'CustomerCollection', N'تحصيل ديون العملاء', 5, 5)
+        (N'CustomerCollection', N'تحصيل المديونيات', 5, 5),
+        (N'OwnerSupport', N'دعم المتجر', 6, 6)
 ) seed([Code], [Name], [SortOrder], [LegacyValue])
 WHERE NOT EXISTS (SELECT 1 FROM [dbo].[OperationTypes] item WHERE item.[Code] = seed.[Code]);
+
+UPDATE [dbo].[OperationTypes]
+SET [Name] = N'تحصيل المديونيات'
+WHERE [Code] = N'CustomerCollection'
+    AND [Name] = N'تحصيل ديون العملاء';
 
 INSERT INTO [dbo].[OperationCategories] ([Code], [OperationTypeCode], [Name], [SortOrder], [IsActive])
 SELECT seed.[Code], seed.[OperationTypeCode], seed.[Name], seed.[SortOrder], 1

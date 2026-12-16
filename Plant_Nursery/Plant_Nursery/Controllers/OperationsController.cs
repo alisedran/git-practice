@@ -169,14 +169,18 @@ public sealed class OperationsController(
                 ModelState.Remove(nameof(operation.Category));
             }
         }
-        if (operation.Type == OperationType.Withdrawal)
+        if (operation.Type is OperationType.Withdrawal or OperationType.OwnerSupport)
         {
             operation.TabbyAmount = 0;
             operation.TamaraAmount = 0;
         }
-        if (operation.Type is OperationType.Withdrawal or OperationType.Repayment or OperationType.CustomerCollection)
+        if (operation.Type is OperationType.Withdrawal or OperationType.Repayment or OperationType.CustomerCollection or OperationType.OwnerSupport)
         {
             operation.CreditAmount = 0;
+        }
+        if (operation.Type == OperationType.OwnerSupport)
+        {
+            operation.Party = null;
         }
         operation.Party = NormalizeOptionalText(operation.Party);
         operation.Description = NormalizeOptionalText(operation.Description);
@@ -426,12 +430,12 @@ public sealed class OperationsController(
         {
             submitted.Bank2Amount = 0;
         }
-        if (submitted.Type == OperationType.Withdrawal)
+        if (submitted.Type is OperationType.Withdrawal or OperationType.OwnerSupport)
         {
             submitted.TabbyAmount = 0;
             submitted.TamaraAmount = 0;
         }
-        if (submitted.Type is OperationType.Withdrawal or OperationType.Repayment or OperationType.CustomerCollection)
+        if (submitted.Type is OperationType.Withdrawal or OperationType.Repayment or OperationType.CustomerCollection or OperationType.OwnerSupport)
         {
             submitted.CreditAmount = 0;
         }
@@ -663,6 +667,10 @@ public sealed class OperationsController(
                 ? operation.Party
                 : null;
         }
+        else if (submitted.Type == OperationType.OwnerSupport)
+        {
+            operation.Party = null;
+        }
         else
         {
             operation.Party = submitted.Party;
@@ -799,7 +807,11 @@ public sealed class OperationsController(
                 .ToListAsync(),
             [OperationTypeCodes.Withdrawal] = await GetOperationCategoryOptionsAsync(OperationTypeCodes.Withdrawal),
             [OperationTypeCodes.Repayment] = await GetOperationCategoryOptionsAsync(OperationTypeCodes.Repayment),
-            [OperationTypeCodes.CustomerCollection] = await GetOperationCategoryOptionsAsync(OperationTypeCodes.CustomerCollection)
+            [OperationTypeCodes.CustomerCollection] = await GetOperationCategoryOptionsAsync(OperationTypeCodes.CustomerCollection),
+            [OperationTypeCodes.OwnerSupport] = await db.OperationTypes.AsNoTracking()
+                .Where(x => x.Code == OperationTypeCodes.OwnerSupport)
+                .Select(x => new CategoryOption(x.Name, string.Empty))
+                .ToListAsync()
         };
     }
 

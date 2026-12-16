@@ -7,7 +7,7 @@
     var operationTypes = (List<OperationTypeDefinition>)ViewBag.OperationTypes;
     var operationTypeNames = (Dictionary<string, string>)ViewBag.OperationTypeNames;
     var revenueOperations = operations.Where(operation => operation.Type == OperationType.Sale).ToList();
-    var paymentOperations = operations.Where(operation => operation.Type is not (OperationType.Sale or OperationType.CustomerCollection)).ToList();
+    var paymentOperations = operations.Where(operation => operation.Type is not (OperationType.Sale or OperationType.CustomerCollection or OperationType.OwnerSupport)).ToList();
     var paymentMethods = new[]
     {
         new { Name = "نقدا", Revenue = revenueOperations.Sum(operation => operation.CashAmount), Payment = paymentOperations.Sum(operation => operation.CashAmount) },
@@ -30,7 +30,7 @@
             .ToArray();
     }
     var outgoingRows = operationTypes
-        .Where(type => type.Code is not (OperationTypeCodes.Sale or OperationTypeCodes.CustomerCollection))
+        .Where(type => type.Code is not (OperationTypeCodes.Sale or OperationTypeCodes.CustomerCollection or OperationTypeCodes.OwnerSupport))
         .Select(type => new
         {
             Name = type.Name,
@@ -110,6 +110,12 @@
                     <svg viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
                 </span>
                 <div><span class="report-kpi-label">@operationTypeNames[OperationTypeCodes.CustomerCollection]</span><strong class="report-kpi-value">@(((decimal)ViewBag.CustomerCollections).ToString("N2"))</strong></div>
+            </article>
+            <article class="report-kpi report-repayments-kpi">
+                <span class="report-kpi-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M12 3v18M4 12h16M7 7l10 10m0-10L7 17"/></svg>
+                </span>
+                <div><span class="report-kpi-label">@operationTypeNames[OperationTypeCodes.OwnerSupport]</span><strong class="report-kpi-value">@(((decimal)ViewBag.OwnerSupport).ToString("N2"))</strong></div>
             </article>
             <article class="report-kpi report-net-kpi @(net >= 0 ? "is-positive" : "is-negative")">
                 <span class="report-kpi-icon" aria-hidden="true">

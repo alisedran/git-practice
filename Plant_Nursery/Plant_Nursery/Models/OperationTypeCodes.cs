@@ -8,6 +8,7 @@ public static class OperationTypeCodes
     public const string Withdrawal = "Withdrawal";
     public const string Repayment = "Repayment";
     public const string CustomerCollection = "CustomerCollection";
+    public const string OwnerSupport = "OwnerSupport";
 
     public static string For(OperationType type) => type switch
     {
@@ -17,6 +18,7 @@ public static class OperationTypeCodes
         OperationType.Withdrawal => Withdrawal,
         OperationType.Repayment => Repayment,
         OperationType.CustomerCollection => CustomerCollection,
+        OperationType.OwnerSupport => OwnerSupport,
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "نوع العملية غير معروف")
     };
 
@@ -28,6 +30,7 @@ public static class OperationTypeCodes
         Withdrawal => OperationType.Withdrawal,
         Repayment => OperationType.Repayment,
         CustomerCollection => OperationType.CustomerCollection,
+        OwnerSupport => OperationType.OwnerSupport,
         _ => throw new InvalidOperationException($"رمز نوع العملية غير معروف: {code}")
     };
 }

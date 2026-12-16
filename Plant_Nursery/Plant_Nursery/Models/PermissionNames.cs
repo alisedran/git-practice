@@ -18,6 +18,8 @@ public static class PermissionNames
     public const string Withdrawal = "Withdrawal";
     public const string Repayment = "Repayment";
     public const string CustomerCollection = "CustomerCollection";
+    public const string CustomerBalanceReport = "CustomerBalanceReport";
+    public const string OwnerSupport = "OwnerSupport";
     public const string FinancialPeriodsManage = "FinancialPeriodsManage";
     public const string DailyOperations = "DailyOperations";
     public const string Bank2 = "Bank2";
@@ -25,6 +27,7 @@ public static class PermissionNames
     public const string DailyReport = "DailyReport";
     public const string MonthlyReport = "MonthlyReport";
     public const string Users = "Users";
+    public const string BusinessDocuments = "BusinessDocuments";
 
     public static readonly IReadOnlyDictionary<string, string> Labels =
         new Dictionary<string, string>
@@ -35,14 +38,17 @@ public static class PermissionNames
             [Expense] = "تسجيل المصروفات",
             [Withdrawal] = "تسجيل السحوبات",
             [Repayment] = "تسجيل التسديدات",
-            [CustomerCollection] = "تحصيل مديونية العملاء",
+            [CustomerCollection] = "تحصيل المديونيات",
+            [CustomerBalanceReport] = "مديونية العملاء",
+            [OwnerSupport] = "دعم المتجر",
             [FinancialPeriodsManage] = "إدارة الفترات المالية",
             [DailyOperations] = "العمليات اليومية",
             [Bank2] = "بنك 2",
             [Products] = "المنتجات والخدمات",
             [DailyReport] = "التقرير اليومي",
             [MonthlyReport] = "التقرير الشهري",
-            [Users] = "الأدوار والمستخدمون"
+            [Users] = "الأدوار والمستخدمون",
+            [BusinessDocuments] = "الفواتير وعروض الأسعار"
         };
 
     public static readonly IReadOnlyList<string> DefaultEmployeePermissions =
@@ -77,6 +83,7 @@ public static class PermissionNames
         OperationType.Withdrawal => Withdrawal,
         OperationType.Repayment => Repayment,
         OperationType.CustomerCollection => CustomerCollection,
+        OperationType.OwnerSupport => OwnerSupport,
         _ => Operations
     };
 }

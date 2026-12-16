@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Plant_Nursery.Data;
 using Plant_Nursery.Models;
+using Plant_Nursery.Services;
 
 namespace Plant_Nursery.Controllers;
 
@@ -10,7 +11,9 @@ namespace Plant_Nursery.Controllers;
 /// <summary>
 /// يوفر بيانات ملخص اليوم والشهر وبطاقات الشاشة الرئيسية مع مراعاة صلاحية بنك 2.
 /// </summary>
-public sealed class HomeController(PlantNurseryDbContext db) : Controller
+public sealed class HomeController(
+    PlantNurseryDbContext db,
+    FinancialPeriodService financialPeriodService) : Controller
 {
     /// <summary>
     /// يحسب ملخص اليوم والشهر ويخفي مبالغ بنك 2 عن المستخدم غير المخول.
@@ -39,28 +42,39 @@ public sealed class HomeController(PlantNurseryDbContext db) : Controller
         ViewBag.TodayTotals = operationTypes.ToDictionary(
             x => x.Code,
             x => CalculateTotal(operations, x.Code, canViewBank2));
-        ViewBag.MonthTotals = operationTypes.ToDictionary(
+        var monthTotals = operationTypes.ToDictionary(
             x => x.Code,
             x => CalculateTotal(monthlyOperations, x.Code, canViewBank2));
+        if (monthTotals.ContainsKey(OperationTypeCodes.Withdrawal)
+            && monthTotals.ContainsKey(OperationTypeCodes.OwnerSupport))
+        {
+            monthTotals[OperationTypeCodes.Withdrawal] -= monthTotals[OperationTypeCodes.OwnerSupport];
+        }
+        ViewBag.MonthTotals = monthTotals;
         ViewBag.CanViewBank2 = canViewBank2;
         ViewBag.CanOperations = PermissionNames.HasPermission(User, PermissionNames.Operations);
         ViewBag.CanPurchase = PermissionNames.HasPermission(User, PermissionNames.Purchase);
         ViewBag.CanSale = PermissionNames.HasPermission(User, PermissionNames.Sale);
         ViewBag.CanExpense = PermissionNames.HasPermission(User, PermissionNames.Expense);
         ViewBag.CanWithdrawal = PermissionNames.HasPermission(User, PermissionNames.Withdrawal);
+        ViewBag.CanOwnerSupport = PermissionNames.HasPermission(User, PermissionNames.OwnerSupport);
         ViewBag.CanRepayment = PermissionNames.HasPermission(User, PermissionNames.Repayment);
         ViewBag.CanCustomerCollection = PermissionNames.HasPermission(User, PermissionNames.CustomerCollection);
         ViewBag.CanManageFinancialPeriods = PermissionNames.HasPermission(User, PermissionNames.FinancialPeriodsManage);
         ViewBag.CanDailyOperations = PermissionNames.HasPermission(User, PermissionNames.DailyOperations);
         ViewBag.CanProducts = PermissionNames.HasPermission(User, PermissionNames.Products);
         ViewBag.CanDailyReport = PermissionNames.HasPermission(User, PermissionNames.DailyReport);
-        ViewBag.CanMonthlyReport = PermissionNames.HasPermission(User, PermissionNames.MonthlyReport);
+        var canViewMonthlyReport = PermissionNames.HasPermission(User, PermissionNames.MonthlyReport);
+        ViewBag.CanMonthlyReport = canViewMonthlyReport;
+        ViewBag.CanCustomerBalanceReport = canViewMonthlyReport
+            || PermissionNames.HasPermission(User, PermissionNames.CustomerBalanceReport);
+        if (canViewMonthlyReport)
+        {
+            ViewBag.SupplierDebtTotal = await financialPeriodService.GetOutstandingSupplierDebtTotalAsync();
+        }
         ViewBag.CanUsers = PermissionNames.HasPermission(User, PermissionNames.Users);
+        ViewBag.CanBusinessDocuments = PermissionNames.HasPermission(User, PermissionNames.BusinessDocuments);
         ViewBag.IsManager = User.IsInRole("مدير");
-        ViewBag.UserRole = User.IsInRole("مدير")
-            ? "مدير"
-            : "عامل";
-
         return View();
     }
 
@@ -80,6 +94,7 @@ public sealed class HomeController(PlantNurseryDbContext db) : Controller
                     operation.CashAmount + operation.BankAmount + operation.CreditAmount
                         + operation.TabbyAmount + operation.TamaraAmount,
                 OperationTypeCodes.Withdrawal => operation.CashAmount + operation.BankAmount + operation.CreditAmount,
+                OperationTypeCodes.OwnerSupport => operation.CashAmount + operation.BankAmount,
                 OperationTypeCodes.Repayment => operation.CashAmount + operation.BankAmount + operation.CreditAmount
                     + operation.TabbyAmount + operation.TamaraAmount,
                 OperationTypeCodes.CustomerCollection => operation.CashAmount + operation.BankAmount

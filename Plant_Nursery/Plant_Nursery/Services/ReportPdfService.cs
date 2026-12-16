@@ -39,6 +39,9 @@ public sealed class ReportPdfService
         var expenses = operations
             .Where(x => x.Type == OperationType.Expense)
             .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
+        var ownerSupport = operations
+            .Where(x => x.Type == OperationType.OwnerSupport)
+            .Sum(x => x.CashAmount + x.BankAmount);
         var net = sales - purchases - expenses;
 
         var totals = new Dictionary<string, decimal>
@@ -47,6 +50,7 @@ public sealed class ReportPdfService
             [operationTypeNames[OperationTypeCodes.Purchase]] = purchases,
             [operationTypeNames[OperationTypeCodes.Expense]] = expenses,
             [operationTypeNames[OperationTypeCodes.CustomerCollection]] = customerCollections,
+            [operationTypeNames[OperationTypeCodes.OwnerSupport]] = ownerSupport,
             ["النتيجة"] = net,
             ["النقد"] = operations.Sum(x => x.CashAmount),
             ["البنك"] = operations.Sum(x => x.BankAmount),
@@ -90,9 +94,12 @@ public sealed class ReportPdfService
         var expenses = operations
             .Where(x => x.Type == OperationType.Expense)
             .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
+        var ownerSupport = operations
+            .Where(x => x.Type == OperationType.OwnerSupport)
+            .Sum(x => x.CashAmount + x.BankAmount);
         var withdrawals = operations
             .Where(x => x.Type == OperationType.Withdrawal)
-            .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount);
+            .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount) - ownerSupport;
         var repayments = operations
             .Where(x => x.Type == OperationType.Repayment)
             .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
@@ -112,6 +119,7 @@ public sealed class ReportPdfService
             [operationTypeNames[OperationTypeCodes.Withdrawal]] = withdrawals,
             [operationTypeNames[OperationTypeCodes.Repayment]] = repayments,
             [operationTypeNames[OperationTypeCodes.CustomerCollection]] = customerCollections,
+            [operationTypeNames[OperationTypeCodes.OwnerSupport]] = ownerSupport,
             ["النتيجة"] = net,
             ["النقد"] = operations.Sum(x => x.CashAmount),
             ["البنك"] = operations.Sum(x => x.BankAmount),

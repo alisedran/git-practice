@@ -1,14 +1,17 @@
 @model Operation
 @* نموذج تعديل العملية: يعيد القيم الحالية ويطبق وسائل الدفع المتاحة حسب نوع العملية والصلاحية. *@
 @{
-    ViewData["Title"] = "تعديل عملية";
-    var canViewBank2 = ViewBag.CanViewBank2 is bool allowed && allowed;
     var operationTypes = (List<OperationTypeDefinition>)ViewBag.OperationTypes;
+    var canViewBank2 = ViewBag.CanViewBank2 is bool allowed && allowed;
+    var initialTitle = Model.Type == OperationType.CustomerCollection
+        ? $"تعديل {operationTypes.Single(x => x.Code == Model.TypeCode).Name}"
+        : "تعديل عملية";
+    ViewData["Title"] = initialTitle;
 }
 
 <header class="form-page-heading operation-heading" id="operation-heading">
     <div>
-        <h1>تعديل عملية</h1>
+        <h1 id="operation-page-title">@initialTitle</h1>
     </div>
     <div class="form-heading-actions">
         <button type="submit" form="operation-form" class="header-save-button">حفظ التعديل</button>
@@ -24,6 +27,9 @@
             </svg>
             <svg data-operation-icon="Withdrawal" class="@(Model.Type == OperationType.Withdrawal ? "" : "is-hidden")" viewBox="0 0 64 64">
                 <path d="M10 36h12l8 7h17a5 5 0 0 0 0-10H35l-7-5H17zM19 48l-4 5M33 16v16m-7-7 7 7 7-7M47 13v9m-4-5h8"/>
+            </svg>
+            <svg data-operation-icon="OwnerSupport" class="@(Model.Type == OperationType.OwnerSupport ? "" : "is-hidden")" viewBox="0 0 64 64">
+                <path d="M32 10v44M10 32h44M18 18l28 28m0-28L18 46"/>
             </svg>
             <svg data-operation-icon="Repayment" class="@(Model.Type == OperationType.Repayment ? "" : "is-hidden")" viewBox="0 0 64 64">
                 <path d="M49 24a19 19 0 0 0-33-7l-4 5m0-10v10h10M15 40a19 19 0 0 0 33 7l4-5m0 10V42H42M32 25v15m-5-5 5 5 5-5"/>
@@ -70,6 +76,11 @@
            id="customer-collection-category-field"
            value="@Model.Category"
            disabled="@(Model.Type != OperationType.CustomerCollection)" />
+    <input type="hidden"
+           name="Category"
+           id="owner-support-category-field"
+           value="@Model.Category"
+           disabled="@(Model.Type != OperationType.OwnerSupport)" />
 
     <div class="field-row" id="party-group">
         <label asp-for="Party" id="party-label">الطرف</label>
@@ -170,7 +181,8 @@
             Expense: { category: "نوع المصروف", party: "جهة أو شخص المصروف", description: "تفاصيل المصروف" },
             Withdrawal: { category: "نوع السحب", party: "المالك أو العامل", description: "تفاصيل السحب" },
             Repayment: { category: "جهة التسديد", party: "اسم البنك أو المورد", description: "تفاصيل التسديد" },
-            CustomerCollection: { category: "نوع التحصيل", party: "اسم العميل", description: "تفاصيل التحصيل" }
+            CustomerCollection: { category: "نوع التحصيل", party: "اسم العميل", description: "تفاصيل التحصيل" },
+            OwnerSupport: { category: "دعم المتجر", party: "دعم من المالك", description: "تفاصيل الدعم" }
         };
 
         function updateOperationForm() {
@@ -188,6 +200,7 @@
             const categoryField = document.getElementById("category-field");
             const categoryGroup = document.getElementById("category-group");
             const fixedCollectionCategoryField = document.getElementById("customer-collection-category-field");
+            const ownerSupportCategoryField = document.getElementById("owner-support-category-field");
             const previousCategory = categoryField.value || initialCategory;
             document.getElementById("category-label").innerHTML = '<span class="required-marker">*</span> ' + labels.category;
             document.getElementById("party-label").textContent = labels.party;
@@ -203,14 +216,14 @@
             if (bank2Group) {
                 bank2Group.style.display = type === "Sale" ? "" : "none";
             }
-            const financingVisible = type !== "Withdrawal";
+            const financingVisible = type !== "Withdrawal" && type !== "OwnerSupport";
             tabbyGroup.style.display = financingVisible ? "" : "none";
             tamaraGroup.style.display = financingVisible ? "" : "none";
             if (!financingVisible) {
                 tabbyField.value = "";
                 tamaraField.value = "";
             }
-            if (type === "Withdrawal" || type === "Repayment" || type === "CustomerCollection") {
+            if (type === "Withdrawal" || type === "Repayment" || type === "CustomerCollection" || type === "OwnerSupport") {
                 creditGroup.style.display = "none";
                 creditField.value = "";
             } else {
@@ -226,9 +239,14 @@
                 categoryField.appendChild(option);
             });
             const isCustomerCollection = type === "CustomerCollection";
-            categoryGroup.style.display = isCustomerCollection ? "none" : "";
-            categoryField.disabled = isCustomerCollection;
+            const isOwnerSupport = type === "OwnerSupport";
+            categoryGroup.style.display = isCustomerCollection || isOwnerSupport ? "none" : "";
+            categoryField.disabled = isCustomerCollection || isOwnerSupport;
             fixedCollectionCategoryField.disabled = !isCustomerCollection;
+            ownerSupportCategoryField.disabled = !isOwnerSupport;
+            if (isOwnerSupport) {
+                ownerSupportCategoryField.value = operationTypeNames[type] || initialCategory;
+            }
             if (isCustomerCollection) {
                 const fixedCategory = options.find(function (category) {
                     return category.code === operationCategoryCodes.customerCollection;

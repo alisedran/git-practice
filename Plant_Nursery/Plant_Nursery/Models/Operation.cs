@@ -19,7 +19,8 @@ public enum OperationType
     Withdrawal,
     // سجل تسديد للبنك أو للمورد دون آجال إضافية.
     Repayment,
-    CustomerCollection
+    CustomerCollection,
+    OwnerSupport
 }
 
 /// <summary>

@@ -38,7 +38,9 @@ builder.Services
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddSingleton<Plant_Nursery.Services.ReportPdfService>();
+builder.Services.AddSingleton<Plant_Nursery.Services.BusinessDocumentPdfService>();
 builder.Services.AddScoped<Plant_Nursery.Services.FinancialPeriodService>();
+builder.Services.AddScoped<Plant_Nursery.Services.BusinessDocumentService>();
 
 // تحديد مسارات المصادقة ورفض الوصول دون الاعتماد على مسارات افتراضية متعددة.
 builder.Services.ConfigureApplicationCookie(options =>
@@ -56,6 +58,7 @@ using (var scope = app.Services.CreateScope())
     await db.Database.EnsureCreatedAsync();
     await EnsureConfidentialDataIsWithinApprovedWindowAsync(db);
     await ReferenceDataBootstrapper.InitializeAsync(db, app.Environment.ContentRootPath);
+    await BusinessDocumentBootstrapper.InitializeAsync(db);
     await EnsureDatabaseIntegrityAsync(db);
 
     var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();

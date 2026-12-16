@@ -51,6 +51,10 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
 
     public DbSet<FinancialPeriodAction> FinancialPeriodActions => Set<FinancialPeriodAction>();
 
+    public DbSet<BusinessDocument> BusinessDocuments => Set<BusinessDocument>();
+
+    public DbSet<BusinessDocumentLine> BusinessDocumentLines => Set<BusinessDocumentLine>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         // تهيئة Identity أولًا حتى لا تتعارض الجداول الأساسية مع جداول الهوية.
@@ -72,6 +76,20 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
         builder.Entity<FinancialPeriodExpense>().Property(x => x.IsReviewed).HasDefaultValue(false);
         builder.Entity<FinancialPeriodSupplierBalance>().Property(x => x.OpeningBalance).HasPrecision(18, 2);
         builder.Entity<FinancialPeriodCustomerBalance>().Property(x => x.OpeningBalance).HasPrecision(18, 2);
+        builder.Entity<BusinessDocument>().Property(x => x.Type).HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Entity<BusinessDocument>().Property(x => x.Number).HasMaxLength(40).IsRequired();
+        builder.Entity<BusinessDocument>().Property(x => x.IssueDate).HasColumnType("date");
+        builder.Entity<BusinessDocument>().Property(x => x.CustomerName).HasMaxLength(200).IsRequired();
+        builder.Entity<BusinessDocument>().Property(x => x.CustomerPhoneNumber).HasMaxLength(30);
+        builder.Entity<BusinessDocument>().Property(x => x.TotalAmount).HasPrecision(18, 2);
+        builder.Entity<BusinessDocument>().Property(x => x.TotalInWords).HasMaxLength(300);
+        builder.Entity<BusinessDocument>().Property(x => x.Notes).HasMaxLength(500);
+        builder.Entity<BusinessDocument>().Property(x => x.CreatedBy).HasMaxLength(256).IsRequired();
+        builder.Entity<BusinessDocument>().Property(x => x.IsDeleted).HasDefaultValue(false).IsConcurrencyToken();
+        builder.Entity<BusinessDocumentLine>().Property(x => x.Description).HasMaxLength(200).IsRequired();
+        builder.Entity<BusinessDocumentLine>().Property(x => x.Quantity).HasPrecision(18, 3);
+        builder.Entity<BusinessDocumentLine>().Property(x => x.UnitPrice).HasPrecision(18, 2);
+        builder.Entity<BusinessDocumentLine>().Property(x => x.LineTotal).HasPrecision(18, 2);
         builder.Entity<FinancialPeriodAction>().Property(x => x.Action).HasMaxLength(32).IsRequired();
         builder.Entity<FinancialPeriodAction>().Property(x => x.UserName).HasMaxLength(256).IsRequired();
         builder.Entity<FinancialPeriodAction>().Property(x => x.Reason).HasMaxLength(300);
@@ -198,6 +216,16 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
             .WithMany()
             .HasForeignKey(x => x.FinancialPeriodId)
             .OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<BusinessDocument>()
+            .HasOne(x => x.Customer)
+            .WithMany()
+            .HasForeignKey(x => x.CustomerId)
+            .OnDelete(DeleteBehavior.SetNull);
+        builder.Entity<BusinessDocument>()
+            .HasMany(x => x.Lines)
+            .WithOne(x => x.BusinessDocument)
+            .HasForeignKey(x => x.BusinessDocumentId)
+            .OnDelete(DeleteBehavior.Cascade);
         builder.Entity<DailyOperationSheet>().Property(x => x.OperationDate).HasColumnType("date");
         builder.Entity<DailyOperationSheet>().Property(x => x.CreatedBy).HasMaxLength(256).IsRequired();
         builder.Entity<DailyOperationSheet>().Property(x => x.UpdatedBy).HasMaxLength(256);
@@ -275,6 +303,19 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
             t.HasCheckConstraint("CK_FinancialPeriodCustomerBalances_OpeningBalance", "[OpeningBalance] >= 0"));
         builder.Entity<FinancialPeriodAction>().ToTable(t =>
             t.HasCheckConstraint("CK_FinancialPeriodActions_Action_NotEmpty", "LTRIM(RTRIM([Action])) <> ''"));
+        builder.Entity<BusinessDocument>().ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_BusinessDocuments_Type", "[Type] IN (N'Invoice', N'Quotation')");
+            t.HasCheckConstraint("CK_BusinessDocuments_Number_NotEmpty", "LTRIM(RTRIM([Number])) <> ''");
+            t.HasCheckConstraint("CK_BusinessDocuments_TotalAmount", "[TotalAmount] >= 0");
+        });
+        builder.Entity<BusinessDocumentLine>().ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_BusinessDocumentLines_Quantity", "[Quantity] > 0");
+            t.HasCheckConstraint("CK_BusinessDocumentLines_UnitPrice", "[UnitPrice] >= 0");
+            t.HasCheckConstraint("CK_BusinessDocumentLines_LineTotal", "[LineTotal] >= 0");
+            t.HasCheckConstraint("CK_BusinessDocumentLines_SortOrder", "[SortOrder] >= 0");
+        });
 
         builder.Entity<Product>().ToTable(t =>
         {
@@ -320,6 +361,14 @@ public sealed class PlantNurseryDbContext(DbContextOptions<PlantNurseryDbContext
             .IsUnique()
             .HasDatabaseName("IX_FinancialPeriodCustomerBalances_Period_Customer");
         builder.Entity<FinancialPeriodAction>().HasIndex(x => new { x.FinancialPeriodId, x.OccurredAt });
+        builder.Entity<BusinessDocument>()
+            .HasIndex(x => new { x.Type, x.Number })
+            .IsUnique()
+            .HasDatabaseName("IX_BusinessDocuments_Type_Number");
+        builder.Entity<BusinessDocument>().HasIndex(x => x.IssueDate);
+        builder.Entity<BusinessDocumentLine>()
+            .HasIndex(x => new { x.BusinessDocumentId, x.SortOrder })
+            .HasDatabaseName("IX_BusinessDocumentLines_Document_SortOrder");
         builder.Entity<FinancialYear>()
             .HasIndex(x => x.IsOpen)
             .IsUnique()

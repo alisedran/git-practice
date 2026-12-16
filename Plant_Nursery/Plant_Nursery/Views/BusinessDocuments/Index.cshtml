@@ -1,0 +1,91 @@
+@model BusinessDocumentIndexViewModel
+@{
+    ViewData["Title"] = "الفواتير وعروض الأسعار";
+}
+
+<section class="business-documents-page">
+    @if (TempData["Success"] is string success)
+    {
+        <div class="daily-operations-success" role="status">@success</div>
+    }
+    @if (TempData["Error"] is string error)
+    {
+        <div class="report-alert" role="alert">@error</div>
+    }
+
+    <header class="report-heading">
+        <div class="report-heading-copy">
+            <h1>الفواتير وعروض الأسعار</h1>
+        </div>
+        <a class="report-button business-document-create-link" href="/BusinessDocuments/Create">
+            <span aria-hidden="true">+</span> إنشاء مستند
+        </a>
+    </header>
+
+    <form method="get" class="report-toolbar business-document-filters">
+        <label class="report-control">
+            <span>رقم المستند</span>
+            <input type="search" name="Number" value="@Model.Number" />
+        </label>
+        <label class="report-control">
+            <span>العميل</span>
+            <input type="search" name="Customer" value="@Model.Customer" />
+        </label>
+        <label class="report-control">
+            <span>النوع</span>
+            <select name="Type">
+                <option value="">الكل</option>
+                <option value="@BusinessDocumentType.Invoice" selected="@(Model.Type == BusinessDocumentType.Invoice)">فاتورة</option>
+                <option value="@BusinessDocumentType.Quotation" selected="@(Model.Type == BusinessDocumentType.Quotation)">عرض سعر</option>
+            </select>
+        </label>
+        <button type="submit" class="report-button report-primary-button">بحث</button>
+    </form>
+
+    <div class="report-table-wrap">
+        <table class="report-table">
+            <thead>
+                <tr>
+                    <th>النوع</th>
+                    <th>الرقم</th>
+                    <th>التاريخ</th>
+                    <th>العميل</th>
+                    <th>المجموع</th>
+                    <th>الإجراء</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Documents.Count == 0)
+                {
+                    <tr><td colspan="6" class="business-documents-empty">لا توجد مستندات مطابقة.</td></tr>
+                }
+                else
+                {
+                    @foreach (var document in Model.Documents)
+                    {
+                        <tr>
+                            <td>@(document.Type == BusinessDocumentType.Invoice ? "فاتورة" : "عرض سعر")</td>
+                            <td>@document.Number</td>
+                            <td>@document.IssueDate.ToString("yyyy/MM/dd")</td>
+                            <td>@document.CustomerName</td>
+                            <td class="numeric-cell">@document.TotalAmount.ToString("N2")</td>
+                            <td>
+                                <div class="business-document-list-actions">
+                                    <a class="report-button report-export-button"
+                                       href="/BusinessDocuments/Print/@document.Id"
+                                       target="_blank"
+                                       rel="noopener">طباعة PDF</a>
+                                    <a class="report-button report-export-button" asp-action="Edit" asp-route-id="@document.Id">تعديل</a>
+                                    <form asp-action="Delete" asp-route-id="@document.Id" method="post"
+                                          data-confirm="هل تريد حذف هذا المستند؟">
+                                        <button type="submit" class="report-button report-danger-button">حذف</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

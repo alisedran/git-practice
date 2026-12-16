@@ -12,42 +12,10 @@
     <div class="daily-operations-success" role="status">@success</div>
 }
 
-<section class="welcome-panel common-welcome home-welcome-panel" aria-label="لوحة التحكم">
-    <div class="welcome-user">
-        <h1>مرحبا، @User.Identity?.Name</h1>
-        <span class="role-badge">@ViewBag.UserRole</span>
-    </div>
-    <div class="welcome-store-name">
-        <span class="brand-mark welcome-brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 64 64">
-                <path d="M32 55V29M32 29C20 29 14 20 14 11c12 0 18 7 18 18zm0 0c12 0 18-9 18-18-12 0-18 7-18 18zM15 55h34"/>
-            </svg>
-        </span>
-        <span>مشتل حقول الجنوب</span>
-    </div>
-    <div class="welcome-actions">
-        <span class="today-date">@DateTime.Today.ToString("dddd، dd MMMM yyyy")</span>
-        <button id="dashboard-voice-button" class="dashboard-voice-button" type="button" aria-describedby="dashboard-voice-status">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm-7-3a7 7 0 0 0 14 0M12 18v4m-4 0h8"/>
-            </svg>
-            <span>أوامر صوتية</span>
-        </button>
-        <form method="post" action="/Account/Logout" class="welcome-logout">
-            @Html.AntiForgeryToken()
-            <button type="submit">خروج</button>
-        </form>
-    </div>
-</section>
-<p id="dashboard-voice-status" class="dashboard-voice-status" role="status" aria-live="polite"></p>
-
 @if ((bool)ViewBag.CanDailyReport)
 {
-<section class="summary-frame" aria-labelledby="today-summary-title">
+<section class="summary-frame home-summary-frame" aria-labelledby="today-summary-title">
     <div class="frame-heading">
-        <span class="frame-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15v-3M12 15V8M16 15v-5"/></svg>
-        </span>
         <h2 id="today-summary-title">ملخص اليوم</h2>
     </div>
 
@@ -127,9 +95,17 @@
                 <span>@operationTypeNames[OperationTypeCodes.Withdrawal]</span>
                 <strong>@monthTotals[OperationTypeCodes.Withdrawal].ToString("N2")</strong>
             </article>
+            <article class="monthly-card month-withdrawals">
+                <span>@operationTypeNames[OperationTypeCodes.OwnerSupport]</span>
+                <strong>@monthTotals[OperationTypeCodes.OwnerSupport].ToString("N2")</strong>
+            </article>
             <article class="monthly-card month-repayments">
                 <span>@operationTypeNames[OperationTypeCodes.Repayment]</span>
                 <strong>@monthTotals[OperationTypeCodes.Repayment].ToString("N2")</strong>
+            </article>
+            <article class="monthly-card month-debts">
+                <span>الديون</span>
+                <strong>@(((decimal)ViewBag.SupplierDebtTotal).ToString("N2"))</strong>
             </article>
         </aside>
         }
@@ -149,6 +125,7 @@
                 OperationTypeCodes.Sale => (bool)ViewBag.CanSale,
                 OperationTypeCodes.Expense => (bool)ViewBag.CanExpense,
                 OperationTypeCodes.Withdrawal => (bool)ViewBag.CanWithdrawal,
+                OperationTypeCodes.OwnerSupport => (bool)ViewBag.CanOwnerSupport,
                 OperationTypeCodes.Repayment => (bool)ViewBag.CanRepayment,
                 OperationTypeCodes.CustomerCollection => (bool)ViewBag.CanCustomerCollection,
                 _ => false
@@ -161,6 +138,7 @@
                     OperationTypeCodes.Sale => "sales-icon",
                     OperationTypeCodes.Expense => "expense-icon",
                     OperationTypeCodes.Withdrawal => "withdrawals-icon",
+                    OperationTypeCodes.OwnerSupport => "withdrawals-icon",
                     OperationTypeCodes.Repayment => "repayment-icon",
                     OperationTypeCodes.CustomerCollection => "sales-icon",
                     _ => "operations-icon"
@@ -220,6 +198,16 @@
         </a>
         }
 
+        @if ((bool)ViewBag.CanBusinessDocuments)
+        {
+        <a class="dashboard-card" href="/BusinessDocuments">
+            <span class="dashboard-icon products-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM15 3v5h5M9 12h7M9 16h7"/></svg>
+            </span>
+            <span><strong>الفواتير وعروض الأسعار</strong></span>
+        </a>
+        }
+
         @if ((bool)ViewBag.CanDailyReport)
         {
         <a class="dashboard-card" href="/Reports/Daily">
@@ -252,6 +240,9 @@
             </span>
             <span><strong>مديونيات الموردين</strong></span>
         </a>
+        }
+        @if ((bool)ViewBag.CanCustomerBalanceReport)
+        {
         <a class="dashboard-card" href="/BalanceReports/Customers">
             <span class="dashboard-icon sales-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 9v-2a8 8 0 0 1 16 0v2z"/></svg>

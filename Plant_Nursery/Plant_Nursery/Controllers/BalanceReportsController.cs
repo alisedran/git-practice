@@ -73,7 +73,8 @@ public sealed class BalanceReportsController(PlantNurseryDbContext db) : Control
     [HttpGet]
     public async Task<IActionResult> Customers(int? periodId)
     {
-        if (!PermissionNames.HasPermission(User, PermissionNames.MonthlyReport))
+        if (!PermissionNames.HasPermission(User, PermissionNames.MonthlyReport)
+            && !PermissionNames.HasPermission(User, PermissionNames.CustomerBalanceReport))
         {
             return Forbid();
         }
