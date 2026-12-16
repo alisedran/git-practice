@@ -17,7 +17,6 @@
     <header class="form-page-heading">
         <div>
             <h1>إدارة الفترات المالية</h1>
-            <p>افتح فترة واحدة فقط، واتبع ترتيب الفترات دون تجاوز.</p>
         </div>
         <span class="period-state-badge @(hasOpenPeriod ? "is-open" : "is-closed")">
             @(openPeriod is null ? "لا توجد فترة مفتوحة" : $"الفترة المفتوحة: {openPeriod.FinancialYear.Year}/{openPeriod.PeriodNumber:00}")

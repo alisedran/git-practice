@@ -1369,6 +1369,28 @@ body {
     color: #fff;
 }
 
+.common-welcome .home-icon-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: auto;
+    min-height: 42px;
+    padding: 8px 12px;
+    border: 1px solid #fff;
+    border-radius: 10px;
+    background: #fff;
+    color: #245435;
+    box-shadow: 0 4px 12px rgba(18, 56, 32, 0.22);
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.common-welcome .home-icon-link:hover {
+    background: #e8f4e5;
+}
+
 .common-welcome .dashboard-voice-button[aria-pressed="true"] {
     background: #e4f2df;
     color: #245435;
@@ -1637,19 +1659,14 @@ body {
     flex-wrap: wrap;
 }
 
-.business-documents-page .report-heading-copy p {
-    margin: 6px 0 0;
-    color: #e4f0e2;
-}
-
 .business-documents-page .business-document-create-link {
     min-height: 46px;
     padding: 10px 20px;
-    border-color: #fff;
-    background: #fff;
-    color: #285935;
+    border-color: #286d86;
+    background: #286d86;
+    color: #fff;
     font-size: 14px;
-    box-shadow: 0 5px 16px rgba(0, 0, 0, 0.14);
+    box-shadow: 0 5px 16px rgba(40, 109, 134, 0.2);
 }
 
 .business-document-create-link span {
@@ -1658,7 +1675,7 @@ body {
 }
 
 .business-document-back-link {
-    color: #fff;
+    color: #205d74;
     font-size: 13px;
     font-weight: 700;
     text-decoration: none;
@@ -2011,7 +2028,7 @@ body {
 
 #operation-page-title {
     margin: 0;
-    font-size: clamp(20px, 2.4vw, 25px);
+    font-size: clamp(22px, 2.7vw, 28px);
     text-align: right;
 }
 
@@ -2678,21 +2695,24 @@ body {
     font-family: "Segoe UI Variable", "Segoe UI", "Noto Sans Arabic", Tahoma, Arial, sans-serif;
 }
 
+.form-page-heading,
+.list-page-heading,
 .report-heading {
     position: relative;
     display: flex;
     align-items: center;
-    gap: 18px;
-    min-height: 96px;
-    overflow: hidden;
-    padding: 15px 24px;
-    border: 1px solid #2c6340;
-    border-radius: 20px;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+    min-height: 76px;
+    padding: 14px 20px;
+    border: 2px solid #a9cfdd;
+    border-inline-start: 5px solid #5c99b1;
+    border-radius: 16px;
     background:
-        radial-gradient(circle at 8% 15%, rgba(255, 255, 255, 0.12), transparent 13rem),
-        linear-gradient(115deg, #244f34, #397449 70%, #4f8658);
-    color: #fff;
-    box-shadow: 0 16px 34px rgba(35, 79, 52, 0.16);
+        radial-gradient(circle at 8% 15%, rgba(195, 228, 239, 0.5), transparent 13rem),
+        linear-gradient(115deg, #fff 5%, #f0f9fc 65%, #e0f1f7);
+    color: #173f51;
+    box-shadow: 0 12px 28px rgba(44, 100, 122, 0.12);
 }
 
 .report-brand-mark {
@@ -2701,10 +2721,10 @@ body {
     width: 56px;
     height: 56px;
     flex: 0 0 56px;
-    border: 1px solid rgba(255, 255, 255, 0.35);
+    border: 1px solid #c6e1eb;
     border-radius: 19px;
-    background: rgba(255, 255, 255, 0.12);
-    color: #fff;
+    background: #e5f4f9;
+    color: #2f738c;
 }
 
 .report-brand-mark svg {
@@ -2722,11 +2742,23 @@ body {
     z-index: 1;
 }
 
+.form-page-heading h1,
+.list-page-heading h1,
 .report-heading h1 {
     margin: 0;
-    color: #fff;
-    font-size: clamp(25px, 3vw, 32px);
+    color: #173f51;
+    font-size: clamp(22px, 2.7vw, 28px);
     line-height: 1.3;
+}
+
+.report-heading-copy p {
+    margin: 6px 0 0;
+    color: #476979;
+}
+
+.business-document-create-link:focus-visible {
+    outline: 3px solid #68a9c1;
+    outline-offset: 3px;
 }
 
 .report-toolbar {
@@ -3193,11 +3225,13 @@ body {
         gap: 12px;
     }
 
+    .form-page-heading,
+    .list-page-heading,
     .report-heading {
-        min-height: 76px;
+        min-height: 64px;
         gap: 12px;
-        padding: 11px 14px;
-        border-radius: 15px;
+        padding: 10px 14px;
+        border-radius: 14px;
     }
 
     .report-brand-mark {
@@ -3212,6 +3246,8 @@ body {
         height: 32px;
     }
 
+    .form-page-heading h1,
+    .list-page-heading h1,
     .report-heading h1 {
         font-size: 23px;
     }
@@ -3567,15 +3603,7 @@ body {
 
 .users-permissions-heading {
     align-items: center;
-    min-height: 74px;
     margin-bottom: 12px;
-    padding: 8px 4px;
-}
-
-.users-permissions-heading h1 {
-    margin: 0;
-    color: #234f34;
-    font-size: clamp(22px, 2.8vw, 29px);
 }
 
 .permissions-user-name {
@@ -3631,7 +3659,6 @@ body {
     }
 
     .users-permissions-heading {
-        min-height: 64px;
         margin-bottom: 8px;
     }
 
@@ -3923,10 +3950,6 @@ body :is(
 .financial-period-page > .form-page-heading {
     align-items: center;
     gap: 14px;
-    padding: 18px 20px;
-    border: 1px solid #e1e9de;
-    border-radius: 14px;
-    background: linear-gradient(120deg, #f8fbf6, #edf5e9);
 }
 
 .financial-period-overview {
