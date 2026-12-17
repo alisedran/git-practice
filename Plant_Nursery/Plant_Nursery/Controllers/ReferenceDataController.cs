@@ -451,6 +451,10 @@ public sealed class ReferenceDataController(PlantNurseryDbContext db) : Controll
         {
             return Fail("القيمة الافتراضية يجب أن تكون صفرًا أو أكبر");
         }
+        if (decimal.Truncate(amount) != amount)
+        {
+            return Fail("أدخل القيمة الافتراضية كعدد صحيح دون كسور");
+        }
         var expenseCategory = await db.ExpenseCategories.SingleOrDefaultAsync(
             x => x.Id == expenseCategoryId,
             cancellationToken);

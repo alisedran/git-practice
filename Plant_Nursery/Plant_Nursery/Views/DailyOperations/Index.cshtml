@@ -89,13 +89,13 @@
                     var row = Model.Rows[index];
                     <tr>
                         <th scope="row">@row.Label</th>
-                        <td data-label="نقدًا"><input asp-for="Rows[index].CashAmount" type="number" step="0.01" min="0" aria-label="@($"{row.Label} - نقدًا")" /></td>
-                        <td data-label="بنك"><input asp-for="Rows[index].BankAmount" type="number" step="0.01" min="0" aria-label="@($"{row.Label} - بنك")" /></td>
+                        <td data-label="نقدًا"><input asp-for="Rows[index].CashAmount" type="number" step="1" min="0" aria-label="@($"{row.Label} - نقدًا")" /></td>
+                        <td data-label="بنك"><input asp-for="Rows[index].BankAmount" type="number" step="1" min="0" aria-label="@($"{row.Label} - بنك")" /></td>
                         @if (canViewBank2)
                         {
                             if (row.Type == OperationType.Sale)
                             {
-                                <td data-label="بنك 2"><input asp-for="Rows[index].Bank2Amount" type="number" step="0.01" min="0" aria-label="@($"{row.Label} - بنك 2")" /></td>
+                                <td data-label="بنك 2"><input asp-for="Rows[index].Bank2Amount" type="number" step="1" min="0" aria-label="@($"{row.Label} - بنك 2")" /></td>
                             }
                             else
                             {
@@ -105,31 +105,31 @@
                         <td data-label="آجل">
                             @if (row.Type is OperationType.Withdrawal or OperationType.Repayment or OperationType.CustomerCollection or OperationType.OwnerSupport)
                             {
-                                <input asp-for="Rows[index].CreditAmount" type="number" step="0.01" min="0" disabled aria-label="@($"{row.Label} - آجل غير متاح")" />
+                                <input asp-for="Rows[index].CreditAmount" type="number" step="1" min="0" disabled aria-label="@($"{row.Label} - آجل غير متاح")" />
                             }
                             else
                             {
-                                <input asp-for="Rows[index].CreditAmount" type="number" step="0.01" min="0" aria-label="@($"{row.Label} - آجل")" />
+                                <input asp-for="Rows[index].CreditAmount" type="number" step="1" min="0" aria-label="@($"{row.Label} - آجل")" />
                             }
                         </td>
                         <td data-label="تابي">
                             @if (row.Type is not (OperationType.Withdrawal or OperationType.OwnerSupport))
                             {
-                                <input asp-for="Rows[index].TabbyAmount" type="number" step="0.01" min="0" aria-label="@($"{row.Label} - تابي")" />
+                                <input asp-for="Rows[index].TabbyAmount" type="number" step="1" min="0" aria-label="@($"{row.Label} - تابي")" />
                             }
                             else
                             {
-                                <input asp-for="Rows[index].TabbyAmount" type="number" step="0.01" min="0" disabled aria-label="@($"{row.Label} - تابي غير متاح")" />
+                                <input asp-for="Rows[index].TabbyAmount" type="number" step="1" min="0" disabled aria-label="@($"{row.Label} - تابي غير متاح")" />
                             }
                         </td>
                         <td data-label="تمارا">
                             @if (row.Type is not (OperationType.Withdrawal or OperationType.OwnerSupport))
                             {
-                                <input asp-for="Rows[index].TamaraAmount" type="number" step="0.01" min="0" aria-label="@($"{row.Label} - تمارا")" />
+                                <input asp-for="Rows[index].TamaraAmount" type="number" step="1" min="0" aria-label="@($"{row.Label} - تمارا")" />
                             }
                             else
                             {
-                                <input asp-for="Rows[index].TamaraAmount" type="number" step="0.01" min="0" disabled aria-label="@($"{row.Label} - تمارا غير متاح")" />
+                                <input asp-for="Rows[index].TamaraAmount" type="number" step="1" min="0" disabled aria-label="@($"{row.Label} - تمارا غير متاح")" />
                             }
                         </td>
                         <td data-label="تصنيف أو طرف" class="daily-reference-column">

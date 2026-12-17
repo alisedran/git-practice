@@ -16,6 +16,7 @@ public sealed class MonthlyExpenseDefault
     public int MonthNumber { get; set; }
 
     [Display(Name = "القيمة الافتراضية")]
+    [WholeAmount]
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن تكون القيمة صفرًا أو أكبر")]
     public decimal Amount { get; set; }
 }

@@ -81,9 +81,11 @@ public sealed class FinancialPeriodExpenseReviewRowViewModel
     public int Id { get; set; }
 
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "القيمة المتوقعة يجب أن تكون صفرًا أو أكبر")]
+    [WholeAmount]
     public decimal ExpectedAmount { get; set; }
 
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "المبلغ غير المسدد يجب أن يكون صفرًا أو أكبر")]
+    [WholeAmount]
     public decimal UnpaidClosingAmount { get; set; }
 
     public bool IsReviewed { get; set; }
@@ -98,6 +100,7 @@ public sealed class FinancialPeriodBalanceEditViewModel
     public int PartyId { get; set; }
 
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "الرصيد الافتتاحي يجب أن يكون صفرًا أو أكبر")]
+    [WholeAmount]
     public decimal OpeningBalance { get; set; }
 }
 

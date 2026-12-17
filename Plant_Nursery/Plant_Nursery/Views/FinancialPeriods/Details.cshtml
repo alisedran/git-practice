@@ -106,7 +106,7 @@
                                         @if (canEdit)
                                         {
                                             <input type="hidden" name="Rows[@index].Id" value="@expense.Id" />
-                                            <input name="Rows[@index].ExpectedAmount" type="number" min="0" step="0.01" value="@expense.ExpectedAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)" required />
+                                            <input name="Rows[@index].ExpectedAmount" type="number" min="0" step="1" value="@expense.ExpectedAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)" required />
                                         }
                                         else
                                         {
@@ -117,7 +117,7 @@
                                     <td>
                                         @if (canEdit)
                                         {
-                                            <input name="Rows[@index].UnpaidClosingAmount" type="number" min="0" step="0.01" value="@expense.UnpaidClosingAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)" required />
+                                            <input name="Rows[@index].UnpaidClosingAmount" type="number" min="0" step="1" value="@expense.UnpaidClosingAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)" required />
                                         }
                                         else
                                         {
@@ -165,7 +165,7 @@
                         <option value="@supplier.Id">@supplier.Name@(supplier.IsActive ? "" : " (غير نشط)")</option>
                     }
                 </select>
-                <input name="OpeningBalance" type="number" min="0" step="0.01" placeholder="الرصيد الافتتاحي" required />
+                <input name="OpeningBalance" type="number" min="0" step="1" placeholder="الرصيد الافتتاحي" required />
                 <button type="submit">إضافة رصيد افتتاحي</button>
             </form>
         }
@@ -188,7 +188,7 @@
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="PeriodId" value="@period.Id" />
                                         <input type="hidden" name="PartyId" value="@balance.PartyId" />
-                                        <input name="OpeningBalance" type="number" min="0" step="0.01" value="@balance.OpeningBalance.ToString(System.Globalization.CultureInfo.InvariantCulture)" required />
+                                        <input name="OpeningBalance" type="number" min="0" step="1" value="@balance.OpeningBalance.ToString(System.Globalization.CultureInfo.InvariantCulture)" required />
                                         <button type="submit">حفظ</button>
                                     </form>
                                 </td>
@@ -214,7 +214,7 @@
                         <option value="@customer.Id">@customer.Name@(customer.IsActive ? "" : " (غير نشط)")</option>
                     }
                 </select>
-                <input name="OpeningBalance" type="number" min="0" step="0.01" placeholder="الرصيد الافتتاحي" required />
+                <input name="OpeningBalance" type="number" min="0" step="1" placeholder="الرصيد الافتتاحي" required />
                 <button type="submit">إضافة رصيد افتتاحي</button>
             </form>
         }
@@ -237,7 +237,7 @@
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="PeriodId" value="@period.Id" />
                                         <input type="hidden" name="PartyId" value="@balance.PartyId" />
-                                        <input name="OpeningBalance" type="number" min="0" step="0.01" value="@balance.OpeningBalance.ToString(System.Globalization.CultureInfo.InvariantCulture)" required />
+                                        <input name="OpeningBalance" type="number" min="0" step="1" value="@balance.OpeningBalance.ToString(System.Globalization.CultureInfo.InvariantCulture)" required />
                                         <button type="submit">حفظ</button>
                                     </form>
                                 </td>
