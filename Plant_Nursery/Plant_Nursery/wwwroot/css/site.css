@@ -539,8 +539,10 @@ h1 { margin-top: 0; color: var(--green-dark); }
     display: grid;
     grid-template-columns: auto minmax(180px, 250px) auto minmax(0, 1fr);
     align-items: center;
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto 12px;
     gap: 10px;
-    margin-bottom: 12px;
     padding: 14px 16px;
     border: 1px solid #dce5da;
     border-radius: 12px;
@@ -1664,6 +1666,12 @@ body {
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
+}
+
+.business-documents-page .business-document-form-heading {
+    width: 100%;
+    max-width: 1100px;
+    margin-inline: auto;
 }
 
 .business-documents-page .business-document-create-link {
@@ -3967,6 +3975,9 @@ body :is(
 .financial-period-page > .form-page-heading {
     align-items: center;
     gap: 14px;
+    width: 100%;
+    max-width: none;
+    margin: 0 0 18px;
 }
 
 .financial-period-overview {
