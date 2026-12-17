@@ -100,30 +100,36 @@ public sealed class Operation
 
     // المبلغ المحصل أو المدفوع نقدًا ولا يمكن أن يكون سالبًا.
     [Display(Name = "مدفوع نقدا")]
+    [WholeAmount]
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون المبلغ النقدي صفرًا أو أكبر")]
     public decimal CashAmount { get; set; }
 
     // المبلغ المحصل أو المدفوع عبر البطاقة أو البنك ولا يمكن أن يكون سالبًا.
     [Display(Name = "مدفوع بالبطاقة أو البنك")]
+    [WholeAmount]
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون مبلغ البنك صفرًا أو أكبر")]
     public decimal BankAmount { get; set; }
 
     [Display(Name = "بنك 2")]
+    [WholeAmount]
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون مبلغ بنك 2 صفرًا أو أكبر")]
     public decimal Bank2Amount { get; set; }
 
     // المبلغ المؤجل الذي يبقى مستحقًا ولا يظهر للسحب والتسديد.
     [Display(Name = "آجل")]
+    [WholeAmount]
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون المبلغ الآجل صفرًا أو أكبر")]
     public decimal CreditAmount { get; set; }
 
     // المبلغ المدفوع أو المحصل عبر تابي.
     [Display(Name = "تابي")]
+    [WholeAmount]
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون مبلغ تابي صفرًا أو أكبر")]
     public decimal TabbyAmount { get; set; }
 
     // المبلغ المدفوع أو المحصل عبر تمارا.
     [Display(Name = "تمارا")]
+    [WholeAmount]
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون مبلغ تمارا صفرًا أو أكبر")]
     public decimal TamaraAmount { get; set; }
 

@@ -40,10 +40,12 @@ public sealed class FinancialPeriodExpenseRowViewModel
 
     public decimal CarriedAmount { get; set; }
 
+    [WholeAmount]
     public decimal ExpectedAmount { get; set; }
 
     public decimal ActualAmount { get; set; }
 
+    [WholeAmount]
     public decimal UnpaidClosingAmount { get; set; }
 
     public bool IsReviewed { get; set; }
@@ -55,6 +57,7 @@ public sealed class FinancialPeriodBalanceRowViewModel
 
     public string PartyName { get; set; } = string.Empty;
 
+    [WholeAmount]
     public decimal OpeningBalance { get; set; }
 
     public decimal PeriodDebits { get; set; }

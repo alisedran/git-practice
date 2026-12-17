@@ -110,7 +110,7 @@
                     </tbody>
                 </table>
             </div>
-            <div class="business-document-total"><span>المجموع</span><strong id="business-document-total">0.00</strong></div>
+            <div class="business-document-total"><span>المجموع</span><strong id="business-document-total">0</strong></div>
         </section>
 
         <div class="business-document-actions">
@@ -155,7 +155,7 @@
                     const price = Number(row.querySelector('input[name$=".UnitPrice"]').value) || 0;
                     total += quantity * price;
                 });
-                totalElement.textContent = total.toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                totalElement.textContent = total.toLocaleString("ar-SA", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
             }
 
             function bindRow(row) {

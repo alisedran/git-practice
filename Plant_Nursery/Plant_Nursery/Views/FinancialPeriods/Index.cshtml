@@ -34,7 +34,6 @@
 
     <section class="summary-frame financial-year-create">
         <div class="frame-heading"><h2>إنشاء سنة مالية</h2></div>
-        <p>سيُنشئ النظام فترات الأشهر الاثني عشر مغلقة، ثم يمكنك فتح الفترة التالية حسب التسلسل.</p>
         <form method="post" action="/FinancialPeriods/CreateYear" class="reference-data-add">
             @Html.AntiForgeryToken()
             <label for="new-financial-year">السنة</label>
@@ -59,6 +58,12 @@
                     </option>
                 }
             </select>
+            @if (selectedYear is not null)
+            {
+                <span class="period-state-badge @(selectedYear.IsOpen ? "is-open" : "is-closed") financial-year-state">
+                    @(selectedYear.IsOpen ? "السنة مفتوحة" : "السنة مغلقة")
+                </span>
+            }
             <button type="submit" class="report-button report-primary-button">عرض السنة</button>
             @if (selectedYear is not null && selectedYear.IsOpen && selectedYear.Periods.All(x => !x.IsOpen))
             {
@@ -81,27 +86,9 @@
 
         @if (selectedYear is not null)
         {
-            <section class="financial-period-overview" aria-label="ملخص السنة المالية">
-                <article class="financial-period-metric">
-                    <span>عدد الفترات</span>
-                    <strong>@selectedYear.Periods.Count</strong>
-                </article>
-                <article class="financial-period-metric">
-                    <span>فترات أُغلقت</span>
-                    <strong>@selectedYear.Periods.Count(x => x.OpenedAt.HasValue && !x.IsOpen)</strong>
-                </article>
-                <article class="financial-period-metric">
-                    <span>حالة السنة</span>
-                    <strong>@(selectedYear.IsOpen ? "مفتوحة للإدارة" : "مغلقة")</strong>
-                </article>
-            </section>
-
             <section class="summary-frame financial-period-list">
                 <div class="frame-heading">
                     <h2>فترات سنة @selectedYear.Year</h2>
-                    <span class="period-state-badge @(selectedYear.IsOpen ? "is-open" : "is-closed")">
-                        @(selectedYear.IsOpen ? "السنة مفتوحة" : "السنة مغلقة")
-                    </span>
                 </div>
                 <div class="daily-operations-table-wrap">
                     <table class="reference-data-table">

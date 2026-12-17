@@ -139,7 +139,7 @@ public sealed class BusinessDocumentPdfService
         return date.ToString("yyyy/MM/dd", culture);
     }
 
-    private static string FormatAmount(decimal amount) => amount.ToString("N2", NumberCulture);
+    private static string FormatAmount(decimal amount) => amount.ToString("N0", NumberCulture);
 
     private static string FormatQuantity(decimal quantity) => quantity.ToString("N3", NumberCulture)
         .TrimEnd('0')

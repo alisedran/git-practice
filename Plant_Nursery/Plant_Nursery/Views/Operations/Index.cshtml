@@ -92,15 +92,15 @@
                     <td><span class="type-badge @typeClass">@typeDefinition.Name</span></td>
                     <td>@(item.OperationCategory?.Name ?? item.ProductCategory?.Name ?? item.ExpenseCategory?.Name ?? item.Category)</td>
                     <td>@item.Party</td>
-                    <td class="numeric-cell">@item.CashAmount.ToString("N2")</td>
-                    <td class="numeric-cell">@item.BankAmount.ToString("N2")</td>
+                    <td class="numeric-cell">@item.CashAmount.ToString("N0")</td>
+                    <td class="numeric-cell">@item.BankAmount.ToString("N0")</td>
                     @if (canViewBank2)
                     {
-                        <td class="numeric-cell">@item.Bank2Amount.ToString("N2")</td>
+                        <td class="numeric-cell">@item.Bank2Amount.ToString("N0")</td>
                     }
-                    <td class="numeric-cell">@item.CreditAmount.ToString("N2")</td>
-                    <td class="numeric-cell">@item.TabbyAmount.ToString("N2")</td>
-                    <td class="numeric-cell">@item.TamaraAmount.ToString("N2")</td>
+                    <td class="numeric-cell">@item.CreditAmount.ToString("N0")</td>
+                    <td class="numeric-cell">@item.TabbyAmount.ToString("N0")</td>
+                    <td class="numeric-cell">@item.TamaraAmount.ToString("N0")</td>
                     <td>
                         <div class="table-actions">
                             @if (item.FinancialPeriod.IsOpen)

@@ -47,7 +47,7 @@
                 <tr>
                     <td class="product-name">@product.Name</td>
                     <td data-sort-value="@product.Category!.Name">@product.Category!.Name</td>
-                    <td class="numeric-cell">@product.Price.ToString("N2")</td>
+                    <td class="numeric-cell">@product.Price.ToString("N0")</td>
                     <td>
                         <div class="table-actions">
                             <a class="table-action edit-action" href="/Products/Edit/@product.Id">تعديل</a>

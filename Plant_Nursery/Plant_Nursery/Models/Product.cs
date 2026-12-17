@@ -30,6 +30,7 @@ public sealed class Product
 
     // سعر البيع المرجعي والافتراضي ويحتمل أن يكون صفرًا للمنتجات غير المسعرة.
     [Display(Name = "سعر البيع")]
+    [WholeAmount]
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون سعر البيع صفرًا أو أكبر")]
     public decimal Price { get; set; }
 

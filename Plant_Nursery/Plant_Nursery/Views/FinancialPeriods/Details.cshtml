@@ -23,15 +23,15 @@
     <section class="financial-period-overview" aria-label="ملخص الفترة">
         <article class="financial-period-metric">
             <span>مديونية الموردين الختامية</span>
-            <strong>@supplierClosingTotal.ToString("N2")</strong>
+            <strong>@supplierClosingTotal.ToString("N0")</strong>
         </article>
         <article class="financial-period-metric">
             <span>مديونية العملاء الختامية</span>
-            <strong>@customerClosingTotal.ToString("N2")</strong>
+            <strong>@customerClosingTotal.ToString("N0")</strong>
         </article>
         <article class="financial-period-metric">
             <span>المصروفات الفعلية</span>
-            <strong>@actualExpenseTotal.ToString("N2")</strong>
+            <strong>@actualExpenseTotal.ToString("N0")</strong>
         </article>
         <article class="financial-period-metric">
             <span>إجراءات مسجلة</span>
@@ -100,8 +100,8 @@
                                 var expense = Model.Expenses[index];
                                 <tr>
                                     <th scope="row">@expense.CategoryName</th>
-                                    <td class="numeric-cell">@expense.DefaultAmount.ToString("N2")</td>
-                                    <td class="numeric-cell">@expense.CarriedAmount.ToString("N2")</td>
+                                    <td class="numeric-cell">@expense.DefaultAmount.ToString("N0")</td>
+                                    <td class="numeric-cell">@expense.CarriedAmount.ToString("N0")</td>
                                     <td>
                                         @if (canEdit)
                                         {
@@ -110,10 +110,10 @@
                                         }
                                         else
                                         {
-                                            @expense.ExpectedAmount.ToString("N2")
+                                            @expense.ExpectedAmount.ToString("N0")
                                         }
                                     </td>
-                                    <td class="numeric-cell">@expense.ActualAmount.ToString("N2")</td>
+                                    <td class="numeric-cell">@expense.ActualAmount.ToString("N0")</td>
                                     <td>
                                         @if (canEdit)
                                         {
@@ -121,7 +121,7 @@
                                         }
                                         else
                                         {
-                                            @expense.UnpaidClosingAmount.ToString("N2")
+                                            @expense.UnpaidClosingAmount.ToString("N0")
                                         }
                                     </td>
                                     <td>
@@ -177,10 +177,10 @@
                     {
                         <tr>
                             <th scope="row">@balance.PartyName</th>
-                            <td class="numeric-cell">@balance.OpeningBalance.ToString("N2")</td>
-                            <td class="numeric-cell">@balance.PeriodDebits.ToString("N2")</td>
-                            <td class="numeric-cell">@balance.PeriodPayments.ToString("N2")</td>
-                            <td class="numeric-cell">@balance.ClosingBalance.ToString("N2")</td>
+                            <td class="numeric-cell">@balance.OpeningBalance.ToString("N0")</td>
+                            <td class="numeric-cell">@balance.PeriodDebits.ToString("N0")</td>
+                            <td class="numeric-cell">@balance.PeriodPayments.ToString("N0")</td>
+                            <td class="numeric-cell">@balance.ClosingBalance.ToString("N0")</td>
                             @if (canEdit)
                             {
                                 <td>
@@ -226,10 +226,10 @@
                     {
                         <tr>
                             <th scope="row">@balance.PartyName</th>
-                            <td class="numeric-cell">@balance.OpeningBalance.ToString("N2")</td>
-                            <td class="numeric-cell">@balance.PeriodDebits.ToString("N2")</td>
-                            <td class="numeric-cell">@balance.PeriodPayments.ToString("N2")</td>
-                            <td class="numeric-cell">@balance.ClosingBalance.ToString("N2")</td>
+                            <td class="numeric-cell">@balance.OpeningBalance.ToString("N0")</td>
+                            <td class="numeric-cell">@balance.PeriodDebits.ToString("N0")</td>
+                            <td class="numeric-cell">@balance.PeriodPayments.ToString("N0")</td>
+                            <td class="numeric-cell">@balance.ClosingBalance.ToString("N0")</td>
                             @if (canEdit)
                             {
                                 <td>

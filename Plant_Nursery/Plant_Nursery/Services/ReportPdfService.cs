@@ -335,7 +335,7 @@ public sealed class ReportPdfService
 
     private static string FormatAmount(decimal amount)
     {
-        return amount.ToString("N2", CultureInfo.InvariantCulture);
+        return amount.ToString("N0", CultureInfo.InvariantCulture);
     }
 
     private static decimal TotalPayment(Operation operation) =>

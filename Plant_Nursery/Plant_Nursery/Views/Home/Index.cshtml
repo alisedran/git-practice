@@ -27,7 +27,7 @@
                 </div>
                 <span>@operationTypeNames[OperationTypeCodes.Sale]</span>
             </div>
-            <strong>@todayTotals[OperationTypeCodes.Sale].ToString("N2")</strong>
+            <strong>@todayTotals[OperationTypeCodes.Sale].ToString("N0")</strong>
         </article>
 
         <article class="summary-card purchases">
@@ -37,7 +37,7 @@
                 </div>
                 <span>@operationTypeNames[OperationTypeCodes.Purchase]</span>
             </div>
-            <strong>@todayTotals[OperationTypeCodes.Purchase].ToString("N2")</strong>
+            <strong>@todayTotals[OperationTypeCodes.Purchase].ToString("N0")</strong>
         </article>
 
         <article class="summary-card expenses">
@@ -47,7 +47,7 @@
                 </div>
                 <span>@operationTypeNames[OperationTypeCodes.Expense]</span>
             </div>
-            <strong>@todayTotals[OperationTypeCodes.Expense].ToString("N2")</strong>
+            <strong>@todayTotals[OperationTypeCodes.Expense].ToString("N0")</strong>
         </article>
 
         <article class="summary-card withdrawals">
@@ -57,7 +57,7 @@
                 </div>
                 <span>@operationTypeNames[OperationTypeCodes.Withdrawal]</span>
             </div>
-            <strong>@todayTotals[OperationTypeCodes.Withdrawal].ToString("N2")</strong>
+            <strong>@todayTotals[OperationTypeCodes.Withdrawal].ToString("N0")</strong>
         </article>
 
         <article class="summary-card repayments">
@@ -67,7 +67,7 @@
                 </div>
                 <span>@operationTypeNames[OperationTypeCodes.Repayment]</span>
             </div>
-            <strong>@todayTotals[OperationTypeCodes.Repayment].ToString("N2")</strong>
+            <strong>@todayTotals[OperationTypeCodes.Repayment].ToString("N0")</strong>
         </article>
     </div>
 </section>
@@ -81,31 +81,31 @@
             <h2 id="month-summary-title">ملخص الشهر</h2>
             <article class="monthly-card month-sales">
                 <span>@operationTypeNames[OperationTypeCodes.Sale]</span>
-                <strong>@monthTotals[OperationTypeCodes.Sale].ToString("N2")</strong>
+                <strong>@monthTotals[OperationTypeCodes.Sale].ToString("N0")</strong>
             </article>
             <article class="monthly-card month-purchases">
                 <span>@operationTypeNames[OperationTypeCodes.Purchase]</span>
-                <strong>@monthTotals[OperationTypeCodes.Purchase].ToString("N2")</strong>
+                <strong>@monthTotals[OperationTypeCodes.Purchase].ToString("N0")</strong>
             </article>
             <article class="monthly-card month-expenses">
                 <span>@operationTypeNames[OperationTypeCodes.Expense]</span>
-                <strong>@monthTotals[OperationTypeCodes.Expense].ToString("N2")</strong>
+                <strong>@monthTotals[OperationTypeCodes.Expense].ToString("N0")</strong>
             </article>
             <article class="monthly-card month-withdrawals">
                 <span>@operationTypeNames[OperationTypeCodes.Withdrawal]</span>
-                <strong>@monthTotals[OperationTypeCodes.Withdrawal].ToString("N2")</strong>
+                <strong>@monthTotals[OperationTypeCodes.Withdrawal].ToString("N0")</strong>
             </article>
             <article class="monthly-card month-withdrawals">
                 <span>@operationTypeNames[OperationTypeCodes.OwnerSupport]</span>
-                <strong>@monthTotals[OperationTypeCodes.OwnerSupport].ToString("N2")</strong>
+                <strong>@monthTotals[OperationTypeCodes.OwnerSupport].ToString("N0")</strong>
             </article>
             <article class="monthly-card month-repayments">
                 <span>@operationTypeNames[OperationTypeCodes.Repayment]</span>
-                <strong>@monthTotals[OperationTypeCodes.Repayment].ToString("N2")</strong>
+                <strong>@monthTotals[OperationTypeCodes.Repayment].ToString("N0")</strong>
             </article>
             <article class="monthly-card month-debts">
                 <span>الديون</span>
-                <strong>@(((decimal)ViewBag.SupplierDebtTotal).ToString("N2"))</strong>
+                <strong>@(((decimal)ViewBag.SupplierDebtTotal).ToString("N0"))</strong>
             </article>
         </aside>
         }

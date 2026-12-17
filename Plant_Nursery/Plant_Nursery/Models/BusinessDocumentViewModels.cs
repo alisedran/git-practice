@@ -36,6 +36,7 @@ public sealed class BusinessDocumentLineFormViewModel
 
     public decimal Quantity { get; set; }
 
+    [WholeAmount]
     public decimal? UnitPrice { get; set; }
 }
 

@@ -100,43 +100,43 @@
                 <span class="report-kpi-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="M4 18V8m5 10V5m5 13v-7m5 7V3M2 21h20"/></svg>
                 </span>
-                <div><span class="report-kpi-label">@operationTypeNames[OperationTypeCodes.Sale]</span><strong class="report-kpi-value">@(((decimal)ViewBag.Sales).ToString("N2"))</strong></div>
+                <div><span class="report-kpi-label">@operationTypeNames[OperationTypeCodes.Sale]</span><strong class="report-kpi-value">@(((decimal)ViewBag.Sales).ToString("N0"))</strong></div>
             </article>
             <article class="report-kpi report-purchases-kpi">
                 <span class="report-kpi-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="m3 8 9-5 9 5v11H3zM3 8l9 5 9-5M12 13v6"/></svg>
                 </span>
-                <div><span class="report-kpi-label">@operationTypeNames[OperationTypeCodes.Purchase]</span><strong class="report-kpi-value">@(((decimal)ViewBag.Purchases).ToString("N2"))</strong></div>
+                <div><span class="report-kpi-label">@operationTypeNames[OperationTypeCodes.Purchase]</span><strong class="report-kpi-value">@(((decimal)ViewBag.Purchases).ToString("N0"))</strong></div>
             </article>
             <article class="report-kpi report-expenses-kpi">
                 <span class="report-kpi-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="M4 5h16v15H4zM4 9h16m-11 5h6"/></svg>
                 </span>
-                <div><span class="report-kpi-label">@operationTypeNames[OperationTypeCodes.Expense]</span><strong class="report-kpi-value">@(((decimal)ViewBag.Expenses).ToString("N2"))</strong></div>
+                <div><span class="report-kpi-label">@operationTypeNames[OperationTypeCodes.Expense]</span><strong class="report-kpi-value">@(((decimal)ViewBag.Expenses).ToString("N0"))</strong></div>
             </article>
             <article class="report-kpi report-repayments-kpi">
                 <span class="report-kpi-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
                 </span>
-                <div><span class="report-kpi-label">@operationTypeNames[OperationTypeCodes.CustomerCollection]</span><strong class="report-kpi-value">@(((decimal)ViewBag.CustomerCollections).ToString("N2"))</strong></div>
+                <div><span class="report-kpi-label">@operationTypeNames[OperationTypeCodes.CustomerCollection]</span><strong class="report-kpi-value">@(((decimal)ViewBag.CustomerCollections).ToString("N0"))</strong></div>
             </article>
             <article class="report-kpi report-withdrawals-kpi">
                 <span class="report-kpi-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="M4 7h16v13H4zM8 11h8M12 7V3M9 5l3-2 3 2"/></svg>
                 </span>
-                <div><span class="report-kpi-label">@operationTypeNames[OperationTypeCodes.Withdrawal]</span><strong class="report-kpi-value">@(((decimal)ViewBag.Withdrawals).ToString("N2"))</strong></div>
+                <div><span class="report-kpi-label">@operationTypeNames[OperationTypeCodes.Withdrawal]</span><strong class="report-kpi-value">@(((decimal)ViewBag.Withdrawals).ToString("N0"))</strong></div>
             </article>
             <article class="report-kpi report-repayments-kpi">
                 <span class="report-kpi-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="M12 3v18M4 12h16M7 7l10 10m0-10L7 17"/></svg>
                 </span>
-                <div><span class="report-kpi-label">@operationTypeNames[OperationTypeCodes.OwnerSupport]</span><strong class="report-kpi-value">@(((decimal)ViewBag.OwnerSupport).ToString("N2"))</strong></div>
+                <div><span class="report-kpi-label">@operationTypeNames[OperationTypeCodes.OwnerSupport]</span><strong class="report-kpi-value">@(((decimal)ViewBag.OwnerSupport).ToString("N0"))</strong></div>
             </article>
             <article class="report-kpi report-repayments-kpi">
                 <span class="report-kpi-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0015 6M18 18h-5v-5M21 12A9 9 0 006 6M6 6h5v5"/></svg>
                 </span>
-                <div><span class="report-kpi-label">@operationTypeNames[OperationTypeCodes.Repayment]</span><strong class="report-kpi-value">@(((decimal)ViewBag.Repayments).ToString("N2"))</strong></div>
+                <div><span class="report-kpi-label">@operationTypeNames[OperationTypeCodes.Repayment]</span><strong class="report-kpi-value">@(((decimal)ViewBag.Repayments).ToString("N0"))</strong></div>
             </article>
             <article class="report-kpi report-net-kpi @(net >= 0 ? "is-positive" : "is-negative")">
                 <span class="report-kpi-icon" aria-hidden="true">
@@ -144,7 +144,7 @@
                 </span>
                 <div>
                     <span class="report-kpi-label">النتيجة قبل السحوبات والتسديدات</span>
-                    <strong class="report-kpi-value">@net.ToString("N2")</strong>
+                    <strong class="report-kpi-value">@net.ToString("N0")</strong>
                 </div>
             </article>
         </div>
@@ -167,13 +167,13 @@
                     </div>
                     <div class="report-frame-total">
                         <span>الإجمالي</span>
-                        <strong>@revenueTotal.ToString("N2")</strong>
+                        <strong>@revenueTotal.ToString("N0")</strong>
                     </div>
                 </div>
                 <div class="report-payment-grid">
                     @foreach (var method in paymentMethods)
                     {
-                        <div class="report-payment-item"><span>@method.Name</span><strong>@method.Revenue.ToString("N2")</strong></div>
+                        <div class="report-payment-item"><span>@method.Name</span><strong>@method.Revenue.ToString("N0")</strong></div>
                     }
                 </div>
             </section>
@@ -187,7 +187,7 @@
                     </div>
                     <div class="report-frame-total">
                         <span>الإجمالي</span>
-                        <strong>@paymentTotal.ToString("N2")</strong>
+                        <strong>@paymentTotal.ToString("N0")</strong>
                     </div>
                 </div>
                 <div class="table-wrap report-payment-table-wrap">
@@ -202,11 +202,11 @@
                         {
                             <tr>
                                 <th scope="row">@row.Name</th>
-                                <td class="numeric-cell">@row.Cash.ToString("N2")</td>
-                                <td class="numeric-cell">@row.Bank.ToString("N2")</td>
-                                <td class="numeric-cell">@row.Credit.ToString("N2")</td>
-                                <td class="numeric-cell">@row.Tabby.ToString("N2")</td>
-                                <td class="numeric-cell">@row.Tamara.ToString("N2")</td>
+                                <td class="numeric-cell">@row.Cash.ToString("N0")</td>
+                                <td class="numeric-cell">@row.Bank.ToString("N0")</td>
+                                <td class="numeric-cell">@row.Credit.ToString("N0")</td>
+                                <td class="numeric-cell">@row.Tabby.ToString("N0")</td>
+                                <td class="numeric-cell">@row.Tamara.ToString("N0")</td>
                             </tr>
                         }
                         </tbody>
@@ -215,7 +215,7 @@
                                 <th scope="row">إجمالي المدفوعات</th>
                                 @foreach (var method in paymentMethods.Where(method => method.Name != "بنك 2"))
                                 {
-                                    <td class="numeric-cell">@method.Payment.ToString("N2")</td>
+                                    <td class="numeric-cell">@method.Payment.ToString("N0")</td>
                                 }
                             </tr>
                         </tfoot>

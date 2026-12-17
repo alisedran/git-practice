@@ -52,20 +52,20 @@
                             {
                                 <tr>
                                     <th scope="row">@row.PartyName</th>
-                                    <td class="numeric-cell">@row.OpeningBalance.ToString("N2")</td>
-                                    <td class="numeric-cell">@row.PeriodDebits.ToString("N2")</td>
-                                    <td class="numeric-cell">@row.PeriodPayments.ToString("N2")</td>
-                                    <td class="numeric-cell">@row.ClosingBalance.ToString("N2")</td>
+                                    <td class="numeric-cell">@row.OpeningBalance.ToString("N0")</td>
+                                    <td class="numeric-cell">@row.PeriodDebits.ToString("N0")</td>
+                                    <td class="numeric-cell">@row.PeriodPayments.ToString("N0")</td>
+                                    <td class="numeric-cell">@row.ClosingBalance.ToString("N0")</td>
                                 </tr>
                             }
                         </tbody>
                         <tfoot>
                             <tr>
                                 <th scope="row">الإجمالي</th>
-                                <td class="numeric-cell">@Model.TotalOpening.ToString("N2")</td>
-                                <td class="numeric-cell">@Model.TotalDebits.ToString("N2")</td>
-                                <td class="numeric-cell">@Model.TotalPayments.ToString("N2")</td>
-                                <td class="numeric-cell">@Model.TotalClosing.ToString("N2")</td>
+                                <td class="numeric-cell">@Model.TotalOpening.ToString("N0")</td>
+                                <td class="numeric-cell">@Model.TotalDebits.ToString("N0")</td>
+                                <td class="numeric-cell">@Model.TotalPayments.ToString("N0")</td>
+                                <td class="numeric-cell">@Model.TotalClosing.ToString("N0")</td>
                             </tr>
                         </tfoot>
                     </table>
