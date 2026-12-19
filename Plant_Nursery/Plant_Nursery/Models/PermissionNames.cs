@@ -24,6 +24,7 @@ public static class PermissionNames
     public const string DailyOperations = "DailyOperations";
     public const string Bank2 = "Bank2";
     public const string Products = "Products";
+    public const string ReferenceData = "ReferenceData";
     public const string DailyReport = "DailyReport";
     public const string MonthlyReport = "MonthlyReport";
     public const string Users = "Users";
@@ -45,6 +46,7 @@ public static class PermissionNames
             [DailyOperations] = "العمليات اليومية",
             [Bank2] = "بنك 2",
             [Products] = "المنتجات والخدمات",
+            [ReferenceData] = "البيانات الأساسية",
             [DailyReport] = "التقرير اليومي",
             [MonthlyReport] = "التقرير الشهري",
             [Users] = "الأدوار والمستخدمون",

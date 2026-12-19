@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Plant_Nursery.Models;
 
@@ -16,6 +17,9 @@ public sealed class DailyOperationRowViewModel
     public OperationType Type { get; set; }
 
     public string Label { get; set; } = string.Empty;
+
+    [BindNever]
+    public bool CanEdit { get; set; }
 
     public int? SupplierId { get; set; }
 
@@ -37,6 +41,7 @@ public sealed class DailyOperationRowViewModel
 
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون مبلغ بنك 2 صفرًا أو أكبر")]
     [WholeAmount]
+    [BindNever]
     public decimal Bank2Amount { get; set; }
 
     [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "يجب أن يكون المبلغ صفرًا أو أكبر")]

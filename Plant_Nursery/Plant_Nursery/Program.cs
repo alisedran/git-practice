@@ -3,14 +3,20 @@ using Microsoft.AspNetCore.Identity;
 using Plant_Nursery.Data;
 using Plant_Nursery.Models;
 using System.Security.Claims;
+using QuestPDF.Drawing;
 using QuestPDF.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // QuestPDF يستخدم ترخيص المجتمع للمشاريع المؤهلة للاستخدام المجتمعي.
 QuestPDF.Settings.License = LicenseType.Community;
-// تمكين الخطوط النظامية ضروري للخط العربي المستخدم في تقارير المشتل.
 QuestPDF.Settings.UseSystemFonts = true;
+var fontsPath = Path.Combine(builder.Environment.ContentRootPath, "wwwroot", "fonts");
+foreach (var fontFile in new[] { "NotoNaskhArabic-Regular.ttf", "NotoNaskhArabic-Bold.ttf" })
+{
+    using var fontStream = File.OpenRead(Path.Combine(fontsPath, fontFile));
+    FontManager.RegisterFontFromStream(fontStream);
+}
 
 // قراءة سلسلة الاتصال يتيح فصل إعدادات البيئة عن كود التطبيق.
 var connectionString = builder.Configuration.GetConnectionString("Mashtal");
@@ -37,6 +43,10 @@ builder.Services
     .AddDefaultTokenProviders();
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddAuthorization(options =>
+    options.AddPolicy(PermissionNames.ReferenceData, policy =>
+        policy.RequireAuthenticatedUser().RequireAssertion(context =>
+            PermissionNames.HasPermission(context.User, PermissionNames.ReferenceData))));
 builder.Services.AddSingleton<Plant_Nursery.Services.ReportPdfService>();
 builder.Services.AddSingleton<Plant_Nursery.Services.BusinessDocumentPdfService>();
 builder.Services.AddScoped<Plant_Nursery.Services.FinancialPeriodService>();
@@ -51,11 +61,15 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 var app = builder.Build();
 
-// تهيئة قاعدة البيانات والأدوار والحساب الإداري والبيانات الابتدائية عند تشغيل التطبيق.
-using (var scope = app.Services.CreateScope())
+if (!app.Environment.IsProduction())
 {
+    await InitializeDatabaseAsync();
+}
+
+async Task InitializeDatabaseAsync()
+{
+    using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<PlantNurseryDbContext>();
-    await db.Database.EnsureCreatedAsync();
     await EnsureConfidentialDataIsWithinApprovedWindowAsync(db);
     await ReferenceDataBootstrapper.InitializeAsync(db, app.Environment.ContentRootPath);
     await BusinessDocumentBootstrapper.InitializeAsync(db);

@@ -5,6 +5,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <PublishIISAssets>false</PublishIISAssets>
   </PropertyGroup>
 
   <ItemGroup>
@@ -14,6 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Content Update="**\appsettings*.json;**\web.config;**\*.publishsettings" CopyToPublishDirectory="Never" />
     <EmbeddedResource Include="wwwroot\images\brand-mark.svg" LogicalName="PlantNursery.BrandMark.svg" />
     <Content Remove="deployment\appsettings.json" />
     <None Remove="deployment\appsettings.json" />

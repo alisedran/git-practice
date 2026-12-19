@@ -3,6 +3,7 @@
     ViewData["Title"] = "العمليات اليومية";
     var canViewBank2 = ViewBag.CanViewBank2 is bool allowed && allowed;
     var canWriteToSelectedPeriod = ViewBag.CanWriteToSelectedPeriod is bool canWrite && canWrite;
+    var canEditAnyRow = Model.Rows.Any(row => row.CanEdit);
     var suppliers = (List<Supplier>)ViewBag.Suppliers;
     var customers = (List<Customer>)ViewBag.Customers;
     var workers = (List<Worker>)ViewBag.Workers;
@@ -16,7 +17,7 @@
         <h1>العمليات اليومية</h1>
     </div>
     <div class="form-heading-actions">
-        @if (canWriteToSelectedPeriod)
+        @if (canWriteToSelectedPeriod && canEditAnyRow)
         {
             <button type="submit" form="daily-operations-form" class="header-save-button">حفظ العمليات اليومية</button>
         }
@@ -55,11 +56,15 @@
     @Html.AntiForgeryToken()
     <input type="hidden" name="OperationDate" value="@Model.OperationDate.ToString("yyyy-MM-dd")" />
     <div asp-validation-summary="All" class="errors"></div>
-    @if (canWriteToSelectedPeriod)
+    @if (!canEditAnyRow)
+    {
+        <p class="period-status-note">لا تملك صلاحية تعديل أي نوع من العمليات.</p>
+    }
+    @if (canWriteToSelectedPeriod && canEditAnyRow)
     {
         <p class="period-status-note">الفترة المالية مفتوحة ويمكن تعديل عمليات هذا اليوم.</p>
     }
-    else
+    else if (!canWriteToSelectedPeriod)
     {
         <p class="period-status-note">هذا اليوم خارج الفترة المفتوحة؛ البيانات للعرض فقط.</p>
     }
@@ -88,7 +93,34 @@
                 {
                     var row = Model.Rows[index];
                     <tr>
-                        <th scope="row">@row.Label</th>
+                        <th scope="row">
+                            @row.Label
+                            <input type="hidden" asp-for="Rows[index].Type" />
+                            @if (row.CanEdit)
+                            {
+                                <input type="hidden" name="Rows[@index].IsSubmitted" value="true" />
+                            }
+                            else
+                            {
+                                <span> (لا تملك الصلاحية)</span>
+                            }
+                        </th>
+                        @if (!row.CanEdit)
+                        {
+                            <td data-label="نقدًا"><input type="number" disabled aria-label="@($"{row.Label} - نقدًا غير متاح")" /></td>
+                            <td data-label="بنك"><input type="number" disabled aria-label="@($"{row.Label} - بنك غير متاح")" /></td>
+                            @if (canViewBank2)
+                            {
+                                <td data-label="بنك 2">—</td>
+                            }
+                            <td data-label="آجل"><input type="number" disabled aria-label="@($"{row.Label} - آجل غير متاح")" /></td>
+                            <td data-label="تابي"><input type="number" disabled aria-label="@($"{row.Label} - تابي غير متاح")" /></td>
+                            <td data-label="تمارا"><input type="number" disabled aria-label="@($"{row.Label} - تمارا غير متاح")" /></td>
+                            <td data-label="تصنيف أو طرف">—</td>
+                            <td data-label="التفاصيل"><input type="text" disabled aria-label="@($"{row.Label} - التفاصيل غير متاحة")" /></td>
+                        }
+                        else
+                        {
                         <td data-label="نقدًا"><input asp-for="Rows[index].CashAmount" type="number" step="1" min="0" aria-label="@($"{row.Label} - نقدًا")" /></td>
                         <td data-label="بنك"><input asp-for="Rows[index].BankAmount" type="number" step="1" min="0" aria-label="@($"{row.Label} - بنك")" /></td>
                         @if (canViewBank2)
@@ -227,6 +259,7 @@
                             }
                         </td>
                         <td data-label="التفاصيل"><input asp-for="Rows[index].Description" maxlength="300" aria-label="@($"{row.Label} - التفاصيل")" /></td>
+                        }
                     </tr>
                 }
             </tbody>

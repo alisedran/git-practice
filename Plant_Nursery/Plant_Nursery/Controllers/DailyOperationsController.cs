@@ -1,5 +1,8 @@
 using System.Data;
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Plant_Nursery.Data;
@@ -11,12 +14,14 @@ namespace Plant_Nursery.Controllers;
 [Authorize]
 public sealed class DailyOperationsController(
     PlantNurseryDbContext db,
-    FinancialPeriodService financialPeriodService) : Controller
+    FinancialPeriodService financialPeriodService,
+    UserManager<IdentityUser> userManager,
+    SignInManager<IdentityUser> signInManager) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index(DateTime? date)
     {
-        if (!CanManageDailyOperations())
+        if (!await RefreshPermissionsAsync() || !CanManageDailyOperations())
         {
             return Forbid();
         }
@@ -25,20 +30,20 @@ public sealed class DailyOperationsController(
         var selectedPeriod = await financialPeriodService.GetOpenPeriodForDateAsync(selectedDate);
         ViewBag.CanWriteToSelectedPeriod = selectedPeriod is not null && selectedDate <= DateTime.Today;
         ViewBag.SelectedFinancialPeriod = selectedPeriod;
-        ViewBag.CanViewBank2 = PermissionNames.HasPermission(User, PermissionNames.Bank2);
+        var canViewBank2 = PermissionNames.HasPermission(User, PermissionNames.Bank2);
+        ViewBag.CanViewBank2 = canViewBank2;
         var operationTypes = await GetOperationTypesAsync();
-        var typeNames = operationTypes.ToDictionary(x => x.Code, x => x.Name);
         var model = CreateViewModel(selectedDate, operationTypes);
+        var allowedCodes = model.Rows.Where(x => x.CanEdit).Select(x => OperationTypeCodes.For(x.Type)).ToArray();
         var sheet = await db.DailyOperationSheets.AsNoTracking()
             .SingleOrDefaultAsync(x => x.OperationDate == selectedDate);
 
         if (sheet is not null)
         {
             var operations = await db.Operations.AsNoTracking()
-                .Include(x => x.OperationCategory)
-                .Where(x => x.DailyOperationSheetId == sheet.Id && !x.IsDeleted)
+                .Where(x => x.DailyOperationSheetId == sheet.Id && !x.IsDeleted && allowedCodes.Contains(x.TypeCode))
                 .ToListAsync();
-            LoadRows(model, operations);
+            LoadRows(model, operations, canViewBank2);
         }
 
         await PrepareReferenceOptionsAsync(model.Rows);
@@ -54,7 +59,7 @@ public sealed class DailyOperationsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Save(DailyOperationsViewModel model)
     {
-        if (!CanManageDailyOperations())
+        if (!await RefreshPermissionsAsync() || !CanManageDailyOperations())
         {
             return Forbid();
         }
@@ -63,13 +68,26 @@ public sealed class DailyOperationsController(
         var operationTypes = await GetOperationTypesAsync();
         var typeNames = operationTypes.ToDictionary(x => x.Code, x => x.Name);
         var legacyTypeValues = operationTypes.ToDictionary(x => x.Code, x => x.LegacyValue);
-        NormalizeRows(model, operationTypes);
+        var submittedRows = NormalizeRows(model, operationTypes);
+        if (submittedRows is null)
+        {
+            return BadRequest("بيانات صفوف العمليات غير صحيحة أو مكررة.");
+        }
+        if (!model.Rows.Any(x => x.CanEdit))
+        {
+            return Forbid();
+        }
+
         model.OperationDate = model.OperationDate.Date;
         var canUseBank2 = PermissionNames.HasPermission(User, PermissionNames.Bank2);
         ViewBag.CanViewBank2 = canUseBank2;
         if (!canUseBank2)
         {
             EmptyAmountModelStateNormalizer.RemoveBank2Entries(ModelState);
+        }
+        else
+        {
+            ReadBank2Amount(model, submittedRows);
         }
 
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
@@ -82,32 +100,22 @@ public sealed class DailyOperationsController(
         }
         var sheet = await db.DailyOperationSheets
             .SingleOrDefaultAsync(x => x.OperationDate == model.OperationDate);
+        var allowedCodes = submittedRows.Select(x => OperationTypeCodes.For(x.Type)).ToArray();
         List<Operation> existingOperations = sheet is null
             ? []
             : await db.Operations
-                .Where(x => x.DailyOperationSheetId == sheet.Id)
+                .Where(x => x.DailyOperationSheetId == sheet.Id && allowedCodes.Contains(x.TypeCode))
                 .ToListAsync();
-
-        if (!canUseBank2)
-        {
-            var savedBank2Amount = existingOperations
-                .FirstOrDefault(x => x.Type == OperationType.Sale)?.Bank2Amount ?? 0;
-            var saleRow = model.Rows.FirstOrDefault(x => x.Type == OperationType.Sale);
-            if (saleRow is not null)
-            {
-                saleRow.Bank2Amount = savedBank2Amount;
-            }
-
-            foreach (var row in model.Rows.Where(x => x.Type != OperationType.Sale))
-            {
-                row.Bank2Amount = 0;
-            }
-        }
 
         var existingByType = existingOperations
             .GroupBy(x => x.Type)
             .ToDictionary(group => group.Key, group => group.First());
-        foreach (var row in model.Rows.Where(HasAmounts))
+        bool HasEffectiveAmounts(DailyOperationRowViewModel row) =>
+            HasAmounts(row) || (!canUseBank2 && row.Type == OperationType.Sale
+                && existingByType.TryGetValue(row.Type, out var savedSale)
+                && !savedSale.IsDeleted && savedSale.Bank2Amount > 0);
+
+        foreach (var row in submittedRows.Where(HasEffectiveAmounts))
         {
             var existing = existingByType.GetValueOrDefault(row.Type);
             var supplier = row.SupplierId.HasValue
@@ -259,7 +267,7 @@ public sealed class DailyOperationsController(
             ModelState.AddModelError(nameof(model.OperationDate), "لا يمكن تسجيل عمليات بتاريخ مستقبلي");
         }
 
-        foreach (var row in model.Rows)
+        foreach (var row in submittedRows)
         {
             if (row.Type != OperationType.Sale && row.Bank2Amount != 0)
             {
@@ -267,13 +275,13 @@ public sealed class DailyOperationsController(
             }
         }
 
-        var rowsWithAmounts = model.Rows.Where(HasAmounts).ToList();
+        var rowsWithAmounts = submittedRows.Where(HasEffectiveAmounts).ToList();
         if (rowsWithAmounts.Count == 0)
         {
             ModelState.AddModelError(string.Empty, "أدخل مبلغًا واحدًا على الأقل");
         }
 
-        foreach (var row in model.Rows)
+        foreach (var row in submittedRows)
         {
             if (row.Type is OperationType.Withdrawal or OperationType.OwnerSupport
                 && (row.TabbyAmount != 0 || row.TamaraAmount != 0))
@@ -311,10 +319,10 @@ public sealed class DailyOperationsController(
             sheet.UpdatedAt = now;
         }
 
-        foreach (var row in model.Rows)
+        foreach (var row in submittedRows)
         {
             var operation = existingOperations.FirstOrDefault(x => x.Type == row.Type);
-            if (!HasAmounts(row))
+            if (!HasEffectiveAmounts(row))
             {
                 if (operation is not null && !operation.IsDeleted)
                 {
@@ -369,7 +377,10 @@ public sealed class DailyOperationsController(
             operation.Description = NormalizeOptionalText(row.Description);
             operation.CashAmount = row.CashAmount;
             operation.BankAmount = row.BankAmount;
-            operation.Bank2Amount = row.Type == OperationType.Sale ? row.Bank2Amount : 0;
+            if (row.Type == OperationType.Sale && canUseBank2)
+            {
+                operation.Bank2Amount = row.Bank2Amount;
+            }
             operation.CreditAmount = row.Type is OperationType.Withdrawal or OperationType.Repayment or OperationType.CustomerCollection or OperationType.OwnerSupport
                 ? 0
                 : row.CreditAmount;
@@ -404,8 +415,21 @@ public sealed class DailyOperationsController(
         return PermissionNames.HasPermission(User, PermissionNames.DailyOperations);
     }
 
+    private async Task<bool> RefreshPermissionsAsync()
+    {
+        var user = await userManager.GetUserAsync(User);
+        if (user is null)
+        {
+            return false;
+        }
+
+        HttpContext.User = await signInManager.CreateUserPrincipalAsync(user);
+        return true;
+    }
+
     private async Task PrepareReferenceOptionsAsync(IEnumerable<DailyOperationRowViewModel> rows)
     {
+        rows = rows.Where(x => x.CanEdit).ToList();
         var supplierIds = rows.Where(x => x.SupplierId.HasValue).Select(x => x.SupplierId!.Value).ToHashSet();
         var customerIds = rows.Where(x => x.CustomerId.HasValue).Select(x => x.CustomerId!.Value).ToHashSet();
         var workerIds = rows.Where(x => x.WorkerId.HasValue).Select(x => x.WorkerId!.Value).ToHashSet();
@@ -459,7 +483,7 @@ public sealed class DailyOperationsController(
         }
     }
 
-    private static DailyOperationsViewModel CreateViewModel(
+    private DailyOperationsViewModel CreateViewModel(
         DateTime date,
         IReadOnlyCollection<OperationTypeDefinition> operationTypes)
     {
@@ -469,42 +493,102 @@ public sealed class DailyOperationsController(
             Rows = operationTypes.Select(operationType => new DailyOperationRowViewModel
             {
                 Type = OperationTypeCodes.Parse(operationType.Code),
-                Label = operationType.Name
+                Label = operationType.Name,
+                CanEdit = PermissionNames.HasPermission(User, PermissionNames.PermissionFor(OperationTypeCodes.Parse(operationType.Code)))
             }).ToList()
         };
     }
 
-    private void NormalizeRows(
+    private List<DailyOperationRowViewModel>? NormalizeRows(
         DailyOperationsViewModel model,
         IReadOnlyCollection<OperationTypeDefinition> operationTypes)
     {
         var submittedRows = model.Rows ?? [];
-        if (submittedRows.Count != operationTypes.Count)
+        var rows = CreateViewModel(model.OperationDate, operationTypes).Rows;
+        var knownTypes = rows.ToDictionary(x => x.Type);
+        var indexes = new HashSet<int>();
+        foreach (var key in Request.Form.Keys.Where(x => x.StartsWith("Rows", StringComparison.OrdinalIgnoreCase)))
         {
-            ModelState.AddModelError(nameof(model.Rows), "يجب إدخال صف لكل نوع عملية");
+            var match = Regex.Match(key, @"^Rows\[(\d+)\]\.\w+$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            if (!match.Success || !int.TryParse(match.Groups[1].Value, out var index)
+                || match.Groups[1].Value != index.ToString(CultureInfo.InvariantCulture))
+            {
+                return null;
+            }
+            indexes.Add(index);
+        }
+        if (submittedRows.Count != rows.Count || indexes.Count != submittedRows.Count
+            || indexes.Any(x => x < 0 || x >= submittedRows.Count))
+        {
+            return null;
         }
 
-        var rows = CreateViewModel(model.OperationDate, operationTypes).Rows;
-        for (var index = 0; index < Math.Min(submittedRows.Count, rows.Count); index++)
+        var seen = new HashSet<OperationType>();
+        var permittedRows = new List<DailyOperationRowViewModel>();
+        for (var index = 0; index < submittedRows.Count; index++)
         {
+            var typeKey = $"Rows[{index}].Type";
+            var typeValues = Request.Form[typeKey];
             var submitted = submittedRows[index];
-            rows[index].CashAmount = submitted.CashAmount;
-            rows[index].BankAmount = submitted.BankAmount;
-            rows[index].Bank2Amount = submitted.Bank2Amount;
-            rows[index].CreditAmount = submitted.CreditAmount;
-            rows[index].TabbyAmount = submitted.TabbyAmount;
-            rows[index].TamaraAmount = submitted.TamaraAmount;
-            rows[index].Description = submitted.Description;
-            rows[index].SupplierId = submitted.SupplierId;
-            rows[index].CustomerId = submitted.CustomerId;
-            rows[index].WorkerId = submitted.WorkerId;
-            rows[index].ExpenseCategoryId = submitted.ExpenseCategoryId;
-            rows[index].OperationCategoryId = submitted.OperationCategoryId;
+            if (typeValues.Count != 1 || !Enum.TryParse<OperationType>(typeValues[0], out var type)
+                || !knownTypes.TryGetValue(type, out var template) || !seen.Add(type))
+            {
+                return null;
+            }
+
+            if (!template.CanEdit)
+            {
+                foreach (var key in ModelState.Keys.Where(x => x.StartsWith($"Rows[{index}].", StringComparison.OrdinalIgnoreCase)).ToArray())
+                {
+                    ModelState.Remove(key);
+                }
+                submittedRows[index] = template;
+                continue;
+            }
+
+            var submittedMarker = Request.Form[$"Rows[{index}].IsSubmitted"];
+            if (submittedMarker.Count != 1 || submittedMarker[0] != "true")
+            {
+                return null;
+            }
+
+            submitted.Type = type;
+            submitted.Label = template.Label;
+            submitted.CanEdit = true;
+            permittedRows.Add(submitted);
         }
-        model.Rows = rows;
+        model.Rows = submittedRows.Concat(rows.Where(x => !seen.Contains(x.Type))).ToList();
+        return permittedRows;
     }
 
-    private static void LoadRows(DailyOperationsViewModel model, IEnumerable<Operation> operations)
+    private void ReadBank2Amount(DailyOperationsViewModel model, IReadOnlyCollection<DailyOperationRowViewModel> submittedRows)
+    {
+        for (var index = 0; index < model.Rows.Count; index++)
+        {
+            if (!submittedRows.Contains(model.Rows[index]))
+            {
+                continue;
+            }
+
+            var key = $"Rows[{index}].Bank2Amount";
+            var values = Request.Form[key];
+            if (values.Count == 0 || (values.Count == 1 && string.IsNullOrWhiteSpace(values[0])))
+            {
+                continue;
+            }
+
+            ModelState.SetModelValue(key, values.ToString(), values.ToString());
+            if (values.Count != 1 || !decimal.TryParse(values[0], NumberStyles.Number, CultureInfo.CurrentCulture, out var amount)
+                || amount < 0 || decimal.Truncate(amount) != amount)
+            {
+                ModelState.AddModelError(key, "أدخل مبلغ بنك 2 صحيحًا وغير سالب.");
+                continue;
+            }
+            model.Rows[index].Bank2Amount = amount;
+        }
+    }
+
+    private static void LoadRows(DailyOperationsViewModel model, IEnumerable<Operation> operations, bool canViewBank2)
     {
         foreach (var operation in operations)
         {
@@ -516,7 +600,10 @@ public sealed class DailyOperationsController(
 
             row.CashAmount = operation.CashAmount;
             row.BankAmount = operation.BankAmount;
-            row.Bank2Amount = operation.Bank2Amount;
+            if (canViewBank2)
+            {
+                row.Bank2Amount = operation.Bank2Amount;
+            }
             row.CreditAmount = operation.CreditAmount;
             row.TabbyAmount = operation.TabbyAmount;
             row.TamaraAmount = operation.TamaraAmount;

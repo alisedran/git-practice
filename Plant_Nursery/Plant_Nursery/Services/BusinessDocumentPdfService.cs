@@ -27,7 +27,7 @@ public sealed class BusinessDocumentPdfService
                 page.Size(PageSizes.A4);
                 page.Margin(28);
                 page.DefaultTextStyle(style => style
-                    .FontFamily("Tahoma")
+                    .FontFamily(BrandPdf.FontFamily)
                     .FontSize(10)
                     .FontColor(Text));
 

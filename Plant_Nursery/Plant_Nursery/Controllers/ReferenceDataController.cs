@@ -7,7 +7,7 @@ using Plant_Nursery.Models;
 
 namespace Plant_Nursery.Controllers;
 
-[Authorize(Roles = "مدير")]
+[Authorize(Policy = PermissionNames.ReferenceData)]
 public sealed class ReferenceDataController(PlantNurseryDbContext db) : Controller
 {
     private static readonly string[] MonthNames =
@@ -316,6 +316,7 @@ public sealed class ReferenceDataController(PlantNurseryDbContext db) : Controll
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "مدير")]
     public async Task<IActionResult> SaveOperationType(
         string? code,
         string? name,
@@ -352,6 +353,7 @@ public sealed class ReferenceDataController(PlantNurseryDbContext db) : Controll
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "مدير")]
     public async Task<IActionResult> SaveOperationCategory(
         int? id,
         string? code,

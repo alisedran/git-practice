@@ -1,55 +1,15 @@
-@model IEnumerable<Operation>
+@model MonthlyReportViewModel
 @{
-    var year = (int)ViewBag.SelectedYear;
-    var month = (int)ViewBag.SelectedMonth;
-    var monthNames = new[] { "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر" };
-    var operations = Model.ToList();
-    var net = (decimal)ViewBag.Net;
-    var canViewBank2 = ViewBag.CanViewBank2 is bool allowed && allowed;
-    var operationTypes = (List<OperationTypeDefinition>)ViewBag.OperationTypes;
-    var operationTypeNames = (Dictionary<string, string>)ViewBag.OperationTypeNames;
-    var revenueOperations = operations.Where(operation => operation.Type == OperationType.Sale).ToList();
-    var paymentOperations = operations.Where(operation => operation.Type is not (OperationType.Sale or OperationType.CustomerCollection or OperationType.OwnerSupport)).ToList();
-    var paymentMethods = new[]
-    {
-        new { Name = "نقدا", Revenue = revenueOperations.Sum(operation => operation.CashAmount), Payment = paymentOperations.Sum(operation => operation.CashAmount) },
-        new { Name = "بنك", Revenue = revenueOperations.Sum(operation => operation.BankAmount), Payment = paymentOperations.Sum(operation => operation.BankAmount) },
-        new { Name = "آجل", Revenue = revenueOperations.Sum(operation => operation.CreditAmount), Payment = paymentOperations.Sum(operation => operation.CreditAmount) },
-        new { Name = "تابي", Revenue = revenueOperations.Sum(operation => operation.TabbyAmount), Payment = paymentOperations.Sum(operation => operation.TabbyAmount) },
-        new { Name = "تمارا", Revenue = revenueOperations.Sum(operation => operation.TamaraAmount), Payment = paymentOperations.Sum(operation => operation.TamaraAmount) }
-    };
-    if (canViewBank2)
-    {
-        var bank2Method = new
-        {
-            Name = "بنك 2",
-            Revenue = revenueOperations.Sum(operation => operation.Bank2Amount),
-            Payment = 0m
-        };
-        paymentMethods = paymentMethods.Take(2)
-            .Append(bank2Method)
-            .Concat(paymentMethods.Skip(2))
-            .ToArray();
-    }
-    var outgoingRows = operationTypes
-        .Where(type => type.Code is not (OperationTypeCodes.Sale or OperationTypeCodes.CustomerCollection or OperationTypeCodes.OwnerSupport))
-        .Select(type => new
-        {
-            Name = type.Name,
-            Operations = operations.Where(operation => operation.TypeCode == type.Code).ToList()
-        })
-        .Select(group => new
-    {
-        group.Name,
-        Cash = group.Operations.Sum(operation => operation.CashAmount),
-        Bank = group.Operations.Sum(operation => operation.BankAmount),
-        Credit = group.Operations.Sum(operation => operation.CreditAmount),
-        Tabby = group.Operations.Sum(operation => operation.TabbyAmount),
-        Tamara = group.Operations.Sum(operation => operation.TamaraAmount)
-    }).ToList();
-    var revenueTotal = paymentMethods.Sum(method => method.Revenue);
-    var paymentTotal = paymentMethods.Sum(method => method.Payment);
     ViewData["Title"] = "التقرير الشهري";
+    var monthNames = new[] { "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر" };
+    var tables = new[]
+    {
+        new { Title = "المبيعات", Rows = Model.Sales.Rows(Model.CanViewBank2).ToArray(), Total = Model.VisibleSalesTotal, TotalLabel = "المجموع" },
+        new { Title = "المشتريات", Rows = Model.Purchases.Rows(false).ToArray(), Total = Model.Purchases.Total, TotalLabel = "المجموع" },
+        new { Title = "المصروفات حسب التصنيف", Rows = Model.Expenses.ToArray(), Total = Model.Expenses.Sum(x => x.Amount), TotalLabel = "المجموع" },
+        new { Title = "السحوبات حسب النوع", Rows = Model.Withdrawals.ToArray(), Total = Model.Withdrawals.Sum(x => x.Amount) - Model.OwnerSupport, TotalLabel = "صافي السحوبات" },
+        new { Title = "التسديدات حسب النوع", Rows = Model.Repayments.ToArray(), Total = Model.Repayments.Sum(x => x.Amount), TotalLabel = "المجموع" }
+    };
 }
 
 <section class="report-page report-monthly">
@@ -64,6 +24,7 @@
         </span>
         <div class="report-heading-copy">
             <h1>التقرير الشهري</h1>
+            <p>@monthNames[Model.Month - 1] @Model.Year</p>
         </div>
     </header>
 
@@ -73,156 +34,41 @@
             <select id="month" name="month">
                 @for (var monthNumber = 1; monthNumber <= 12; monthNumber++)
                 {
-                    <option value="@monthNumber" selected="@(monthNumber == month)">@monthNames[monthNumber - 1]</option>
+                    <option value="@monthNumber" selected="@(monthNumber == Model.Month)">@monthNames[monthNumber - 1]</option>
                 }
             </select>
         </div>
         <div class="report-control report-year-control">
             <label class="visually-hidden" for="year">السنة</label>
-            <input id="year" name="year" type="number" min="2020" max="2100" value="@year" />
+            <input id="year" name="year" type="number" min="2020" max="2100" value="@Model.Year" />
         </div>
         <button type="submit" class="report-button report-primary-button">عرض التقرير</button>
-        <a class="report-button report-export-button" href="/Reports/ExportMonthlyPdf?year=@year&month=@month">
+        <a class="report-button report-export-button" href="/Reports/ExportMonthlyPdf?year=@Model.Year&month=@Model.Month">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 17v4h14v-4"/></svg>
             تصدير PDF
         </a>
     </form>
 
-    <section class="report-section" aria-labelledby="monthly-summary-title">
-        <div class="report-section-heading">
-            <div>
-                <h2 id="monthly-summary-title">ملخص الشهر</h2>
-            </div>
-            <span class="report-count">@operations.Count عملية</span>
-        </div>
-        <div class="report-kpi-grid report-monthly-kpis">
-            <article class="report-kpi report-sales-kpi">
-                <span class="report-kpi-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path d="M4 18V8m5 10V5m5 13v-7m5 7V3M2 21h20"/></svg>
-                </span>
-                <div><span class="report-kpi-label">@operationTypeNames[OperationTypeCodes.Sale]</span><strong class="report-kpi-value">@(((decimal)ViewBag.Sales).ToString("N0"))</strong></div>
-            </article>
-            <article class="report-kpi report-purchases-kpi">
-                <span class="report-kpi-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path d="m3 8 9-5 9 5v11H3zM3 8l9 5 9-5M12 13v6"/></svg>
-                </span>
-                <div><span class="report-kpi-label">@operationTypeNames[OperationTypeCodes.Purchase]</span><strong class="report-kpi-value">@(((decimal)ViewBag.Purchases).ToString("N0"))</strong></div>
-            </article>
-            <article class="report-kpi report-expenses-kpi">
-                <span class="report-kpi-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path d="M4 5h16v15H4zM4 9h16m-11 5h6"/></svg>
-                </span>
-                <div><span class="report-kpi-label">@operationTypeNames[OperationTypeCodes.Expense]</span><strong class="report-kpi-value">@(((decimal)ViewBag.Expenses).ToString("N0"))</strong></div>
-            </article>
-            <article class="report-kpi report-repayments-kpi">
-                <span class="report-kpi-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
-                </span>
-                <div><span class="report-kpi-label">@operationTypeNames[OperationTypeCodes.CustomerCollection]</span><strong class="report-kpi-value">@(((decimal)ViewBag.CustomerCollections).ToString("N0"))</strong></div>
-            </article>
-            <article class="report-kpi report-withdrawals-kpi">
-                <span class="report-kpi-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path d="M4 7h16v13H4zM8 11h8M12 7V3M9 5l3-2 3 2"/></svg>
-                </span>
-                <div><span class="report-kpi-label">@operationTypeNames[OperationTypeCodes.Withdrawal]</span><strong class="report-kpi-value">@(((decimal)ViewBag.Withdrawals).ToString("N0"))</strong></div>
-            </article>
-            <article class="report-kpi report-repayments-kpi">
-                <span class="report-kpi-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path d="M12 3v18M4 12h16M7 7l10 10m0-10L7 17"/></svg>
-                </span>
-                <div><span class="report-kpi-label">@operationTypeNames[OperationTypeCodes.OwnerSupport]</span><strong class="report-kpi-value">@(((decimal)ViewBag.OwnerSupport).ToString("N0"))</strong></div>
-            </article>
-            <article class="report-kpi report-repayments-kpi">
-                <span class="report-kpi-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0015 6M18 18h-5v-5M21 12A9 9 0 006 6M6 6h5v5"/></svg>
-                </span>
-                <div><span class="report-kpi-label">@operationTypeNames[OperationTypeCodes.Repayment]</span><strong class="report-kpi-value">@(((decimal)ViewBag.Repayments).ToString("N0"))</strong></div>
-            </article>
-            <article class="report-kpi report-net-kpi @(net >= 0 ? "is-positive" : "is-negative")">
-                <span class="report-kpi-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path d="M4 17 9 12l4 4 7-9M14 7h6v6"/></svg>
-                </span>
-                <div>
-                    <span class="report-kpi-label">النتيجة قبل السحوبات والتسديدات</span>
-                    <strong class="report-kpi-value">@net.ToString("N0")</strong>
-                </div>
-            </article>
-        </div>
-    </section>
-
-    <section class="report-section report-payment-section" aria-labelledby="monthly-payment-title">
-        <div class="report-section-heading">
-            <div>
-                <h2 id="monthly-payment-title">ملخص الإيرادات والمدفوعات</h2>
-            </div>
-        </div>
-        <div class="report-payment-groups">
-            <section class="report-payment-frame report-revenue-frame" aria-labelledby="monthly-revenue-title">
-                <div class="report-frame-heading">
-                    <div class="report-frame-title">
-                        <span class="report-frame-icon" aria-hidden="true">↗</span>
-                        <div>
-                            <h3 id="monthly-revenue-title">الإيرادات</h3>
-                        </div>
-                    </div>
-                    <div class="report-frame-total">
-                        <span>الإجمالي</span>
-                        <strong>@revenueTotal.ToString("N0")</strong>
-                    </div>
-                </div>
-                <div class="report-payment-grid">
-                    @foreach (var method in paymentMethods)
+    <div class="monthly-summary-tables">
+        @foreach (var table in tables)
+        {
+            <section class="monthly-summary-frame">
+                <h2>@table.Title</h2>
+                <table class="monthly-summary-table">
+                    <thead>
+                        <tr><th scope="col">البيان</th><th scope="col">المبلغ</th></tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var row in table.Rows)
                     {
-                        <div class="report-payment-item"><span>@method.Name</span><strong>@method.Revenue.ToString("N0")</strong></div>
+                        <tr><th scope="row">@row.Name</th><td>@row.Amount.ToString("N0")</td></tr>
                     }
-                </div>
+                    </tbody>
+                    <tfoot>
+                        <tr><th scope="row">@table.TotalLabel</th><td>@table.Total.ToString("N0")</td></tr>
+                    </tfoot>
+                </table>
             </section>
-            <section class="report-payment-frame report-outgoing-frame" aria-labelledby="monthly-outgoing-title">
-                <div class="report-frame-heading">
-                    <div class="report-frame-title">
-                        <span class="report-frame-icon" aria-hidden="true">↙</span>
-                        <div>
-                            <h3 id="monthly-outgoing-title">المدفوعات</h3>
-                        </div>
-                    </div>
-                    <div class="report-frame-total">
-                        <span>الإجمالي</span>
-                        <strong>@paymentTotal.ToString("N0")</strong>
-                    </div>
-                </div>
-                <div class="table-wrap report-payment-table-wrap">
-                    <table class="data-table report-table report-outgoing-table">
-                        <thead>
-                            <tr>
-                                <th>نوع العملية</th><th>نقدا</th><th>بنك</th><th>آجل</th><th>تابي</th><th>تمارا</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                        @foreach (var row in outgoingRows)
-                        {
-                            <tr>
-                                <th scope="row">@row.Name</th>
-                                <td class="numeric-cell">@row.Cash.ToString("N0")</td>
-                                <td class="numeric-cell">@row.Bank.ToString("N0")</td>
-                                <td class="numeric-cell">@row.Credit.ToString("N0")</td>
-                                <td class="numeric-cell">@row.Tabby.ToString("N0")</td>
-                                <td class="numeric-cell">@row.Tamara.ToString("N0")</td>
-                            </tr>
-                        }
-                        </tbody>
-                        <tfoot>
-                            <tr>
-                                <th scope="row">إجمالي المدفوعات</th>
-                                @foreach (var method in paymentMethods.Where(method => method.Name != "بنك 2"))
-                                {
-                                    <td class="numeric-cell">@method.Payment.ToString("N0")</td>
-                                }
-                            </tr>
-                        </tfoot>
-                    </table>
-                </div>
-            </section>
-        </div>
-    </section>
-
+        }
+    </div>
 </section>

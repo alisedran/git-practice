@@ -77,70 +77,69 @@ public sealed class ReportPdfService
     /// <summary>
     /// ينشئ ملف PDF لتقرير شهر وسنة محددين من العمليات المفلترة بحسب صلاحيات المستخدم.
     /// </summary>
-    public byte[] GenerateMonthly(
-        int year,
-        int month,
-        IReadOnlyCollection<Operation> operations,
-        string preparedBy,
-        bool canViewBank2,
-        IReadOnlyDictionary<string, string> operationTypeNames)
+    public byte[] GenerateMonthly(MonthlyReportViewModel report, string preparedBy)
     {
-        var sales = operations
-            .Where(x => x.Type == OperationType.Sale)
-            .Sum(x => x.CashAmount + x.BankAmount + (canViewBank2 ? x.Bank2Amount : 0) + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
-        var purchases = operations
-            .Where(x => x.Type == OperationType.Purchase)
-            .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
-        var expenses = operations
-            .Where(x => x.Type == OperationType.Expense)
-            .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
-        var ownerSupport = operations
-            .Where(x => x.Type == OperationType.OwnerSupport)
-            .Sum(x => x.CashAmount + x.BankAmount);
-        var withdrawals = operations
-            .Where(x => x.Type == OperationType.Withdrawal)
-            .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount) - ownerSupport;
-        var repayments = operations
-            .Where(x => x.Type == OperationType.Repayment)
-            .Sum(x => x.CashAmount + x.BankAmount + x.CreditAmount + x.TabbyAmount + x.TamaraAmount);
-        var customerCollections = operations
-            .Where(x => x.Type == OperationType.CustomerCollection)
-            .Sum(TotalPayment);
-        var net = sales - purchases - expenses;
-
-        var monthName = new DateTime(year, month, 1)
-            .ToString("MMMM yyyy", NumberCulture);
-
-        var totals = new Dictionary<string, decimal>
+        return Document.Create(document =>
         {
-            [operationTypeNames[OperationTypeCodes.Sale]] = sales,
-            [operationTypeNames[OperationTypeCodes.Purchase]] = purchases,
-            [operationTypeNames[OperationTypeCodes.Expense]] = expenses,
-            [operationTypeNames[OperationTypeCodes.Withdrawal]] = withdrawals,
-            [operationTypeNames[OperationTypeCodes.Repayment]] = repayments,
-            [operationTypeNames[OperationTypeCodes.CustomerCollection]] = customerCollections,
-            [operationTypeNames[OperationTypeCodes.OwnerSupport]] = ownerSupport,
-            ["النتيجة"] = net,
-            ["النقد"] = operations.Sum(x => x.CashAmount),
-            ["البنك"] = operations.Sum(x => x.BankAmount),
-            ["آجل"] = operations.Sum(x => x.CreditAmount),
-            ["تابي"] = operations.Sum(x => x.TabbyAmount),
-            ["تمارا"] = operations.Sum(x => x.TamaraAmount)
-        };
-        if (canViewBank2)
-        {
-            totals["بنك 2"] = operations.Where(x => x.Type == OperationType.Sale).Sum(x => x.Bank2Amount);
-        }
+            document.Page(page =>
+            {
+                page.Size(PageSizes.A4);
+                page.Margin(24);
+                page.DefaultTextStyle(style => style.FontFamily(BrandPdf.FontFamily).FontSize(10).FontColor(Text));
+                page.Header().Row(row =>
+                {
+                    row.RelativeItem().Element(BrandPdf.Compose);
+                    row.RelativeItem().AlignLeft().Column(info =>
+                    {
+                        info.Item().Text("التقرير الشهري").FontSize(16).SemiBold().FontColor(Green);
+                        info.Item().Text(new DateTime(report.Year, report.Month, 1).ToString("MMMM yyyy", NumberCulture));
+                    });
+                });
+                page.Content().PaddingVertical(8).ScaleToFit().ShowEntire().ContentFromRightToLeft().Column(column =>
+                {
+                    column.Spacing(8);
+                    column.Item().Row(row =>
+                    {
+                        row.Spacing(8);
+                        row.RelativeItem().Element(c => MonthlyTable(c, "المبيعات", report.Sales.Rows(report.CanViewBank2), report.VisibleSalesTotal));
+                        row.RelativeItem().Element(c => MonthlyTable(c, "المشتريات", report.Purchases.Rows(false), report.Purchases.Total));
+                    });
+                    column.Item().Row(row =>
+                    {
+                        row.Spacing(8);
+                        row.RelativeItem().Element(c => MonthlyTable(c, "المصروفات حسب التصنيف", report.Expenses, report.Expenses.Sum(x => x.Amount)));
+                        row.RelativeItem().Element(c => MonthlyTable(c, "السحوبات حسب النوع",
+                            report.Withdrawals, report.Withdrawals.Sum(x => x.Amount) - report.OwnerSupport, "صافي السحوبات"));
+                        row.RelativeItem().Element(c => MonthlyTable(c, "التسديدات حسب النوع", report.Repayments, report.Repayments.Sum(x => x.Amount)));
+                    });
+                });
+                page.Footer().BorderTop(1).BorderColor(Border).PaddingTop(5).AlignRight()
+                    .Text($"أعد التقرير: {preparedBy}").FontSize(8).FontColor(Colors.Grey.Darken2);
+            });
+        }).GeneratePdf();
+    }
 
-        return GenerateDocument(
-            "التقرير الشهري",
-            monthName,
-            operations,
-            totals,
-            preparedBy,
-            canViewBank2,
-            operationTypeNames,
-            includeOperationDetails: false);
+    private static void MonthlyTable(IContainer container, string title, IEnumerable<MonthlyCategoryTotal> rows, decimal total, string totalLabel = "المجموع")
+    {
+        container.Column(column =>
+        {
+            column.Item().Background(Green).Padding(5).Text(title).FontColor(Colors.White).SemiBold();
+            column.Item().Table(table =>
+            {
+                table.ColumnsDefinition(columns =>
+                {
+                    columns.RelativeColumn(2);
+                    columns.RelativeColumn();
+                });
+                foreach (var item in rows)
+                {
+                    table.Cell().Element(BodyCell).Text(item.Name);
+                    table.Cell().Element(BodyCell).AlignLeft().Text(FormatAmount(item.Amount));
+                }
+                table.Cell().Background(LightGreen).Padding(4).Text(totalLabel).SemiBold();
+                table.Cell().Background(LightGreen).Padding(4).AlignLeft().Text(FormatAmount(total)).SemiBold();
+            });
+        });
     }
 
     private static byte[] GenerateDocument(
@@ -160,7 +159,7 @@ public sealed class ReportPdfService
                 page.Size(PageSizes.A4.Landscape());
                 page.Margin(24);
                 page.DefaultTextStyle(style => style
-                    .FontFamily("Tahoma")
+                    .FontFamily(BrandPdf.FontFamily)
                     .FontSize(9)
                     .FontColor(Text));
 

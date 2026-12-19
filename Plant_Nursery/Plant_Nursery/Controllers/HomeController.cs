@@ -74,7 +74,7 @@ public sealed class HomeController(
         }
         ViewBag.CanUsers = PermissionNames.HasPermission(User, PermissionNames.Users);
         ViewBag.CanBusinessDocuments = PermissionNames.HasPermission(User, PermissionNames.BusinessDocuments);
-        ViewBag.IsManager = User.IsInRole("مدير");
+        ViewBag.CanReferenceData = PermissionNames.HasPermission(User, PermissionNames.ReferenceData);
         return View();
     }
 

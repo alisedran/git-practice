@@ -7,13 +7,8 @@
 <div class="login-page">
     <section class="login-showcase" aria-labelledby="login-showcase-title">
         <header class="login-showcase-brand">
-            <span class="brand-mark" aria-hidden="true">
-                <img src="~/images/brand-mark.svg" asp-append-version="true" alt="" />
-            </span>
-            <div>
-                <span>بوابة إدارة المشتل</span>
-                <h1>مشتل حقول الجنوب</h1>
-            </div>
+            <span>بوابة إدارة المشتل</span>
+            <h1><img src="~/images/brand-logo.svg" asp-append-version="true" alt="مشتل حقول الجنوب" /></h1>
         </header>
 
         <div class="login-showcase-copy">
@@ -57,8 +52,6 @@
                 <h2 id="login-title">تسجيل الدخول</h2>
             </div>
         </div>
-        <p class="login-intro">أدخل بيانات حسابك للوصول إلى النظام.</p>
-
         <form method="post" asp-action="Login" class="login-form" novalidate>
             @Html.AntiForgeryToken()
             <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />

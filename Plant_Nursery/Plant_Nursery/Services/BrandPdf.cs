@@ -6,6 +6,7 @@ namespace Plant_Nursery.Services;
 
 internal static class BrandPdf
 {
+    public const string FontFamily = "Noto Naskh Arabic";
     public static readonly Color Green = Color.FromHex("#405A40");
     private static readonly string Mark = ReadMark();
 
