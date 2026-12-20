@@ -1,0 +1,74 @@
+@model MonthlyReportViewModel
+@{
+    ViewData["Title"] = "التقرير الشهري";
+    var monthNames = new[] { "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر" };
+    var tables = new[]
+    {
+        new { Title = "المبيعات", Rows = Model.Sales.Rows(Model.CanViewBank2).ToArray(), Total = Model.VisibleSalesTotal, TotalLabel = "المجموع" },
+        new { Title = "المشتريات", Rows = Model.Purchases.Rows(false).ToArray(), Total = Model.Purchases.Total, TotalLabel = "المجموع" },
+        new { Title = "المصروفات حسب التصنيف", Rows = Model.Expenses.ToArray(), Total = Model.Expenses.Sum(x => x.Amount), TotalLabel = "المجموع" },
+        new { Title = "السحوبات حسب النوع", Rows = Model.Withdrawals.ToArray(), Total = Model.Withdrawals.Sum(x => x.Amount) - Model.OwnerSupport, TotalLabel = "صافي السحوبات" },
+        new { Title = "التسديدات حسب النوع", Rows = Model.Repayments.ToArray(), Total = Model.Repayments.Sum(x => x.Amount), TotalLabel = "المجموع" }
+    };
+}
+
+<section class="report-page report-monthly">
+    @if (TempData["Error"] is string error)
+    {
+        <div class="report-alert" role="alert">@error</div>
+    }
+
+    <header class="report-heading">
+        <span class="report-brand-mark" aria-hidden="true">
+            <img src="~/images/brand-mark.svg" asp-append-version="true" alt="" />
+        </span>
+        <div class="report-heading-copy">
+            <h1>التقرير الشهري</h1>
+            <p>@monthNames[Model.Month - 1] @Model.Year</p>
+        </div>
+    </header>
+
+    <form method="get" class="report-toolbar">
+        <div class="report-control report-month-control">
+            <label class="visually-hidden" for="month">الشهر</label>
+            <select id="month" name="month">
+                @for (var monthNumber = 1; monthNumber <= 12; monthNumber++)
+                {
+                    <option value="@monthNumber" selected="@(monthNumber == Model.Month)">@monthNames[monthNumber - 1]</option>
+                }
+            </select>
+        </div>
+        <div class="report-control report-year-control">
+            <label class="visually-hidden" for="year">السنة</label>
+            <input id="year" name="year" type="number" min="2020" max="2100" value="@Model.Year" />
+        </div>
+        <button type="submit" class="report-button report-primary-button">عرض التقرير</button>
+        <a class="report-button report-export-button" href="/Reports/ExportMonthlyPdf?year=@Model.Year&month=@Model.Month">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 17v4h14v-4"/></svg>
+            تصدير PDF
+        </a>
+    </form>
+
+    <div class="monthly-summary-tables">
+        @foreach (var table in tables)
+        {
+            <section class="monthly-summary-frame">
+                <h2>@table.Title</h2>
+                <table class="monthly-summary-table">
+                    <thead>
+                        <tr><th scope="col">البيان</th><th scope="col">المبلغ</th></tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var row in table.Rows)
+                    {
+                        <tr><th scope="row">@row.Name</th><td>@row.Amount.ToString("N0")</td></tr>
+                    }
+                    </tbody>
+                    <tfoot>
+                        <tr><th scope="row">@table.TotalLabel</th><td>@table.Total.ToString("N0")</td></tr>
+                    </tfoot>
+                </table>
+            </section>
+        }
+    </div>
+</section>

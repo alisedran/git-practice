@@ -1,0 +1,198 @@
+using FleetRental.Data;
+using FleetRental.Models;
+using FleetRental.Models.ViewModels;
+using FleetRental.Services;
+using System.Data;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace FleetRental.Controllers;
+
+public class VehiclesController : Controller
+{
+    private readonly FleetRentalDbContext _db;
+    private readonly IAuditService _auditService;
+
+    public VehiclesController(FleetRentalDbContext db, IAuditService auditService)
+    {
+        _db = db;
+        _auditService = auditService;
+    }
+
+    public async Task<IActionResult> Index()
+    {
+        var vehicles = await _db.Vehicles
+            .AsNoTracking()
+            .OrderByDescending(v => v.CreatedAt)
+            .ToListAsync();
+
+        return View(vehicles);
+    }
+
+    public IActionResult Create()
+    {
+        return View(new VehicleFormViewModel());
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(VehicleFormViewModel form)
+    {
+        if (!string.IsNullOrWhiteSpace(form.PlateNumber) && !PlateNumberHelper.IsStructured(form.PlateNumber))
+            ModelState.AddModelError(nameof(form.PlateNumber), "رقم اللوحة يجب أن يتكون من أربعة أرقام تليها ثلاثة حروف.");
+        if (await _db.Vehicles.AnyAsync(v => v.PlateNumber == form.PlateNumber))
+        {
+            ModelState.AddModelError(nameof(form.PlateNumber), "رقم اللوحة مستخدم مسبقاً");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View(form);
+        }
+
+        var vehicle = new Vehicle
+        {
+            PlateNumber = form.PlateNumber,
+            Make = form.Make,
+            Model = form.Model,
+            Year = form.Year,
+            Color = form.Color,
+            ChassisNumber = form.ChassisNumber,
+            Status = form.Status,
+            PurchasePrice = form.PurchasePrice,
+            RegistrationExpiryDate = form.RegistrationExpiryDate,
+            InspectionExpiryDate = form.InspectionExpiryDate,
+            InsuranceExpiryDate = form.InsuranceExpiryDate,
+            Notes = form.Notes
+        };
+
+        _db.Vehicles.Add(vehicle);
+        await _db.SaveChangesAsync();
+        await _auditService.LogAsync("إضافة", "Vehicle", vehicle.Id.ToString(), $"إضافة مركبة بلوحة {vehicle.PlateNumber}");
+
+        TempData["Success"] = "تمت إضافة المركبة بنجاح";
+        return RedirectToAction(nameof(Index));
+    }
+
+    public async Task<IActionResult> Edit(int id)
+    {
+        var vehicle = await _db.Vehicles.FindAsync(id);
+        if (vehicle is null)
+        {
+            return NotFound();
+        }
+
+        var model = new VehicleFormViewModel
+        {
+            Id = vehicle.Id,
+            PlateNumber = vehicle.PlateNumber,
+            Make = vehicle.Make,
+            Model = vehicle.Model,
+            Year = vehicle.Year,
+            Color = vehicle.Color,
+            ChassisNumber = vehicle.ChassisNumber,
+            Status = vehicle.Status,
+            PurchasePrice = vehicle.PurchasePrice,
+            RegistrationExpiryDate = vehicle.RegistrationExpiryDate,
+            InspectionExpiryDate = vehicle.InspectionExpiryDate,
+            InsuranceExpiryDate = vehicle.InsuranceExpiryDate,
+            Notes = vehicle.Notes
+        };
+
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, VehicleFormViewModel form)
+    {
+        if (id != form.Id)
+        {
+            return NotFound();
+        }
+
+        await using var transaction = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var vehicle = await _db.Vehicles.FindAsync(id);
+        if (vehicle is null)
+        {
+            return NotFound();
+        }
+
+        if (form.PlateNumber != vehicle.PlateNumber &&
+            !string.IsNullOrWhiteSpace(form.PlateNumber) && !PlateNumberHelper.IsStructured(form.PlateNumber))
+            ModelState.AddModelError(nameof(form.PlateNumber), "رقم اللوحة يجب أن يتكون من أربعة أرقام تليها ثلاثة حروف.");
+        if (await _db.Vehicles.AnyAsync(v => v.PlateNumber == form.PlateNumber && v.Id != id))
+        {
+            ModelState.AddModelError(nameof(form.PlateNumber), "رقم اللوحة مستخدم مسبقاً");
+        }
+
+        if (form.Status != vehicle.Status &&
+            (vehicle.Status == VehicleStatus.Transferred || form.Status == VehicleStatus.Transferred))
+            ModelState.AddModelError(nameof(form.Status), "تغيير حالة نقل الملكية يتم من العقد فقط.");
+        if (form.Status != VehicleStatus.Rented &&
+            await _db.ContractVehicles.AnyAsync(v => v.VehicleId == id && v.Status == ContractVehicleStatus.Active))
+            ModelState.AddModelError(nameof(form.Status), "المركبة مرتبطة بعقد نشط؛ استرجعها أو انقل ملكيتها من العقد.");
+
+        if (!ModelState.IsValid)
+        {
+            return View(form);
+        }
+
+        vehicle.PlateNumber = form.PlateNumber;
+        vehicle.Make = form.Make;
+        vehicle.Model = form.Model;
+        vehicle.Year = form.Year;
+        vehicle.Color = form.Color;
+        vehicle.ChassisNumber = form.ChassisNumber;
+        vehicle.Status = form.Status;
+        vehicle.PurchasePrice = form.PurchasePrice;
+        vehicle.RegistrationExpiryDate = form.RegistrationExpiryDate;
+        vehicle.InspectionExpiryDate = form.InspectionExpiryDate;
+        vehicle.InsuranceExpiryDate = form.InsuranceExpiryDate;
+        vehicle.Notes = form.Notes;
+
+        await _db.SaveChangesAsync();
+        await _auditService.LogAsync("تعديل", "Vehicle", vehicle.Id.ToString(), $"تعديل بيانات مركبة بلوحة {vehicle.PlateNumber}");
+        await transaction.CommitAsync();
+
+        TempData["Success"] = "تم حفظ التعديلات بنجاح";
+        return RedirectToAction(nameof(Index));
+    }
+
+    public async Task<IActionResult> Delete(int id)
+    {
+        var vehicle = await _db.Vehicles.AsNoTracking().FirstOrDefaultAsync(v => v.Id == id);
+        if (vehicle is null)
+        {
+            return NotFound();
+        }
+
+        return View(vehicle);
+    }
+
+    [HttpPost]
+    [ActionName(nameof(Delete))]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteConfirmed(int id)
+    {
+        var vehicle = await _db.Vehicles.FindAsync(id);
+        if (vehicle is null)
+        {
+            return NotFound();
+        }
+
+        try
+        {
+            _db.Vehicles.Remove(vehicle);
+            await _db.SaveChangesAsync();
+            await _auditService.LogAsync("حذف", "Vehicle", id.ToString(), $"حذف مركبة بلوحة {vehicle.PlateNumber}");
+            TempData["Success"] = "تم حذف المركبة بنجاح";
+        }
+        catch (DbUpdateException)
+        {
+            TempData["Error"] = "تعذّر حذف المركبة لوجود عقود أو مخالفات مرتبطة بها.";
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+}

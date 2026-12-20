@@ -1,0 +1,57 @@
+﻿@model CustomerFormViewModel
+
+<div class="row">
+    <div class="col-12">
+        <form asp-action="@(Model.Id == 0 ? "Create" : "Edit")" method="post" class="entry-form">
+            <div class="card">
+            <div class="card-header form-card-header"><i class="bi bi-person-lines-fill" aria-hidden="true"></i><span>@ViewData["Title"]</span></div>
+            <div class="card-body entry-grid">
+            <input type="hidden" asp-for="Id" />
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="entry-section"><i class="bi bi-person-vcard" aria-hidden="true"></i> بيانات العميل</div>
+            <div class="mb-3">
+                <label asp-for="FullName" class="form-label"></label>
+                <div class="field-with-icon"><i class="bi bi-person" aria-hidden="true"></i><input asp-for="FullName" class="form-control" /></div>
+                <span asp-validation-for="FullName" class="text-danger"></span>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="NationalId" class="form-label"></label>
+                    <div class="field-with-icon"><i class="bi bi-person-vcard" aria-hidden="true"></i><input asp-for="NationalId" class="form-control" inputmode="numeric" dir="ltr" /></div>
+                    <span asp-validation-for="NationalId" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Phone" class="form-label"></label>
+                    <div class="field-with-icon"><i class="bi bi-telephone" aria-hidden="true"></i><input asp-for="Phone" class="form-control" /></div>
+                    <span asp-validation-for="Phone" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="entry-section"><i class="bi bi-geo-alt" aria-hidden="true"></i> معلومات إضافية</div>
+            <div class="mb-3">
+                <label asp-for="SecondaryPhone" class="form-label"></label>
+                <div class="field-with-icon"><i class="bi bi-telephone" aria-hidden="true"></i><input asp-for="SecondaryPhone" class="form-control" /></div>
+                <span asp-validation-for="SecondaryPhone" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Address" class="form-label"></label>
+                <input asp-for="Address" class="form-control" />
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Notes" class="form-label"></label>
+                <textarea asp-for="Notes" class="form-control" rows="2"></textarea>
+            </div>
+
+            </div>
+            <div class="card-footer d-flex gap-2">
+                <button type="submit" class="btn btn-primary">حفظ</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">إلغاء</a>
+            </div>
+            </div>
+        </form>
+    </div>
+</div>

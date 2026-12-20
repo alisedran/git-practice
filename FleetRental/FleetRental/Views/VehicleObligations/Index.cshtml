@@ -1,0 +1,65 @@
+﻿@model List<VehicleObligation>
+@{
+    var fees = (bool)ViewData["IsGovernmentFees"]!;
+    ViewData["Title"] = fees ? "الرسوم الحكومية" : "المخالفات";
+    var selected = ViewData["SelectedStatus"] as ObligationStatus?;
+    var pendingTotal = (decimal)ViewData["PendingCustomerTotal"]!;
+    var ownerPaidTotal = (decimal)ViewData["PaidByOwnerTotal"]!;
+}
+
+@section PageActions {
+    <a asp-action="Create" asp-route-fees="@fees" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> @(fees ? "إضافة رسوم حكومية" : "إضافة مخالفة")</a>
+}
+
+<div class="row g-3 mb-3">
+    <div class="col-md-4">
+        <div class="card kpi-card h-100"><div class="card-body d-flex align-items-center justify-content-between"><span class="kpi-icon icon-amber"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span><div class="text-end"><div class="kpi-label">في انتظار السداد</div><div class="kpi-value fs-4 fw-bold">@pendingTotal.ToString("N0") <span class="currency">ريال</span></div></div></div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card kpi-card h-100"><div class="card-body d-flex align-items-center justify-content-between"><span class="kpi-icon icon-red"><i class="bi bi-wallet2" aria-hidden="true"></i></span><div class="text-end"><div class="kpi-label">سددها المالك ولم تُسدَّد له بعد</div><div class="kpi-value fs-4 fw-bold">@ownerPaidTotal.ToString("N0") <span class="currency">ريال</span></div></div></div></div>
+    </div>
+</div>
+
+<div class="btn-group mb-3" role="group">
+    <a asp-action="Index" asp-route-fees="@fees" class="btn btn-sm @(selected is null ? "btn-dark" : "btn-outline-dark")">الكل</a>
+    @foreach (var s in Enum.GetValues<ObligationStatus>())
+    {
+        <a asp-action="Index" asp-route-fees="@fees" asp-route-status="@s" class="btn btn-sm @(selected == s ? "btn-dark" : "btn-outline-dark")">@s.GetDisplayName()</a>
+    }
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr><th>التاريخ</th><th>المركبة</th><th>العقد</th><th>النوع</th><th>الوصف</th><th>المبلغ</th><th>الحالة</th><th><span class="visually-hidden">إجراءات</span></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var o in Model)
+            {
+                <tr>
+                    <td>@o.ObligationDate.ToString("yyyy/MM/dd")</td>
+                    <td><bdi dir="ltr">@PlateNumberHelper.Display(o.Vehicle!.PlateNumber)</bdi></td>
+                    <td>
+                        @if (o.ContractId.HasValue)
+                        {
+                            <a asp-controller="Contracts" asp-action="Details" asp-route-id="@o.ContractId">#@o.ContractId</a>
+                        }
+                        else
+                        {
+                            <span class="text-muted">—</span>
+                        }
+                    </td>
+                    <td>@o.Type.GetDisplayName()</td>
+                    <td>@o.Description</td>
+                    <td>@o.Amount.ToString("N0")</td>
+                    <td><partial name="_ObligationStatusBadge" model="o.Status" /></td>
+                    <td><partial name="_ObligationStatusActions" model="o" /></td>
+                </tr>
+            }
+            @if (!Model.Any())
+            {
+                <tr><td colspan="8" class="text-center text-muted">لا توجد سجلات.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

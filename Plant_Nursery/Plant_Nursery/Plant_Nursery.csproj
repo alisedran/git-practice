@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- مشروع ASP.NET Core MVC والـ Identity على إطار عمل .NET 10 مع SQL Server عبر EF Core. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PublishIISAssets>false</PublishIISAssets>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
+    <PackageReference Include="QuestPDF" Version="2026.9.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Update="**\appsettings*.json;**\web.config;**\*.publishsettings" CopyToPublishDirectory="Never" />
+    <EmbeddedResource Include="wwwroot\images\brand-mark.svg" LogicalName="PlantNursery.BrandMark.svg" />
+    <Content Remove="deployment\appsettings.json" />
+    <None Remove="deployment\appsettings.json" />
+    <Content Remove="publish\**" />
+    <None Remove="publish\**" />
+    <Content Include="deployment\SeedReferenceData.sql" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

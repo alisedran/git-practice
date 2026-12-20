@@ -1,0 +1,45 @@
+﻿@model List<Vehicle>
+@{
+    ViewData["Title"] = "المركبات";
+}
+
+@section PageActions {
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> إضافة مركبة</a>
+}
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th>رقم اللوحة</th>
+                <th>المركبة</th>
+                <th>سنة الصنع</th>
+                <th>الحالة</th>
+                <th>انتهاء الاستمارة</th>
+                <th>انتهاء الفحص الدوري</th>
+                <th>انتهاء التأمين</th>
+                <th>إجراءات</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var vehicle in Model)
+            {
+                <tr>
+                    <td><bdi dir="ltr">@PlateNumberHelper.Display(vehicle.PlateNumber)</bdi></td>
+                    <td>@vehicle.Make @vehicle.Model</td>
+                    <td>@vehicle.Year</td>
+                    <td><span class="badge @(vehicle.Status == VehicleStatus.Available ? "badge-soft-success" : vehicle.Status == VehicleStatus.Rented ? "badge-soft-primary" : vehicle.Status == VehicleStatus.OutOfService ? "badge-soft-warning" : "badge-soft-secondary")">@vehicle.Status.GetDisplayName()</span></td>
+                    <td>@(vehicle.RegistrationExpiryDate?.ToString("yyyy/MM/dd") ?? "—")</td>
+                    <td>@(vehicle.InspectionExpiryDate?.ToString("yyyy/MM/dd") ?? "—")</td>
+                    <td>@(vehicle.InsuranceExpiryDate?.ToString("yyyy/MM/dd") ?? "—")</td>
+                    <td>
+                        <div class="table-actions">
+                            <a asp-action="Edit" asp-route-id="@vehicle.Id" class="btn btn-icon btn-outline-primary" data-bs-toggle="tooltip" title="تعديل المركبة" aria-label="تعديل المركبة"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+                            <a asp-action="Delete" asp-route-id="@vehicle.Id" class="btn btn-icon btn-outline-danger" data-bs-toggle="tooltip" title="حذف المركبة" aria-label="حذف المركبة"><i class="bi bi-trash" aria-hidden="true"></i></a>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

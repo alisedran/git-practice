@@ -1,0 +1,47 @@
+@model Plant_Nursery.Controllers.CreateUserViewModel
+@* إنشاء مستخدم جديد مع اختيار الدور وتحديد صلاحيات الشاشة والعمليات المطلوبة. *@
+@{
+    ViewData["Title"] = "إضافة مستخدم";
+}
+
+<header class="form-page-heading">
+    <div>
+        <h1>إضافة مستخدم</h1>
+    </div>
+    <div class="form-heading-actions">
+        <button type="submit" form="create-user-form" class="header-save-button">إنشاء المستخدم</button>
+        <span class="form-heading-mark" aria-hidden="true">✦</span>
+    </div>
+</header>
+<form id="create-user-form" method="post" class="form-grid">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="errors"></div>
+    <label asp-for="UserName"></label>
+    <input asp-for="UserName" autocomplete="username" />
+    <span asp-validation-for="UserName" class="errors"></span>
+
+    <label asp-for="Password"></label>
+    <input asp-for="Password" autocomplete="new-password" />
+    <span asp-validation-for="Password" class="errors"></span>
+
+    <label asp-for="Role"></label>
+    <select asp-for="Role">
+        <option value="عامل">عامل</option>
+        <option value="مدير">مدير</option>
+    </select>
+
+    @* يتم تخزين كل اختيار كClaim صلاحية مستقل ليبقى منح الصلاحيات مفصلًا وليدًا. *@
+    <fieldset class="permissions-fieldset">
+        <legend>صلاحيات المستخدم</legend>
+        @foreach (var permission in Plant_Nursery.Models.PermissionNames.Labels)
+        {
+            <label class="checkbox permission-checkbox">
+                <input type="checkbox"
+                       name="SelectedPermissions"
+                       value="@permission.Key" />
+                <span>@permission.Value</span>
+            </label>
+        }
+    </fieldset>
+
+</form>

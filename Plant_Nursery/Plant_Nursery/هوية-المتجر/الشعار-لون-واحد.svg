@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="title">
+  <title id="title">شعار مشتل حقول الجنوب بلون واحد</title>
+  <g transform="translate(90 36)" fill="#405A40">
+    <path d="M142 158 C135 109 98 72 43 75 C44 121 77 156 142 158Z"/>
+    <path d="M142 158 C143 95 179 48 235 43 C235 96 205 144 142 158Z"/>
+    <path d="M31 221 C94 166 171 162 251 185 C175 177 102 190 31 221Z"/>
+    <path d="M34 245 C105 198 181 190 253 205 C183 204 111 220 34 245Z"/>
+  </g>
+  <text x="745" y="188" text-anchor="middle" direction="rtl" font-family="Tahoma, Arial, sans-serif" font-size="75" font-weight="bold" fill="#405A40">مشتل حقول الجنوب</text>
+</svg>

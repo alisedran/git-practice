@@ -1,0 +1,278 @@
+@model FinancialPeriodDetailsViewModel
+@{
+    ViewData["Title"] = "تفاصيل الفترة المالية";
+    var period = Model.Period;
+    var canEdit = period.IsOpen;
+    var canReopen = ViewBag.CanReopenPeriod is bool allowed && allowed;
+    var supplierClosingTotal = Model.SupplierBalances.Sum(x => x.ClosingBalance);
+    var customerClosingTotal = Model.CustomerBalances.Sum(x => x.ClosingBalance);
+    var actualExpenseTotal = Model.Expenses.Sum(x => x.ActualAmount);
+}
+
+<section class="financial-period-page">
+    <header class="form-page-heading">
+        <div>
+            <h1>الفترة @period.PeriodNumber.ToString("00") / @period.FinancialYear.Year</h1>
+            <p>@period.StartDate.ToString("yyyy-MM-dd") — @period.EndDate.ToString("yyyy-MM-dd")</p>
+        </div>
+        <div class="form-heading-actions">
+            <span class="period-state-badge @(canEdit ? "is-open" : "is-closed")">@(canEdit ? "مفتوحة" : "للقراءة فقط")</span>
+        </div>
+    </header>
+
+    <section class="financial-period-overview" aria-label="ملخص الفترة">
+        <article class="financial-period-metric">
+            <span>مديونية الموردين الختامية</span>
+            <strong>@supplierClosingTotal.ToString("N0")</strong>
+        </article>
+        <article class="financial-period-metric">
+            <span>مديونية العملاء الختامية</span>
+            <strong>@customerClosingTotal.ToString("N0")</strong>
+        </article>
+        <article class="financial-period-metric">
+            <span>المصروفات الفعلية</span>
+            <strong>@actualExpenseTotal.ToString("N0")</strong>
+        </article>
+        <article class="financial-period-metric">
+            <span>إجراءات مسجلة</span>
+            <strong>@Model.Actions.Count</strong>
+        </article>
+    </section>
+
+    @if (TempData["Success"] is string success)
+    {
+        <div class="daily-operations-success" role="status">@success</div>
+    }
+    @if (TempData["Error"] is string error)
+    {
+        <div class="errors" role="alert">@error</div>
+    }
+
+    <nav class="financial-period-toolbar" aria-label="إجراءات الفترة">
+        <a class="report-button period-back-button" href="/FinancialPeriods?year=@period.FinancialYear.Year">
+            <span aria-hidden="true">→</span>
+            العودة إلى الفترات
+        </a>
+        @if (canEdit)
+        {
+            <form method="post" action="/FinancialPeriods/ClosePeriod" data-confirm="سيتم قفل التعديل على هذه الفترة. هل تريد المتابعة؟">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@period.Id" />
+                <button type="submit" class="report-button">إغلاق الفترة</button>
+            </form>
+        }
+        else if (period.FinancialYear.IsOpen && canReopen)
+        {
+            <form method="post" action="/FinancialPeriods/OpenPeriod" class="financial-period-reopen">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="PeriodId" value="@period.Id" />
+                <label for="reopen-reason">سبب إعادة الفتح</label>
+                <input id="reopen-reason" name="Reason" maxlength="300" required />
+                <button type="submit" class="report-button report-primary-button">إعادة فتح الفترة</button>
+            </form>
+        }
+    </nav>
+
+    <section class="summary-frame">
+        <div class="frame-heading">
+            <div>
+                <h2>مراجعة المصروفات</h2>
+                <p class="financial-period-section-note">راجع القيم الفعلية والمبالغ غير المسددة قبل إغلاق الفترة.</p>
+            </div>
+        </div>
+        @if (Model.Expenses.Count == 0)
+        {
+            <p>لا توجد مصروفات افتراضية أو مرحّلة لهذه الفترة.</p>
+        }
+        else
+        {
+            <form method="post" action="/FinancialPeriods/SaveExpenseReview">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="PeriodId" value="@period.Id" />
+                <div class="daily-operations-table-wrap">
+                    <table class="reference-data-table">
+                        <thead>
+                            <tr><th>التصنيف</th><th>الافتراضي</th><th>مرحّل</th><th>المتوقع</th><th>الفعلي</th><th>غير المسدد للإقفال</th><th>تمت المراجعة</th></tr>
+                        </thead>
+                        <tbody>
+                            @for (var index = 0; index < Model.Expenses.Count; index++)
+                            {
+                                var expense = Model.Expenses[index];
+                                <tr>
+                                    <th scope="row">@expense.CategoryName</th>
+                                    <td class="numeric-cell">@expense.DefaultAmount.ToString("N0")</td>
+                                    <td class="numeric-cell">@expense.CarriedAmount.ToString("N0")</td>
+                                    <td>
+                                        @if (canEdit)
+                                        {
+                                            <input type="hidden" name="Rows[@index].Id" value="@expense.Id" />
+                                            <input name="Rows[@index].ExpectedAmount" type="number" min="0" step="1" value="@expense.ExpectedAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)" required />
+                                        }
+                                        else
+                                        {
+                                            @expense.ExpectedAmount.ToString("N0")
+                                        }
+                                    </td>
+                                    <td class="numeric-cell">@expense.ActualAmount.ToString("N0")</td>
+                                    <td>
+                                        @if (canEdit)
+                                        {
+                                            <input name="Rows[@index].UnpaidClosingAmount" type="number" min="0" step="1" value="@expense.UnpaidClosingAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)" required />
+                                        }
+                                        else
+                                        {
+                                            @expense.UnpaidClosingAmount.ToString("N0")
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (canEdit)
+                                        {
+                                            <label class="reference-data-active">
+                                                <input type="checkbox" name="Rows[@index].IsReviewed" value="true" checked="@expense.IsReviewed" />
+                                                تمت المراجعة
+                                            </label>
+                                            <input type="hidden" name="Rows[@index].IsReviewed" value="false" />
+                                        }
+                                        else
+                                        {
+                                            @(expense.IsReviewed ? "نعم" : "لا")
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (canEdit)
+                {
+                    <button type="submit" class="header-save-button">حفظ مراجعة المصروفات</button>
+                }
+            </form>
+        }
+    </section>
+
+    <section class="summary-frame">
+        <div class="frame-heading"><h2>مديونيات الموردين</h2></div>
+        @if (canEdit)
+        {
+            <form method="post" action="/FinancialPeriods/SaveSupplierBalance" class="reference-data-add">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="PeriodId" value="@period.Id" />
+                <select name="PartyId" required>
+                    <option value="">اختر المورد</option>
+                    @foreach (var supplier in Model.SupplierOptions)
+                    {
+                        <option value="@supplier.Id">@supplier.Name@(supplier.IsActive ? "" : " (غير نشط)")</option>
+                    }
+                </select>
+                <input name="OpeningBalance" type="number" min="0" step="1" placeholder="الرصيد الافتتاحي" required />
+                <button type="submit">إضافة رصيد افتتاحي</button>
+            </form>
+        }
+        <div class="daily-operations-table-wrap">
+            <table class="reference-data-table">
+                <thead><tr><th>المورد</th><th>افتتاحي</th><th>مشتريات آجلة</th><th>التسديدات</th><th>ختامي</th>@if (canEdit) { <th>تعديل الافتتاحي</th> }</tr></thead>
+                <tbody>
+                    @foreach (var balance in Model.SupplierBalances)
+                    {
+                        <tr>
+                            <th scope="row">@balance.PartyName</th>
+                            <td class="numeric-cell">@balance.OpeningBalance.ToString("N0")</td>
+                            <td class="numeric-cell">@balance.PeriodDebits.ToString("N0")</td>
+                            <td class="numeric-cell">@balance.PeriodPayments.ToString("N0")</td>
+                            <td class="numeric-cell">@balance.ClosingBalance.ToString("N0")</td>
+                            @if (canEdit)
+                            {
+                                <td>
+                                    <form method="post" action="/FinancialPeriods/SaveSupplierBalance" class="inline-balance-form">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="PeriodId" value="@period.Id" />
+                                        <input type="hidden" name="PartyId" value="@balance.PartyId" />
+                                        <input name="OpeningBalance" type="number" min="0" step="1" value="@balance.OpeningBalance.ToString(System.Globalization.CultureInfo.InvariantCulture)" required />
+                                        <button type="submit">حفظ</button>
+                                    </form>
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="summary-frame">
+        <div class="frame-heading"><h2>مديونية العملاء</h2></div>
+        @if (canEdit)
+        {
+            <form method="post" action="/FinancialPeriods/SaveCustomerBalance" class="reference-data-add">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="PeriodId" value="@period.Id" />
+                <select name="PartyId" required>
+                    <option value="">اختر العميل</option>
+                    @foreach (var customer in Model.CustomerOptions)
+                    {
+                        <option value="@customer.Id">@customer.Name@(customer.IsActive ? "" : " (غير نشط)")</option>
+                    }
+                </select>
+                <input name="OpeningBalance" type="number" min="0" step="1" placeholder="الرصيد الافتتاحي" required />
+                <button type="submit">إضافة رصيد افتتاحي</button>
+            </form>
+        }
+        <div class="daily-operations-table-wrap">
+            <table class="reference-data-table">
+                <thead><tr><th>العميل</th><th>افتتاحي</th><th>مبيعات آجلة</th><th>التحصيلات</th><th>ختامي</th>@if (canEdit) { <th>تعديل الافتتاحي</th> }</tr></thead>
+                <tbody>
+                    @foreach (var balance in Model.CustomerBalances)
+                    {
+                        <tr>
+                            <th scope="row">@balance.PartyName</th>
+                            <td class="numeric-cell">@balance.OpeningBalance.ToString("N0")</td>
+                            <td class="numeric-cell">@balance.PeriodDebits.ToString("N0")</td>
+                            <td class="numeric-cell">@balance.PeriodPayments.ToString("N0")</td>
+                            <td class="numeric-cell">@balance.ClosingBalance.ToString("N0")</td>
+                            @if (canEdit)
+                            {
+                                <td>
+                                    <form method="post" action="/FinancialPeriods/SaveCustomerBalance" class="inline-balance-form">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="PeriodId" value="@period.Id" />
+                                        <input type="hidden" name="PartyId" value="@balance.PartyId" />
+                                        <input name="OpeningBalance" type="number" min="0" step="1" value="@balance.OpeningBalance.ToString(System.Globalization.CultureInfo.InvariantCulture)" required />
+                                        <button type="submit">حفظ</button>
+                                    </form>
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="summary-frame">
+        <div class="frame-heading"><h2>سجل إجراءات الفترة</h2></div>
+        @if (Model.Actions.Count == 0)
+        {
+            <p>لا توجد إجراءات سابقة مسجلة.</p>
+        }
+        else
+        {
+            <div class="daily-operations-table-wrap">
+                <table class="reference-data-table">
+                    <thead><tr><th>الإجراء</th><th>المستخدم</th><th>التاريخ</th><th>السبب</th></tr></thead>
+                    <tbody>
+                        @foreach (var action in Model.Actions)
+                        {
+                            <tr>
+                                <td>@(action.Action switch { "Opened" => "فتح", "Closed" => "إغلاق", "Reopened" => "إعادة فتح", _ => action.Action })</td>
+                                <td>@action.UserName</td>
+                                <td>@action.OccurredAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                                <td>@action.Reason</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</section>

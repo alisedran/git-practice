@@ -1,0 +1,124 @@
+@model IEnumerable<Operation>
+@* قائمة العمليات: تعرض الإجراءات السريعة والفلاتر وجدول السجلات المحسوب بحسب الصلاحيات. *@
+@{
+    ViewData["Title"] = "العمليات";
+    var canViewBank2 = ViewBag.CanViewBank2 is bool allowed && allowed;
+    var operationTypes = (List<OperationTypeDefinition>)ViewBag.OperationTypes;
+}
+
+<section class="list-page operations-list-page">
+    @if (!(ViewBag.CanWriteInPeriod is bool canWriteInPeriod && canWriteInPeriod))
+    {
+        <div class="open-period-alert" role="alert">
+            <div class="open-period-alert-icon" aria-hidden="true">!</div>
+            <div>
+                <strong>لا توجد فترة مالية مفتوحة حاليًا</strong>
+                <span>لا يمكن تسجيل أو تعديل العمليات التشغيلية قبل فتح فترة مالية من شاشة إدارة الفترات.</span>
+            </div>
+            @if (Plant_Nursery.Models.PermissionNames.HasPermission(User, Plant_Nursery.Models.PermissionNames.FinancialPeriodsManage))
+            {
+                <a class="report-button report-primary-button" href="/FinancialPeriods">إدارة الفترات المالية</a>
+            }
+        </div>
+    }
+    <header class="list-page-heading">
+        <div>
+            <h1>سجل العمليات</h1>
+        </div>
+        <span class="list-heading-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg>
+        </span>
+    </header>
+
+    @* أزرار التسجيل السريع تبقي نوع العملية محددا مسبقا في النموذج. *@
+    <div class="operation-actions" aria-label="تسجيل العمليات">
+        @foreach (var operationType in operationTypes)
+        {
+            var actionClass = operationType.Code.ToLowerInvariant();
+            <a class="operation-action @actionClass-action"
+               href="/Operations/Create?type=@operationType.Code"
+               title="تسجيل @operationType.Name">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 6h18v13H3zM7 6V4h10v2M3 10h18M8 14h3M14 14h3" />
+                </svg>
+                <span>@operationType.Name</span><small>تسجيل عملية</small>
+            </a>
+        }
+    </div>
+
+    @* المرشحات قابلة للاستخدام معا أو بشكل منفصل. *@
+    <form method="get" class="filter list-filter operations-filter">
+        <label for="operation-type-filter">نوع العملية</label>
+        <select id="operation-type-filter" name="type">
+            <option value="">كل العمليات</option>
+            @foreach (var operationType in operationTypes)
+            {
+                <option value="@operationType.Code" selected="@(ViewBag.Type?.ToString() == operationType.Code)">
+                    @operationType.Name
+                </option>
+            }
+        </select>
+        <label for="operation-date-filter">التاريخ</label>
+        <input id="operation-date-filter" name="date" type="date" value="@(ViewBag.Date is DateTime d ? d.ToString("yyyy-MM-dd") : "")" />
+        <button type="submit">عرض النتائج</button>
+    </form>
+    @if (TempData["Success"] is string message)
+    {
+        <div class="save-confirmation" role="status" aria-live="polite">
+            <strong>@message</strong>
+            <span>تم تحديث القائمة وقاعدة البيانات.</span>
+        </div>
+    }
+
+    <div class="table-wrap operations-table-wrap">
+        <table class="data-table operations-table">
+            <thead>
+                <tr>
+                    <th>التاريخ</th><th>النوع</th><th>التصنيف</th><th>الطرف</th><th>نقدا</th><th>بنك</th>
+                    @if (canViewBank2)
+                    {
+                        <th>بنك 2</th>
+                    }
+                    <th>أجل</th><th>تابي</th><th>تمارا</th><th>إجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var item in Model)
+            {
+                var typeDefinition = operationTypes.Single(x => x.Code == item.TypeCode);
+                var typeClass = item.TypeCode.ToLowerInvariant();
+                <tr>
+                    <td class="numeric-cell">@item.OperationDate.ToString("yyyy-MM-dd")</td>
+                    <td><span class="type-badge @typeClass">@typeDefinition.Name</span></td>
+                    <td>@(item.OperationCategory?.Name ?? item.ProductCategory?.Name ?? item.ExpenseCategory?.Name ?? item.Category)</td>
+                    <td>@item.Party</td>
+                    <td class="numeric-cell">@item.CashAmount.ToString("N0")</td>
+                    <td class="numeric-cell">@item.BankAmount.ToString("N0")</td>
+                    @if (canViewBank2)
+                    {
+                        <td class="numeric-cell">@item.Bank2Amount.ToString("N0")</td>
+                    }
+                    <td class="numeric-cell">@item.CreditAmount.ToString("N0")</td>
+                    <td class="numeric-cell">@item.TabbyAmount.ToString("N0")</td>
+                    <td class="numeric-cell">@item.TamaraAmount.ToString("N0")</td>
+                    <td>
+                        <div class="table-actions">
+                            @if (item.FinancialPeriod.IsOpen)
+                            {
+                                <a class="table-action edit-action" href="/Operations/Edit/@item.Id">تعديل</a>
+                            }
+                            @if (User.IsInRole("مدير") && item.FinancialPeriod.IsOpen)
+                            {
+                                <form method="post" action="/Operations/Delete/@item.Id" class="inline-form" data-confirm="هل تريد حذف هذه العملية؟">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="table-action danger">حذف</button>
+                                </form>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

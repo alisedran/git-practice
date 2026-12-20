@@ -1,0 +1,360 @@
+@model Operation
+@* نموذج تعديل العملية: يعيد القيم الحالية ويطبق وسائل الدفع المتاحة حسب نوع العملية والصلاحية. *@
+@{
+    var operationTypes = (List<OperationTypeDefinition>)ViewBag.OperationTypes;
+    var canViewBank2 = ViewBag.CanViewBank2 is bool allowed && allowed;
+    var initialTitle = Model.Type == OperationType.CustomerCollection
+        ? $"تعديل {operationTypes.Single(x => x.Code == Model.TypeCode).Name}"
+        : "تعديل عملية";
+    ViewData["Title"] = initialTitle;
+}
+
+<header class="form-page-heading operation-heading" id="operation-heading">
+    <div>
+        <h1 id="operation-page-title">@initialTitle</h1>
+    </div>
+    <div class="form-heading-actions">
+        <button type="submit" form="operation-form" class="header-save-button">حفظ التعديل</button>
+        <span class="operation-type-icon" aria-hidden="true">
+            <svg data-operation-icon="Purchase" class="@(Model.Type == OperationType.Purchase ? "" : "is-hidden")" viewBox="0 0 64 64">
+                <path d="M12 27 32 16l20 11v25H12zM12 27l20 12 20-12M32 39v13M32 8v12m-7-7 7 7 7-7"/>
+            </svg>
+            <svg data-operation-icon="Sale" class="@(Model.Type == OperationType.Sale ? "" : "is-hidden")" viewBox="0 0 64 64">
+                <path d="M18 22h28l-3 31H21zM24 22v-5a8 8 0 0 1 16 0v5M25 38l5 5 10-11"/>
+            </svg>
+            <svg data-operation-icon="Expense" class="@(Model.Type == OperationType.Expense ? "" : "is-hidden")" viewBox="0 0 64 64">
+                <path d="M12 19h36a4 4 0 0 1 4 4v28H12zM12 19v-5h32M40 36h12M15 27h29M27 36l5 5 5-5"/>
+            </svg>
+            <svg data-operation-icon="Withdrawal" class="@(Model.Type == OperationType.Withdrawal ? "" : "is-hidden")" viewBox="0 0 64 64">
+                <path d="M10 36h12l8 7h17a5 5 0 0 0 0-10H35l-7-5H17zM19 48l-4 5M33 16v16m-7-7 7 7 7-7M47 13v9m-4-5h8"/>
+            </svg>
+            <svg data-operation-icon="OwnerSupport" class="@(Model.Type == OperationType.OwnerSupport ? "" : "is-hidden")" viewBox="0 0 64 64">
+                <path d="M32 10v44M10 32h44M18 18l28 28m0-28L18 46"/>
+            </svg>
+            <svg data-operation-icon="Repayment" class="@(Model.Type == OperationType.Repayment ? "" : "is-hidden")" viewBox="0 0 64 64">
+                <path d="M49 24a19 19 0 0 0-33-7l-4 5m0-10v10h10M15 40a19 19 0 0 0 33 7l4-5m0 10V42H42M32 25v15m-5-5 5 5 5-5"/>
+            </svg>
+        </span>
+    </div>
+</header>
+<form id="operation-form" method="post" asp-action="Edit" asp-route-id="@Model.Id" class="form-grid operation-form">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="All" class="errors" role="alert"></div>
+    <div class="field-row">
+        <label asp-for="Type"><span class="required-marker">*</span> النوع</label>
+        <div class="field-control">
+            <select asp-for="Type" id="operation-type" required>
+                @foreach (var operationType in operationTypes)
+                {
+                    <option value="@operationType.Code">@operationType.Name</option>
+                }
+            </select>
+            <span asp-validation-for="Type" class="errors"></span>
+        </div>
+    </div>
+
+    <div class="field-row">
+        <label asp-for="OperationDate"><span class="required-marker">*</span> التاريخ</label>
+        <div class="field-control">
+            <input asp-for="OperationDate" type="date" min="@ViewBag.OpenPeriodStart" max="@ViewBag.OpenPeriodEnd" required />
+            <span asp-validation-for="OperationDate" class="errors"></span>
+        </div>
+    </div>
+
+    <div class="field-row" id="category-group" style="@(Model.Type == OperationType.CustomerCollection ? "display:none" : "")">
+        <label asp-for="Category" id="category-label"><span class="required-marker">*</span> التصنيف</label>
+        <div class="field-control">
+            <select asp-for="Category" id="category-field" required disabled="@(Model.Type == OperationType.CustomerCollection)">
+                <option value="">اختر التصنيف</option>
+            </select>
+            <span asp-validation-for="Category" class="errors"></span>
+        </div>
+    </div>
+    <input type="hidden"
+           name="Category"
+           id="customer-collection-category-field"
+           value="@Model.Category"
+           disabled="@(Model.Type != OperationType.CustomerCollection)" />
+    <input type="hidden"
+           name="Category"
+           id="owner-support-category-field"
+           value="@Model.Category"
+           disabled="@(Model.Type != OperationType.OwnerSupport)" />
+
+    <div class="field-row" id="party-group">
+        <label asp-for="Party" id="party-label">الطرف</label>
+        <div class="field-control">
+            <input asp-for="Party" id="party-field" />
+            <span asp-validation-for="Party" class="errors"></span>
+        </div>
+    </div>
+
+    <div class="field-row" id="supplier-group" style="display:none">
+        <label asp-for="SupplierId">المورد المسجل</label>
+        <div class="field-control">
+            <select asp-for="SupplierId" asp-items="ViewBag.SupplierOptions" id="supplier-field">
+                <option value="">اختر المورد</option>
+            </select>
+            <span asp-validation-for="SupplierId" class="errors"></span>
+        </div>
+    </div>
+
+    <div class="field-row" id="customer-group" style="display:none">
+        <label asp-for="CustomerId">العميل المسجل</label>
+        <div class="field-control">
+            <select asp-for="CustomerId" asp-items="ViewBag.CustomerOptions" id="customer-field">
+                <option value="">اختر العميل (اختياري)</option>
+            </select>
+            <span asp-validation-for="CustomerId" class="errors"></span>
+        </div>
+    </div>
+
+    <div class="field-row" id="worker-group" style="display:none">
+        <label asp-for="WorkerId"><span class="required-marker">*</span> العامل</label>
+        <div class="field-control">
+            <select asp-for="WorkerId" asp-items="ViewBag.WorkerOptions" id="worker-field">
+                <option value="">اختر العامل</option>
+            </select>
+            <span asp-validation-for="WorkerId" class="errors"></span>
+        </div>
+    </div>
+
+    <div class="field-row field-row-textarea">
+        <label asp-for="Description" id="description-label">البيان</label>
+        <div class="field-control">
+            <textarea asp-for="Description" id="description-field"></textarea>
+            <span asp-validation-for="Description" class="errors"></span>
+        </div>
+    </div>
+
+    @* يعرض الصف المالي المعتمد ويخفي وسائل التحصيل غير المرتبطة بنوع العملية المعدلة. *@
+    <div class="field-row">
+        <div id="payment-heading" class="payment-heading"><span class="required-marker">*</span> طرق الدفع والتحصيل</div>
+        <fieldset class="payment-grid" aria-labelledby="payment-heading">
+            <div class="payment-field">
+                <label asp-for="CashAmount" id="cash-label">نقدا</label>
+                <input asp-for="CashAmount" id="cash-field" type="number" step="1" min="0" />
+            </div>
+            <div class="payment-field">
+                <label asp-for="BankAmount" id="bank-label">بنك</label>
+                <input asp-for="BankAmount" id="bank-field" type="number" step="1" min="0" />
+            </div>
+            @if (canViewBank2)
+            {
+                <div class="payment-field" id="bank2-group">
+                    <label asp-for="Bank2Amount"></label>
+                    <input asp-for="Bank2Amount" id="bank2-field" type="number" step="1" min="0" />
+                    <span asp-validation-for="Bank2Amount" class="errors"></span>
+                </div>
+            }
+            <div class="payment-field" id="credit-group">
+                <label asp-for="CreditAmount" id="credit-label">أجل</label>
+                <input asp-for="CreditAmount" id="credit-field" type="number" step="1" min="0" />
+            </div>
+            <div class="payment-field financing-field" id="tabby-group">
+                <label asp-for="TabbyAmount">تابي</label>
+                <input asp-for="TabbyAmount" id="tabby-field" type="number" step="1" min="0" />
+            </div>
+            <div class="payment-field financing-field" id="tamara-group">
+                <label asp-for="TamaraAmount">تمارا</label>
+                <input asp-for="TamaraAmount" id="tamara-field" type="number" step="1" min="0" />
+            </div>
+        </fieldset>
+    </div>
+    <span id="amount-error" class="errors" role="alert"></span>
+
+</form>
+
+@section Scripts {
+    <script>
+        const categoryOptions = @Html.Raw(ViewBag.CategoryOptionsJson ?? "{}");
+        const operationTypeNames = @Html.Raw(ViewBag.OperationTypeNamesJson ?? "{}");
+        const operationCategoryCodes = @Html.Raw(ViewBag.OperationCategoryCodesJson ?? "{}");
+        const initialCategory = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Category));
+        const preservedCategory = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.PreservedCategory ?? string.Empty));
+        const preservedCategoryType = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.PreservedCategoryType ?? string.Empty));
+        const preservedCategoryCode = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.PreservedCategoryCode ?? string.Empty));
+        const operationLabels = {
+            Purchase: { category: "فئة المنتج أو الخدمة المشتراة", party: "اسم المورد", description: "تفاصيل المشتريات" },
+            Sale: { category: "فئة المنتج أو الخدمة المباعة", party: "اسم العميل", description: "تفاصيل المبيعات" },
+            Expense: { category: "نوع المصروف", party: "جهة أو شخص المصروف", description: "تفاصيل المصروف" },
+            Withdrawal: { category: "نوع السحب", party: "المالك أو العامل", description: "تفاصيل السحب" },
+            Repayment: { category: "جهة التسديد", party: "اسم البنك أو المورد", description: "تفاصيل التسديد" },
+            CustomerCollection: { category: "نوع التحصيل", party: "اسم العميل", description: "تفاصيل التحصيل" },
+            OwnerSupport: { category: "دعم المتجر", party: "دعم من المالك", description: "تفاصيل الدعم" }
+        };
+
+        function updateOperationForm() {
+            const type = document.getElementById("operation-type").value;
+            const labels = operationLabels[type];
+            const pageTitle = operationTypeNames[type] ? "تعديل " + operationTypeNames[type] : "تعديل عملية";
+            document.querySelector("#operation-heading h1").textContent = pageTitle;
+            document.title = pageTitle;
+            const operationHeading = document.getElementById("operation-heading");
+            operationHeading.dataset.operationType = type;
+            document.querySelector(".operation-form").dataset.operationType = type;
+            operationHeading.querySelectorAll("[data-operation-icon]").forEach(function (icon) {
+                icon.classList.toggle("is-hidden", icon.dataset.operationIcon !== type);
+            });
+            const categoryField = document.getElementById("category-field");
+            const categoryGroup = document.getElementById("category-group");
+            const fixedCollectionCategoryField = document.getElementById("customer-collection-category-field");
+            const ownerSupportCategoryField = document.getElementById("owner-support-category-field");
+            const previousCategory = categoryField.value || initialCategory;
+            document.getElementById("category-label").innerHTML = '<span class="required-marker">*</span> ' + labels.category;
+            document.getElementById("party-label").textContent = labels.party;
+            document.getElementById("description-label").textContent = labels.description;
+            const creditGroup = document.getElementById("credit-group");
+            const creditField = document.getElementById("credit-field");
+            const tabbyGroup = document.getElementById("tabby-group");
+            const tamaraGroup = document.getElementById("tamara-group");
+            const tabbyField = document.getElementById("tabby-field");
+            const tamaraField = document.getElementById("tamara-field");
+            const bank2Group = document.getElementById("bank2-group");
+            const bank2Field = document.getElementById("bank2-field");
+            if (bank2Group) {
+                bank2Group.style.display = type === "Sale" ? "" : "none";
+            }
+            const financingVisible = type !== "Withdrawal" && type !== "OwnerSupport";
+            tabbyGroup.style.display = financingVisible ? "" : "none";
+            tamaraGroup.style.display = financingVisible ? "" : "none";
+            if (!financingVisible) {
+                tabbyField.value = "";
+                tamaraField.value = "";
+            }
+            if (type === "Withdrawal" || type === "Repayment" || type === "CustomerCollection" || type === "OwnerSupport") {
+                creditGroup.style.display = "none";
+                creditField.value = "";
+            } else {
+                creditGroup.style.display = "";
+            }
+            categoryField.innerHTML = '<option value="">اختر التصنيف</option>';
+            const options = categoryOptions[type] || [];
+            options.forEach(function (category) {
+                const option = document.createElement("option");
+                option.value = category.name;
+                option.textContent = category.name;
+                option.dataset.categoryCode = category.code;
+                categoryField.appendChild(option);
+            });
+            const isCustomerCollection = type === "CustomerCollection";
+            const isOwnerSupport = type === "OwnerSupport";
+            categoryGroup.style.display = isCustomerCollection || isOwnerSupport ? "none" : "";
+            categoryField.disabled = isCustomerCollection || isOwnerSupport;
+            fixedCollectionCategoryField.disabled = !isCustomerCollection;
+            ownerSupportCategoryField.disabled = !isOwnerSupport;
+            if (isOwnerSupport) {
+                ownerSupportCategoryField.value = operationTypeNames[type] || initialCategory;
+            }
+            if (isCustomerCollection) {
+                const fixedCategory = options.find(function (category) {
+                    return category.code === operationCategoryCodes.customerCollection;
+                });
+                fixedCollectionCategoryField.value = fixedCategory ? fixedCategory.name : initialCategory;
+            }
+
+            if (type === preservedCategoryType
+                && preservedCategory
+                && !options.some(function (category) { return category.name === preservedCategory; })) {
+                const legacyOption = document.createElement("option");
+                legacyOption.value = preservedCategory;
+                legacyOption.textContent = preservedCategory;
+                legacyOption.dataset.categoryCode = preservedCategoryCode;
+                categoryField.appendChild(legacyOption);
+            }
+
+            if (options.some(function (category) { return category.name === previousCategory; })
+                || (type === preservedCategoryType && previousCategory === preservedCategory)) {
+                categoryField.value = previousCategory;
+            } else if (type === "Withdrawal") {
+                const ownerWithdrawal = options.find(function (category) {
+                    return category.code === operationCategoryCodes.ownerWithdrawal;
+                });
+                if (ownerWithdrawal) categoryField.value = ownerWithdrawal.name;
+            }
+            updateReferenceFields();
+        }
+
+        function updateReferenceFields() {
+            const type = document.getElementById("operation-type").value;
+            const categoryOption = document.getElementById("category-field").selectedOptions[0];
+            const categoryCode = categoryOption ? categoryOption.dataset.categoryCode : "";
+            const supplierGroup = document.getElementById("supplier-group");
+            const workerGroup = document.getElementById("worker-group");
+            const customerGroup = document.getElementById("customer-group");
+            const partyGroup = document.getElementById("party-group");
+            const supplierField = document.getElementById("supplier-field");
+            const workerField = document.getElementById("worker-field");
+            const customerField = document.getElementById("customer-field");
+            const showSupplier = type === "Purchase" || (type === "Repayment" && categoryCode === operationCategoryCodes.supplierRepayment);
+            const showWorker = type === "Withdrawal" && categoryCode === operationCategoryCodes.workerWithdrawal;
+            const showCustomer = type === "Sale" || type === "CustomerCollection";
+            supplierGroup.style.display = showSupplier ? "" : "none";
+            workerGroup.style.display = showWorker ? "" : "none";
+            customerGroup.style.display = showCustomer ? "" : "none";
+            partyGroup.style.display = type === "Expense" ? "" : "none";
+            supplierField.required = showSupplier;
+            workerField.required = showWorker;
+            customerField.required = type === "CustomerCollection";
+            supplierField.setCustomValidity("");
+            workerField.setCustomValidity("");
+            document.querySelector("#supplier-group label").innerHTML =
+                type === "Purchase" ? '<span class="required-marker">*</span> المورد المسجل' : '<span class="required-marker">*</span> المورد';
+            if (!showSupplier) supplierField.value = "";
+            if (!showWorker) workerField.value = "";
+            if (!showCustomer) customerField.value = "";
+        }
+
+        document.getElementById("supplier-field").addEventListener("invalid", function () {
+            this.setCustomValidity(document.getElementById("operation-type").value === "Purchase"
+                ? "اختر موردًا مسجلًا لإتمام الشراء."
+                : "اختر المورد الذي تم تسديده.");
+        });
+        document.getElementById("supplier-field").addEventListener("change", function () {
+            this.setCustomValidity("");
+        });
+        document.getElementById("worker-field").addEventListener("invalid", function () {
+            this.setCustomValidity("اختر العامل المسحوب له.");
+        });
+        document.getElementById("worker-field").addEventListener("change", function () {
+            this.setCustomValidity("");
+        });
+        document.getElementById("operation-type").addEventListener("change", updateOperationForm);
+        document.getElementById("category-field").addEventListener("change", updateReferenceFields);
+        document.querySelector(".form-grid").addEventListener("submit", function (event) {
+            const cashField = document.getElementById("cash-field");
+            const bankField = document.getElementById("bank-field");
+            const bank2Field = document.getElementById("bank2-field");
+            const creditField = document.getElementById("credit-field");
+            const tabbyField = document.getElementById("tabby-field");
+            const tamaraField = document.getElementById("tamara-field");
+            if (cashField.value === "") cashField.value = "0";
+            if (bankField.value === "") bankField.value = "0";
+            if (bank2Field && bank2Field.value === "") bank2Field.value = "0";
+            if (creditField.value === "") creditField.value = "0";
+            if (tabbyField.value === "") tabbyField.value = "0";
+            if (tamaraField.value === "") tamaraField.value = "0";
+            const cash = Number(cashField.value);
+            const bank = Number(bankField.value);
+            const type = document.getElementById("operation-type").value;
+            const bank2 = bank2Field && type === "Sale" ? Number(bank2Field.value) : 0;
+            const credit = Number(creditField.value);
+            const tabby = Number(tabbyField.value);
+            const tamara = Number(tamaraField.value);
+            const amountError = document.getElementById("amount-error");
+
+            if (cash < 0 || bank < 0 || bank2 < 0 || credit < 0 || tabby < 0 || tamara < 0) {
+                event.preventDefault();
+                amountError.textContent = "يجب إدخال مبلغ صفر أو أكبر في حقول النقد والبنك والأجل.";
+            } else if (cash + bank + bank2 + credit + tabby + tamara <= 0) {
+                event.preventDefault();
+                amountError.textContent = "يجب إدخال مبلغ نقدي أو بنكي أو آجل أكبر من صفر.";
+                document.getElementById("cash-field").focus();
+            } else {
+                amountError.textContent = "";
+            }
+        });
+        updateOperationForm();
+    </script>
+}

@@ -1,0 +1,45 @@
+@model Product
+@* نموذج تعديل السلعة أو الخدمة ويحافظ على التصنيف الحالي ويتيح اختياره من القائمة. *@
+@{
+    ViewData["Title"] = "تعديل منتج أو خدمة";
+}
+
+<header class="form-page-heading">
+    <div>
+        <h1>تعديل منتج أو خدمة</h1>
+    </div>
+    <div class="form-heading-actions">
+        <button type="submit" form="product-form" class="header-save-button">حفظ التعديل</button>
+        <span class="form-heading-mark" aria-hidden="true">✦</span>
+    </div>
+</header>
+<form id="product-form" method="post" asp-action="Edit" asp-route-id="@Model.Id" class="form-grid">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Id" />
+    <label asp-for="Name"></label>
+    <input asp-for="Name" />
+    <span asp-validation-for="Name" class="errors"></span>
+
+    <label asp-for="CategoryId"></label>
+    <select asp-for="CategoryId" asp-items="ViewBag.CategoryOptions" id="product-category">
+        <option value="">اختر التصنيف</option>
+    </select>
+    <span asp-validation-for="CategoryId" class="errors"></span>
+
+    <label asp-for="Price"></label>
+    <input asp-for="Price" type="number" step="1" min="0" id="product-price" />
+    <span asp-validation-for="Price" class="errors"></span>
+    <span id="price-error" class="errors" role="alert"></span>
+
+</form>
+
+<script>
+    document.querySelector(".form-grid").addEventListener("submit", function (event) {
+        const priceField = document.getElementById("product-price");
+        if (priceField.value === "") priceField.value = "0";
+        if (Number(priceField.value) < 0) {
+            event.preventDefault();
+            document.getElementById("price-error").textContent = "يجب أن يكون سعر البيع صفرًا أو أكبر.";
+        }
+    });
+</script>

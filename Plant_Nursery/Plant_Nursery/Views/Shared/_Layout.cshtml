@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+@* القالب المشترك: يتحكم في إعدادات RTL والمعرض العام للشريط ولوحة العرض والأنماط. *@
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>الشاشة الرئيسية</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <dialog id="system-confirm-dialog" class="system-confirm-dialog" aria-labelledby="system-confirm-title">
+        <form method="dialog" class="system-confirm-card">
+            <div class="system-confirm-icon" aria-hidden="true">!</div>
+            <h2 id="system-confirm-title">تأكيد الإجراء</h2>
+            <p id="system-confirm-message"></p>
+            <div class="system-confirm-actions">
+                <button type="button" id="system-confirm-cancel" class="report-button">إلغاء</button>
+                <button type="button" id="system-confirm-accept" class="report-button report-danger-button">تأكيد</button>
+            </div>
+        </form>
+    </dialog>
+    @{
+        var isLoginPage = ViewContext.RouteData.Values["controller"]?.ToString() == "Account"
+            && ViewContext.RouteData.Values["action"]?.ToString() == "Login";
+        var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+        var isOperationsPage = currentController == "Operations";
+        var isHomePage = currentController == "Home"
+            && ViewContext.RouteData.Values["action"]?.ToString() == "Index";
+    }
+    @if (!isLoginPage)
+    {
+    <section class="welcome-panel common-welcome" aria-label="لوحة التحكم">
+        <div class="welcome-user">
+            @if (!isHomePage)
+            {
+            <a class="welcome-home-link home-icon-link" href="/" aria-label="الشاشة الرئيسية" title="الشاشة الرئيسية">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 11.5L12 4l9 7.5M5.5 10v9h13v-9M9.5 19v-6h5v6"/>
+                </svg>
+                <span>الرئيسية</span>
+            </a>
+            }
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <div class="welcome-identity">
+                    @if (isHomePage)
+                    {
+                        <h1 class="welcome-greeting">مرحبًا، @User.Identity.Name</h1>
+                    }
+                    else
+                    {
+                        <span class="welcome-greeting">مرحبًا، @User.Identity.Name</span>
+                    }
+                    <span class="role-badge">@(User.IsInRole("مدير") ? "مدير" : "عامل")</span>
+                </div>
+            }
+        </div>
+        <div class="welcome-store-name">
+            <img class="welcome-brand-mark" src="~/images/brand-mark.svg" asp-append-version="true" alt="" />
+            <span>مشتل حقول الجنوب</span>
+        </div>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <div class="welcome-actions">
+                <span class="today-date">@DateTime.Today.ToString("dddd، dd MMMM yyyy")</span>
+                @if (isHomePage)
+                {
+                    <button id="dashboard-voice-button" class="dashboard-voice-button" type="button" aria-describedby="dashboard-voice-status">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm-7-3a7 7 0 0 0 14 0M12 18v4m-4 0h8"/>
+                        </svg>
+                        <span>أوامر صوتية</span>
+                    </button>
+                }
+                <form method="post" action="/Account/Logout" class="welcome-logout">
+                    @Html.AntiForgeryToken()
+                    <button type="submit">خروج</button>
+                </form>
+            </div>
+        }
+    </section>
+    @if (isHomePage)
+    {
+        <p id="dashboard-voice-status" class="dashboard-voice-status" role="status" aria-live="polite"></p>
+    }
+    }
+    @* نقطة عرض صفحة واحدة في قالب مشترك واحد مع تخصيص عرض شاشة الدخول فقط. *@
+    <main class="container @(isLoginPage ? "login-container" : isOperationsPage ? "operations-container" : "")">
+        @if (!isLoginPage)
+        {
+            <div class="print-brand">
+                <img src="~/images/brand-mark.svg" asp-append-version="true" alt="" />
+                <strong>مشتل حقول الجنوب</strong>
+            </div>
+        }
+        @RenderBody()
+    </main>
+    @await RenderSectionAsync("Scripts", required: false)
+    <script>
+        document.querySelectorAll('input[type="number"][step="0.01"], input[type="number"][step="1"]').forEach(function (field) {
+            if (/^0+(?:\.0+)?$/.test(field.value)) {
+                field.value = "";
+            }
+        });
+
+        window.showSystemConfirm = function (message) {
+            const dialog = document.getElementById("system-confirm-dialog");
+            const messageElement = document.getElementById("system-confirm-message");
+            const acceptButton = document.getElementById("system-confirm-accept");
+            const cancelButton = document.getElementById("system-confirm-cancel");
+            if (!dialog || typeof dialog.showModal !== "function") {
+                return Promise.resolve(false);
+            }
+
+            messageElement.textContent = message;
+            dialog.showModal();
+            return new Promise(function (resolve) {
+                function finish(result) {
+                    acceptButton.removeEventListener("click", acceptHandler);
+                    cancelButton.removeEventListener("click", cancelHandler);
+                    dialog.removeEventListener("cancel", cancelHandler);
+                    dialog.close();
+                    resolve(result);
+                }
+                function acceptHandler() { finish(true); }
+                function cancelHandler(event) {
+                    if (event) event.preventDefault();
+                    finish(false);
+                }
+                acceptButton.addEventListener("click", acceptHandler);
+                cancelButton.addEventListener("click", cancelHandler);
+                dialog.addEventListener("cancel", cancelHandler);
+            });
+        };
+
+        document.addEventListener("submit", async function (event) {
+            const form = event.target;
+            const message = form.dataset.confirm;
+            if (!message || form.dataset.confirmed === "true") {
+                if (form.dataset.confirmed === "true") {
+                    delete form.dataset.confirmed;
+                }
+                return;
+            }
+            event.preventEvent = true;
+            event.preventDefault();
+            if (await window.showSystemConfirm(message)) {
+                form.dataset.confirmed = "true";
+                form.requestSubmit();
+            }
+        });
+
+        document.addEventListener("click", async function (event) {
+            const trigger = event.target.closest("[data-confirm]");
+            if (!trigger || trigger.tagName === "FORM") return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (await window.showSystemConfirm(trigger.dataset.confirm)) {
+                const form = trigger.form;
+                if (form) {
+                    form.dataset.confirmed = "true";
+                    form.requestSubmit(trigger.tagName === "BUTTON" ? trigger : undefined);
+                } else if (trigger.tagName === "A" && trigger.href) {
+                    window.location.href = trigger.href;
+                }
+            }
+        });
+    </script>
+</body>
+</html>

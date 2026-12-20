@@ -1,0 +1,45 @@
+﻿@model List<ContractListItemViewModel>
+@{
+    ViewData["Title"] = "العقود";
+}
+
+@section PageActions {
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-controller="ContractPayments" asp-action="Create" class="btn btn-outline-primary"><i class="bi bi-wallet2" aria-hidden="true"></i> تسجيل دفعة</a>
+        <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> إضافة عقد</a>
+    </div>
+}
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th>رقم العقد</th>
+                <th>المستأجر</th>
+                <th>المركبات</th>
+                <th>تاريخ البدء</th>
+                <th>القيمة الإجمالية</th>
+                <th>المتبقي للتمليك</th>
+                <th>الحالة</th>
+                <th><span class="visually-hidden">إجراءات</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>@item.Id</td>
+                    <td>@item.CustomerName</td>
+                    <td>@string.Join("، ", item.PlateNumbers.Select(PlateNumberHelper.Display))</td>
+                    <td>@item.StartDate.ToString("yyyy/MM/dd")</td>
+                    <td>@item.AgreedPrice.ToString("N0")</td>
+                    <td>@item.Remaining.ToString("N0")</td>
+                    <td>
+                        <span class="badge @(item.Status == ContractStatus.Active ? "badge-soft-success" : item.Status == ContractStatus.CompletedOwnership ? "badge-soft-primary" : item.Status == ContractStatus.Cancelled ? "badge-soft-danger" : "badge-soft-secondary")">@item.Status.GetDisplayName()</span>
+                    </td>
+                    <td><div class="table-actions"><a asp-action="Details" asp-route-id="@item.Id" class="btn btn-icon btn-outline-primary" data-bs-toggle="tooltip" title="تفاصيل العقد" aria-label="تفاصيل العقد"><i class="bi bi-eye" aria-hidden="true"></i></a></div></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
