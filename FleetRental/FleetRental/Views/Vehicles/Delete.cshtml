@@ -1,0 +1,15 @@
+﻿@model Vehicle
+@{
+    ViewData["Title"] = "تأكيد حذف المركبة";
+}
+
+
+<div class="alert alert-warning">
+    <p class="mb-1">أنت على وشك حذف المركبة ذات اللوحة <strong><bdi dir="ltr">@PlateNumberHelper.Display(Model.PlateNumber)</bdi></strong> (@Model.Make @Model.Model).</p>
+    <p class="mb-0">هذا الإجراء نهائي ولا يمكن التراجع عنه. في حال وجود عقود أو مخالفات مرتبطة بهذه المركبة، لن تتم عملية الحذف وستظهر رسالة توضيحية.</p>
+</div>
+
+<form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+    <button type="submit" class="btn btn-danger">تأكيد الحذف</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">إلغاء</a>
+</form>

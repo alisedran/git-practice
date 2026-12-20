@@ -1,0 +1,60 @@
+@model ContractCloseViewModel
+@{
+    ViewData["Title"] = "إلغاء العقد واسترجاع المركبة";
+}
+
+<div class="alert alert-warning">
+    <div>المستأجر: <strong>@Model.CustomerName</strong> — المركبة: <strong>@Model.VehicleName</strong> (<strong>@Model.PlateNumber</strong>)</div>
+    <div class="fs-5 mt-2">إجمالي المبلغ المتبقي على العميل: <strong>@Model.RemainingAmount.ToString("N0")</strong> ريال</div>
+    <div class="small mt-2">الرصيد والتسوية على العقد كاملاً وليس على مركبة بعينها. تعود المركبات المحددة إلى «متاحة»، ويبقى العقد سارياً ما دامت فيه مركبة نشطة.</div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <form asp-action="CancelAndReturn" asp-route-id="@Model.Id" method="post" class="entry-form">
+            <input type="hidden" asp-for="ContractVehicleId" />
+            <div class="card">
+                <div class="card-header form-card-header"><i class="bi bi-arrow-return-left" aria-hidden="true"></i><span>@ViewData["Title"]</span></div>
+                <div class="card-body entry-grid">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                    <div class="mb-3">
+                        <label asp-for="ClosingDate" class="form-label"></label>
+                        <div class="field-with-icon"><i class="bi bi-calendar3" aria-hidden="true"></i><input asp-for="ClosingDate" class="form-control" type="date" /></div>
+                        <span asp-validation-for="ClosingDate" class="text-danger"></span>
+                    </div>
+                    @for (var i = 0; i < Model.Vehicles.Count; i++)
+                    {
+                        <div class="mb-3">
+                            <input type="hidden" asp-for="Vehicles[i].Id" />
+                            <label asp-for="Vehicles[i].ReturnMeterReading" class="form-label">قراءة عداد @PlateNumberHelper.Display(Model.Vehicles[i].PlateNumber)</label>
+                            <input asp-for="Vehicles[i].ReturnMeterReading" class="form-control" type="number" step="1" min="0" required />
+                            <span asp-validation-for="Vehicles[i].ReturnMeterReading" class="text-danger"></span>
+                        </div>
+                    }
+                    <div class="mb-3">
+                        <label asp-for="Reason" class="form-label"></label>
+                        <textarea asp-for="Reason" class="form-control" rows="2" maxlength="500" required></textarea>
+                        <span asp-validation-for="Reason" class="text-danger"></span>
+                    </div>
+                    @if (Model.CanWaive)
+                    {
+                        <div class="mb-3">
+                            <label asp-for="WaiveAmount" class="form-label"></label>
+                            <div class="field-with-icon"><i class="bi bi-wallet2" aria-hidden="true"></i><input asp-for="WaiveAmount" class="form-control" type="number" step="1" min="0" max="@Model.RemainingAmount" /></div>
+                            <div class="form-text">اتركه صفراً للإبقاء على كامل المتبقي كذمة معلّقة، أو أدخل مبلغاً لتصفيره (إعفاء) قبل الإلغاء.</div>
+                            <span asp-validation-for="WaiveAmount" class="text-danger"></span>
+                        </div>
+                    }
+                </div>
+                <div class="card-footer d-flex gap-2">
+                    <button type="submit" class="btn btn-danger">تأكيد الإلغاء والاسترجاع</button>
+                    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">رجوع</a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

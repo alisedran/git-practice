@@ -1,0 +1,251 @@
+﻿@model ContractDetailsViewModel
+@{
+    var contract = Model.Contract;
+    var isOwner = User.IsInRole("Owner");
+    var ownershipProgress = contract.AgreedPrice > 0
+        ? Math.Clamp((contract.AgreedPrice - Model.RemainingForOwnership) / contract.AgreedPrice * 100, 0, 100)
+        : 0;
+    var displayedProgress = Math.Floor(ownershipProgress * 100) / 100;
+    var progressWidth = displayedProgress.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    ViewData["Title"] = $"عقد رقم {contract.Id}";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="d-flex align-items-center gap-2">
+        <span class="section-subtitle">عقد رقم @contract.Id</span>
+        <span class="badge @(contract.Status == ContractStatus.Active ? "badge-soft-success" : contract.Status == ContractStatus.CompletedOwnership ? "badge-soft-primary" : contract.Status == ContractStatus.Cancelled ? "badge-soft-danger" : "badge-soft-secondary")">@contract.Status.GetDisplayName()</span>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Statement" asp-route-id="@contract.Id" target="_blank" class="btn btn-outline-dark"><i class="bi bi-printer" aria-hidden="true"></i> كشف الحساب (PDF)</a>
+        @if (Model.IsActive)
+        {
+            <a asp-action="CancelAndReturn" asp-route-id="@contract.Id" class="btn btn-outline-danger"><i class="bi bi-arrow-return-left" aria-hidden="true"></i> استرجاع جميع المركبات النشطة</a>
+        }
+        @if (isOwner && Model.IsActive)
+        {
+            <a asp-action="Edit" asp-route-id="@contract.Id" class="btn btn-outline-primary">تعديل العقد</a>
+            <a asp-action="CompleteTransfer" asp-route-id="@contract.Id" class="btn btn-success"><i class="bi bi-key" aria-hidden="true"></i> نقل ملكية جميع المركبات النشطة</a>
+        }
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body row g-4">
+        <div class="col-md-4"><div class="contract-summary-item"><i class="section-icon icon-blue bi bi-person" aria-hidden="true"></i><div><strong>المستأجر</strong><span>@contract.Customer!.FullName</span><small class="text-muted">@contract.Customer.Phone</small></div></div></div>
+        <div class="col-md-4"><div class="contract-summary-item"><i class="section-icon icon-cyan bi bi-car-front" aria-hidden="true"></i><div><strong>المركبات</strong><span>@contract.Vehicles.Count</span><small class="text-muted">@string.Join("، ", contract.Vehicles.Select(v => PlateNumberHelper.Display(v.Vehicle!.PlateNumber)))</small></div></div></div>
+        <div class="col-md-4"><div class="contract-summary-item"><i class="section-icon icon-slate bi bi-calendar3" aria-hidden="true"></i><div><strong>البدء / المدة</strong><span>@contract.StartDate.ToString("yyyy/MM/dd")</span><small class="text-muted">@contract.DurationMonths شهراً</small></div></div></div>
+        @if (contract.OwnershipTransferDate.HasValue)
+        {
+            <div class="col-12 text-success"><strong>آخر إجراء نقل ملكية مسجّل:</strong> @contract.OwnershipTransferDate.Value.ToString("yyyy/MM/dd") — اعتمده: @contract.OwnershipApprovedBy</div>
+        }
+        @if (!string.IsNullOrWhiteSpace(contract.Notes))
+        {
+            <div class="col-12 text-muted">@contract.Notes</div>
+        }
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header"><i class="bi bi-car-front" aria-hidden="true"></i> مركبات العقد</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead><tr><th>المركبة</th><th>القيمة</th><th>المقدم</th><th>الحالة</th><th>الإغلاق / العداد</th><th>إجراءات</th></tr></thead>
+            <tbody>
+            @foreach (var item in contract.Vehicles.OrderBy(v => v.Id))
+            {
+                <tr>
+                    <td><bdi dir="ltr">@PlateNumberHelper.Display(item.Vehicle!.PlateNumber)</bdi> — @item.Vehicle.Make @item.Vehicle.Model</td>
+                    <td>@item.AgreedPrice.ToString("N0")</td><td>@item.DownPayment.ToString("N0")</td>
+                    <td><span class="badge @(item.Status == ContractVehicleStatus.Active ? "badge-soft-success" : item.Status == ContractVehicleStatus.Transferred ? "badge-soft-primary" : "badge-soft-secondary")">@item.Status.GetDisplayName()</span></td>
+                    <td>@(item.ClosedDate?.ToString("yyyy/MM/dd") ?? "—") / @(item.ReturnMeterReading?.ToString("N0") ?? "—")</td>
+                    <td>
+                        @if (Model.IsActive && item.Status == ContractVehicleStatus.Active)
+                        {
+                            <div class="table-actions">
+                                <a asp-action="CancelAndReturn" asp-route-id="@contract.Id" asp-route-contractVehicleId="@item.Id" class="btn btn-icon btn-outline-danger" data-bs-toggle="tooltip" title="استرجاع المركبة" aria-label="استرجاع المركبة"><i class="bi bi-arrow-return-left" aria-hidden="true"></i></a>
+                                @if (isOwner)
+                                {
+                                    <a asp-action="CompleteTransfer" asp-route-id="@contract.Id" asp-route-contractVehicleId="@item.Id" class="btn btn-icon btn-outline-success" data-bs-toggle="tooltip" title="نقل ملكية المركبة" aria-label="نقل ملكية المركبة"><i class="bi bi-key" aria-hidden="true"></i></a>
+                                }
+                            </div>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card track-card h-100">
+            <div class="card-header"><div class="track-heading"><span class="section-icon icon-blue"><i class="bi bi-car-front" aria-hidden="true"></i></span><div><h2>مسار تملك المركبة</h2><span class="section-subtitle">متابعة سداد قيمة المركبة</span></div></div></div>
+            <div class="card-body pb-2">
+                <div class="d-flex justify-content-between gap-2 mb-2"><span class="section-subtitle">المنجز من قيمة العقد (يشمل الخصومات)</span><strong>@displayedProgress.ToString("0.##")٪</strong></div>
+                <div class="progress track-progress" role="progressbar" aria-label="المنجز من قيمة العقد شاملاً الخصومات" aria-valuenow="@progressWidth" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar" style="width: @(progressWidth)%"></div>
+                </div>
+            </div>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item d-flex justify-content-between"><span>القيمة الإجمالية المتفق عليها</span><strong>@contract.AgreedPrice.ToString("N0") <small class="currency">ريال</small></strong></li>
+                <li class="list-group-item d-flex justify-content-between"><span>الدفعة المقدمة</span><strong>@contract.DownPayment.ToString("N0") <small class="currency">ريال</small></strong></li>
+                <li class="list-group-item d-flex justify-content-between"><span>إجمالي المسدد</span><strong>@Model.TotalPaid.ToString("N0") <small class="currency">ريال</small></strong></li>
+                <li class="list-group-item d-flex justify-content-between"><span>إجمالي الخصومات التفاوضية</span><strong>@Model.TotalDiscounts.ToString("N0") <small class="currency">ريال</small></strong></li>
+                <li class="list-group-item d-flex justify-content-between track-total fs-5"><span>المتبقي للتمليك</span><strong>@Model.RemainingForOwnership.ToString("N0") <small class="currency">ريال</small></strong></li>
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card track-card track-card-obligations h-100">
+            <div class="card-header"><div class="track-heading"><span class="section-icon icon-amber"><i class="bi bi-receipt" aria-hidden="true"></i></span><div><h2>المخالفات والرسوم الحكومية</h2><span class="section-subtitle">مسار مستقل عن دفعات المركبة</span></div></div></div>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item d-flex justify-content-between"><span>سددها المالك نيابة عن المستأجر ولم تُسدَّد له</span><strong>@Model.OwnerPaidUnsettledTotal.ToString("N0") <small class="currency">ريال</small></strong></li>
+                <li class="list-group-item d-flex justify-content-between"><span>في انتظار السداد</span><strong>@Model.PendingCustomerTotal.ToString("N0") <small class="currency">ريال</small></strong></li>
+            </ul>
+            <div class="card-body">
+                <a asp-controller="VehicleObligations" asp-action="Create" asp-route-contractId="@contract.Id" class="btn btn-sm btn-outline-danger"><i class="bi bi-plus-lg" aria-hidden="true"></i> إضافة مخالفة</a>
+                <a asp-controller="VehicleObligations" asp-action="Create" asp-route-contractId="@contract.Id" asp-route-fees="true" class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> إضافة رسوم حكومية</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (!Model.IsActive && contract.ClosingDate.HasValue)
+{
+    <div class="card mb-4">
+        <div class="card-header"><i class="bi bi-flag text-secondary" aria-hidden="true"></i> بيانات الإغلاق</div>
+        <div class="card-body row g-3">
+            <div class="col-md-3"><strong>تاريخ الإغلاق:</strong> @contract.ClosingDate.Value.ToString("yyyy/MM/dd")</div>
+            <div class="col-md-3"><strong>قراءة العداد:</strong> @(contract.ReturnMeterReading?.ToString("N0") ?? "—")</div>
+            <div class="col-md-3"><strong>المصفّى / المُعفى منه:</strong> @contract.ClosingWaivedAmount.ToString("N0") <small class="currency">ريال</small></div>
+            <div class="col-md-3"><strong>الذمة عند الإغلاق:</strong> @((contract.ClosingPendingAmount ?? 0).ToString("N0")) <small class="currency">ريال</small></div>
+            @if (!string.IsNullOrWhiteSpace(contract.ClosingNotes))
+            {
+                <div class="col-12 text-muted"><strong>السبب / الملاحظات:</strong> @contract.ClosingNotes</div>
+            }
+        </div>
+    </div>
+}
+
+@if (Model.CanReceivePayments)
+{
+    <div class="row g-3 mb-4">
+        <div class="@(isOwner && Model.IsActive ? "col-lg-6" : "col-12")">
+            <div class="card h-100">
+                <div class="card-header"><i class="bi bi-wallet2 text-primary" aria-hidden="true"></i> إضافة دفعة سداد</div>
+                <div class="card-body">
+                    <form asp-controller="ContractPayments" asp-action="AddPayment" method="post" class="row g-3 entry-form">
+                        <input type="hidden" name="ContractId" value="@contract.Id" />
+                        <div class="col-md-6">
+                            <label class="form-label" for="payAmount">المبلغ</label>
+                            <div class="field-with-icon"><i class="bi bi-wallet2" aria-hidden="true"></i><input id="payAmount" name="Amount" type="number" step="1" min="1" max="@Model.RemainingForOwnership" class="form-control" required /></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="payDate">التاريخ</label>
+                            <div class="field-with-icon"><i class="bi bi-calendar3" aria-hidden="true"></i><input id="payDate" name="PaymentDate" type="date" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" required /></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="payMethod">طريقة الدفع</label>
+                            <select id="payMethod" name="Method" class="form-select" asp-items="Html.GetEnumSelectList<PaymentMethod>()"></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="payNotes">ملاحظات</label>
+                            <input id="payNotes" name="Notes" class="form-control" maxlength="500" />
+                        </div>
+                        <div class="col-12"><button type="submit" class="btn btn-primary">تسجيل الدفعة</button></div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        @if (isOwner && Model.IsActive)
+        {
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header"><i class="bi bi-tag text-warning" aria-hidden="true"></i> إضافة خصم تفاوضي (للمالك فقط)</div>
+                    <div class="card-body">
+                        <form asp-controller="ContractPayments" asp-action="AddDiscount" method="post" class="row g-3 entry-form">
+                            <input type="hidden" name="ContractId" value="@contract.Id" />
+                            <div class="col-md-6">
+                                <label class="form-label" for="discAmount">مبلغ الخصم</label>
+                                <div class="field-with-icon"><i class="bi bi-wallet2" aria-hidden="true"></i><input id="discAmount" name="Amount" type="number" step="1" min="1" max="@Model.RemainingForOwnership" class="form-control" required /></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="discDate">التاريخ</label>
+                                <div class="field-with-icon"><i class="bi bi-calendar3" aria-hidden="true"></i><input id="discDate" name="PaymentDate" type="date" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" required /></div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="discNotes">سبب الخصم</label>
+                                <input id="discNotes" name="Notes" class="form-control" maxlength="500" />
+                            </div>
+                            <div class="col-12"><button type="submit" class="btn btn-warning">تسجيل الخصم</button></div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<h2 class="h5">حركات السداد والخصومات</h2>
+<div class="table-responsive mb-4">
+    <table class="table table-sm table-hover align-middle">
+        <thead>
+            <tr><th>رقم</th><th>التاريخ</th><th>النوع</th><th>الطريقة</th><th>المبلغ</th><th>سجّلها</th><th>ملاحظات</th><th><span class="visually-hidden">إجراءات</span></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var p in Model.Payments)
+            {
+                <tr>
+                    <td>@p.Id</td>
+                    <td>@p.PaymentDate.ToString("yyyy/MM/dd")</td>
+                    <td><span class="badge @(p.Type is PaymentType.NegotiatedDiscount or PaymentType.ClosingWaiver ? "badge-soft-warning" : "badge-soft-success")">@p.Type.GetDisplayName()</span></td>
+                    <td>@(p.Type == PaymentType.Payment ? p.Method.GetDisplayName() : "—")</td>
+                    <td>@p.Amount.ToString("N0")</td>
+                    <td>@(p.ReceivedBy ?? "—")</td>
+                    <td>@p.Notes</td>
+                    <td class="text-nowrap"><div class="table-actions">
+                        @if (p.Type == PaymentType.Payment)
+                        {
+                            <a asp-controller="ContractPayments" asp-action="Receipt" asp-route-id="@p.Id" target="_blank" class="btn btn-icon btn-outline-dark" data-bs-toggle="tooltip" title="طباعة سند القبض" aria-label="طباعة سند القبض"><i class="bi bi-printer" aria-hidden="true"></i></a>
+                        }
+                        @if (isOwner && Model.IsActive && p.Type != PaymentType.ClosingWaiver)
+                        {
+                            <a asp-controller="ContractPayments" asp-action="Delete" asp-route-id="@p.Id" class="btn btn-icon btn-outline-danger" data-bs-toggle="tooltip" title="حذف الحركة" aria-label="حذف الحركة"><i class="bi bi-trash" aria-hidden="true"></i></a>
+                        }
+                    </div></td>
+                </tr>
+            }
+            @if (!Model.Payments.Any())
+            {
+                <tr><td colspan="8" class="text-muted text-center">لا توجد حركات مسجّلة.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<h2 class="h5">المخالفات والرسوم الحكومية على هذا العقد</h2>
+<div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+        <thead>
+            <tr><th>التاريخ</th><th>النوع</th><th>الوصف</th><th>المبلغ</th><th>الحالة</th><th><span class="visually-hidden">إجراءات</span></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var o in Model.Obligations)
+            {
+                <tr>
+                    <td>@o.ObligationDate.ToString("yyyy/MM/dd")</td>
+                    <td>@o.Type.GetDisplayName()</td>
+                    <td>@o.Description</td>
+                    <td>@o.Amount.ToString("N0")</td>
+                    <td><partial name="_ObligationStatusBadge" model="o.Status" /></td>
+                    <td><partial name="_ObligationStatusActions" model="o" /></td>
+                </tr>
+            }
+            @if (!Model.Obligations.Any())
+            {
+                <tr><td colspan="6" class="text-muted text-center">لا توجد مخالفات أو رسوم.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

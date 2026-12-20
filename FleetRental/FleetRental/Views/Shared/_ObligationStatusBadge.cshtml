@@ -1,0 +1,10 @@
+﻿@model ObligationStatus
+@{
+    var css = Model switch
+    {
+        ObligationStatus.PendingCustomer => "badge-soft-warning",
+        ObligationStatus.PaidByOwner => "badge-soft-danger",
+        _ => "badge-soft-success"
+    };
+}
+<span class="badge @css">@Model.GetDisplayName()</span>

@@ -1,0 +1,37 @@
+﻿@model ContractPriceViewModel
+@{
+    ViewData["Title"] = "تعديل القيمة الإجمالية";
+}
+
+
+<div class="alert alert-info">
+    <div>المستأجر: <strong>@Model.CustomerName</strong> — المركبة: <strong>@PlateNumberHelper.Display(Model.PlateNumber)</strong></div>
+    <div>القيمة الحالية: <strong>@Model.CurrentAgreedPrice.ToString("N0")</strong> — الدفعة المقدمة: <strong>@Model.DownPayment.ToString("N0")</strong> — المسدد والخصومات: <strong>@Model.SettledAmount.ToString("N0")</strong></div>
+    <div class="small">لا يمكن أن تقل القيمة الجديدة عن @((Model.DownPayment + Model.SettledAmount).ToString("N0")). يُسجَّل التعديل في سجل التدقيق.</div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <form asp-action="EditPrice" asp-route-id="@Model.Id" method="post" class="entry-form">
+            <div class="card">
+            <div class="card-header form-card-header"><i class="bi bi-cash-coin" aria-hidden="true"></i><span>@ViewData["Title"]</span></div>
+            <div class="card-body entry-grid">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+            <div class="mb-3">
+                <label asp-for="AgreedPrice" class="form-label"></label>
+                <div class="field-with-icon"><i class="bi bi-wallet2" aria-hidden="true"></i><input asp-for="AgreedPrice" class="form-control" type="number" step="1" min="1" /></div>
+                <span asp-validation-for="AgreedPrice" class="text-danger"></span>
+            </div>
+            </div>
+            <div class="card-footer d-flex gap-2">
+                <button type="submit" class="btn btn-primary">حفظ</button>
+                <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">إلغاء</a>
+            </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

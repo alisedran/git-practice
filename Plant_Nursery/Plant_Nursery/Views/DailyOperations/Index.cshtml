@@ -62,7 +62,7 @@
     }
     @if (canWriteToSelectedPeriod && canEditAnyRow)
     {
-        <p class="period-status-note">الفترة المالية مفتوحة ويمكن تعديل عمليات هذا اليوم.</p>
+        <p class="period-status-note">@Model.OperationDate.ToString("dddd، dd MMMM yyyy")</p>
     }
     else if (!canWriteToSelectedPeriod)
     {

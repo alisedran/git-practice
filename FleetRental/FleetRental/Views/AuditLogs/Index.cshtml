@@ -1,0 +1,34 @@
+﻿@model List<AuditLog>
+@{
+    ViewData["Title"] = "سجل التدقيق";
+}
+
+<p class="section-subtitle mb-3">يعرض آخر 200 عملية إضافة أو تعديل أو حذف في النظام. السجل غير قابل للحذف أو التعديل.</p>
+
+<div class="table-responsive">
+<table class="table table-striped table-hover">
+    <thead>
+        <tr>
+            <th>التاريخ والوقت</th>
+            <th>المستخدم</th>
+            <th>العملية</th>
+            <th>الكيان</th>
+            <th>رقم السجل</th>
+            <th>التفاصيل</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var log in Model)
+        {
+            <tr class="@(log.Action == "حذف" ? "audit-delete" : null)">
+                <td>@log.Timestamp.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td>
+                <td>@(log.UserName ?? "—")</td>
+                <td><span class="@(log.Action == "حذف" ? "badge badge-soft-danger" : null)">@log.Action</span></td>
+                <td>@log.EntityName</td>
+                <td>@log.EntityId</td>
+                <td>@log.Details</td>
+            </tr>
+        }
+    </tbody>
+</table>
+</div>

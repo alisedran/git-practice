@@ -44,6 +44,7 @@ applyTo: "**"
 
 ## 5. النشر والإنتاج (MonsterASP.NET وبيئة المتجر)
 
+- تجهيز ملف النشر: عند طلب تجهيز حزمة النشر المضغوطة، نفّذ السكربت ./publish-zip.ps1 مباشرة دون تشغيل خطوات يدوية متفرقة.
 - **فصل الإعدادات:** احتفظ بإعدادات اتصال التطوير غير السرية في `appsettings.Development.json`، وضع كلمات المرور والأسرار في User Secrets أو متغيرات البيئة خارج المستودع. اترك `appsettings.json` خالياً من كلمات المرور. مستبعد من `dotnet publish` كل من `appsettings*.json` و`web.config` لحماية إعدادات السيرفر الحية.
 - بيئة التطوير المحلية: الخادم هو ALILAP\SQLEXPRESS واسم قاعدة البيانات هو Mashtal (بمصادقة ويندوز المدمجة Integrated Security=True;TrustServerCertificate=True;).
 - **قواعد السيرفر السحابي (MonsterASP.NET):**

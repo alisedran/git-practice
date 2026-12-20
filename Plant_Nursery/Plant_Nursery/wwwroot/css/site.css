@@ -606,12 +606,10 @@ h1 { margin-top: 0; color: var(--green-dark); }
     display: none;
 }
 .daily-operations-table thead th:first-child,
-.daily-operations-table tbody th { width: 10%; }
-.daily-operations-table thead th:not(:first-child):not(:last-child):not(:nth-last-child(2)) { width: 9.8%; }
-.daily-operations-table thead th:nth-last-child(2) { width: 21%; }
-.daily-operations-table thead th:last-child { width: 20%; }
-.daily-operations-table.has-bank2 thead th:not(:first-child):not(:last-child):not(:nth-last-child(2)) { width: 8.5%; }
-.daily-operations-table.has-bank2 thead th:nth-last-child(2) { width: 19%; }
+.daily-operations-table tbody th { width: 13%; }
+.daily-operations-table thead th:not(:first-child):not(:last-child):not(:nth-last-child(2)) { width: 14%; }
+.daily-operations-table thead th:last-child { width: 17%; }
+.daily-operations-table.has-bank2 thead th:not(:first-child):not(:last-child):not(:nth-last-child(2)) { width: 11.67%; }
 .daily-operations-table th,
 .daily-operations-table td {
     padding: 7px 5px;
@@ -690,7 +688,7 @@ h1 { margin-top: 0; color: var(--green-dark); }
     }
     .daily-operations-table tbody td {
         display: grid;
-        grid-template-columns: minmax(42px, 0.7fr) minmax(0, 1fr);
+        grid-template-columns: minmax(42px, auto) minmax(0, 1fr);
         align-items: center;
         gap: 5px;
         min-width: 0;
@@ -1557,6 +1555,11 @@ body {
     font: inherit;
     font-size: 14px;
     transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.form-grid .daily-operations-table input[type="number"] {
+    min-height: 48px;
+    padding: 8px;
 }
 
 .form-grid textarea {

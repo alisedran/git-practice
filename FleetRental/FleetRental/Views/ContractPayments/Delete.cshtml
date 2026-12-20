@@ -1,0 +1,16 @@
+﻿@model ContractPayment
+@{
+    ViewData["Title"] = "تأكيد حذف حركة";
+}
+
+<p class="section-subtitle mb-3">تأكيد حذف @Model.Type.GetDisplayName()</p>
+
+<div class="alert alert-warning">
+    <p class="mb-1">سيتم حذف @Model.Type.GetDisplayName() بمبلغ <strong>@Model.Amount.ToString("N0")</strong> بتاريخ @Model.PaymentDate.ToString("yyyy/MM/dd") من العقد رقم <strong>@Model.ContractId</strong> (المستأجر: @Model.Contract!.Customer!.FullName).</p>
+    <p class="mb-0">سيزداد المتبقي للتمليك بنفس المبلغ، ولن يعود سند القبض الخاص بها صالحاً للطباعة. يُسجَّل الحذف في سجل التدقيق ولا يمكن التراجع عنه.</p>
+</div>
+
+<form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+    <button type="submit" class="btn btn-danger">تأكيد الحذف</button>
+    <a asp-controller="Contracts" asp-action="Details" asp-route-id="@Model.ContractId" class="btn btn-outline-secondary">إلغاء</a>
+</form>

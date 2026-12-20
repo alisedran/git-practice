@@ -1,0 +1,78 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "الرئيسية";
+}
+
+<div class="card mb-4">
+    <div class="card-body d-flex flex-wrap align-items-center gap-2 py-3">
+        <span class="fw-bold text-muted me-2"><i class="bi bi-lightning-charge" aria-hidden="true"></i> إجراءات سريعة</span>
+        <a asp-controller="Contracts" asp-action="Create" class="btn btn-sm btn-primary"><i class="bi bi-file-earmark-plus" aria-hidden="true"></i> عقد جديد</a>
+        <a asp-controller="Vehicles" asp-action="Create" class="btn btn-sm btn-outline-primary"><i class="bi bi-car-front" aria-hidden="true"></i> إضافة مركبة</a>
+        <a asp-controller="Customers" asp-action="Create" class="btn btn-sm btn-outline-primary"><i class="bi bi-person-plus" aria-hidden="true"></i> إضافة عميل</a>
+        <a asp-controller="VehicleObligations" asp-action="Create" class="btn btn-sm btn-outline-primary"><i class="bi bi-receipt" aria-hidden="true"></i> تسجيل مخالفة</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6 col-xl-3"><div class="card kpi-card h-100"><div class="card-body d-flex align-items-center justify-content-between"><span class="kpi-icon icon-blue"><i class="bi bi-car-front" aria-hidden="true"></i></span><div class="text-end"><div class="kpi-label">إجمالي المركبات</div><div class="kpi-value fs-4 fw-bold">@Model.TotalVehicles.ToString("N0")</div></div></div></div></div>
+    <div class="col-md-6 col-xl-3"><div class="card kpi-card h-100"><div class="card-body d-flex align-items-center justify-content-between"><span class="kpi-icon icon-green"><i class="bi bi-key" aria-hidden="true"></i></span><div class="text-end"><div class="kpi-label">مركبات مؤجرة</div><div class="kpi-value fs-4 fw-bold">@Model.RentedVehicles.ToString("N0")</div></div></div></div></div>
+    <div class="col-md-6 col-xl-3"><div class="card kpi-card h-100"><div class="card-body d-flex align-items-center justify-content-between"><span class="kpi-icon icon-cyan"><i class="bi bi-check-circle" aria-hidden="true"></i></span><div class="text-end"><div class="kpi-label">مركبات متاحة</div><div class="kpi-value fs-4 fw-bold">@Model.AvailableVehicles.ToString("N0")</div></div></div></div></div>
+    <div class="col-md-6 col-xl-3"><div class="card kpi-card h-100"><div class="card-body d-flex align-items-center justify-content-between"><span class="kpi-icon icon-slate"><i class="bi bi-tools" aria-hidden="true"></i></span><div class="text-end"><div class="kpi-label">خارج الخدمة</div><div class="kpi-value fs-4 fw-bold">@Model.OutOfServiceVehicles.ToString("N0")</div></div></div></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6 col-xl-6"><div class="card kpi-card h-100"><div class="card-body d-flex align-items-center justify-content-between"><span class="kpi-icon icon-amber"><i class="bi bi-wallet2" aria-hidden="true"></i></span><div class="text-end"><div class="kpi-label">المستحقات المتبقية للتمليك</div><div class="kpi-value fs-4 fw-bold">@Model.TotalOutstandingBalance.ToString("N0") <span class="currency">ريال</span></div></div></div></div></div>
+    <div class="col-md-6 col-xl-6">
+        <div class="card kpi-card h-100">
+            <div class="card-body d-flex flex-wrap">
+                <div><div class="kpi-label">المخالفات المعلّقة</div><strong>@Model.PendingViolationsCount.ToString("N0")</strong><div class="section-subtitle">بقيمة @Model.PendingViolationsTotal.ToString("N0") ريال</div></div>
+                <div><div class="kpi-label">الرسوم الحكومية المعلّقة</div><strong>@Model.PendingFeesCount.ToString("N0")</strong><div class="section-subtitle">بقيمة @Model.PendingFeesTotal.ToString("N0") ريال</div></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<section class="card">
+    <div class="card-header d-flex justify-content-between align-items-center gap-3 flex-wrap">
+        <div class="radar-header">
+            <span class="section-icon icon-amber"><i class="bi bi-bell" aria-hidden="true"></i></span>
+            <div><h2>رادار تنبيهات الوثائق</h2><span class="section-subtitle">الاستمارة والفحص الدوري والتأمين خلال 30 يوماً</span></div>
+        </div>
+        <span class="badge radar-badge-warning">@Model.DocumentAlerts.Count.ToString("N0") تنبيه</span>
+    </div>
+    @if (!Model.DocumentAlerts.Any())
+    {
+        <div class="card-body text-center text-muted py-5"><i class="bi bi-check-circle fs-3 d-block mb-2" aria-hidden="true"></i>لا توجد وثائق على وشك الانتهاء حالياً.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead><tr><th>رقم اللوحة</th><th>الوثيقة</th><th>تاريخ الانتهاء</th><th>المدة المتبقية</th><th><span class="visually-hidden">إجراءات</span></th></tr></thead>
+                <tbody>
+                    @foreach (var alert in Model.DocumentAlerts)
+                    {
+                        <tr>
+                            <td><strong><bdi dir="ltr">@PlateNumberHelper.Display(alert.PlateNumber)</bdi></strong></td>
+                            <td>@alert.DocumentLabel</td>
+                            <td>@alert.ExpiryDate.ToString("yyyy/MM/dd")</td>
+                            <td>
+                                <span class="badge @(alert.Severity == AlertSeverity.Critical ? "radar-badge-critical" : "radar-badge-warning")">
+                                    @if (alert.DaysRemaining < 0)
+                                    {
+                                        <text>منتهية منذ @Math.Abs(alert.DaysRemaining) يوم</text>
+                                    }
+                                    else
+                                    {
+                                        <text>@alert.DaysRemaining يوم</text>
+                                    }
+                                </span>
+                            </td>
+                            <td><div class="table-actions"><a asp-controller="Vehicles" asp-action="Edit" asp-route-id="@alert.VehicleId" class="btn btn-icon btn-outline-primary" data-bs-toggle="tooltip" title="بطاقة المركبة" aria-label="بطاقة المركبة"><i class="bi bi-box-arrow-up-left" aria-hidden="true"></i></a></div></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

@@ -1,0 +1,12 @@
+﻿@model VehicleFormViewModel
+@{
+    ViewData["Title"] = "إضافة مركبة";
+}
+
+
+<partial name="_Form" />
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/vehicle-form.js" asp-append-version="true"></script>
+}

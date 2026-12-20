@@ -1,0 +1,55 @@
+﻿@model List<EmployeeListItemViewModel>
+@{
+    ViewData["Title"] = "إدارة الموظفين";
+}
+
+@section PageActions {
+    <a asp-action="CreateUser" class="btn btn-primary"><i class="bi bi-person-plus" aria-hidden="true"></i> إضافة حساب موظف</a>
+}
+
+<div class="table-responsive">
+<table class="table table-hover">
+    <thead>
+        <tr>
+            <th>اسم المستخدم</th>
+            <th>الدور</th>
+            <th>الحالة</th>
+            <th>إجراء</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.UserName</td>
+                <td>@(item.IsOwner ? "مالك" : "موظف")</td>
+                <td>
+                    @if (item.IsActive)
+                    {
+                        <span class="badge badge-soft-success">نشط</span>
+                    }
+                    else
+                    {
+                        <span class="badge badge-soft-secondary">موقوف</span>
+                    }
+                </td>
+                <td>
+                    @if (!item.IsOwner)
+                    {
+                        <form asp-action="ToggleActive" asp-route-id="@item.Id" method="post" class="table-actions">
+                            @if (item.IsActive)
+                            {
+                                <button type="submit" class="btn btn-icon btn-outline-danger" data-bs-toggle="tooltip" title="إيقاف الحساب" aria-label="إيقاف الحساب"><i class="bi bi-person-dash" aria-hidden="true"></i></button>
+                            }
+                            else
+                            {
+                                <button type="submit" class="btn btn-icon btn-outline-success" data-bs-toggle="tooltip" title="تفعيل الحساب" aria-label="تفعيل الحساب"><i class="bi bi-person-check" aria-hidden="true"></i></button>
+                            }
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+</div>
