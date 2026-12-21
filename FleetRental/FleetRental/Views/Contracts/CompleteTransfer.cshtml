@@ -11,7 +11,7 @@
 
 <div class="row">
     <div class="col-12">
-        <form asp-action="CompleteTransfer" asp-route-id="@Model.Id" method="post" class="entry-form">
+        <form asp-action="CompleteTransfer" asp-route-id="@Model.Id" method="post" class="entry-form horizontal-form">
             <input type="hidden" asp-for="ContractVehicleId" />
             @for (var i = 0; i < Model.Vehicles.Count; i++)
             {
@@ -21,19 +21,19 @@
                 <div class="card-header form-card-header"><i class="bi bi-key" aria-hidden="true"></i><span>@ViewData["Title"]</span></div>
                 <div class="card-body entry-grid">
                     <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
-                    <div class="mb-3">
+                    <div class="mb-3 form-field">
                         <label asp-for="ClosingDate" class="form-label"></label>
                         <div class="field-with-icon"><i class="bi bi-calendar3" aria-hidden="true"></i><input asp-for="ClosingDate" class="form-control" type="date" /></div>
                         <span asp-validation-for="ClosingDate" class="text-danger"></span>
                     </div>
-                    <div class="mb-3">
+                    <div class="mb-3 form-field">
                         <label asp-for="Reason" class="form-label">ملاحظات نقل الملكية</label>
                         <textarea asp-for="Reason" class="form-control" rows="2" maxlength="500"></textarea>
                         <span asp-validation-for="Reason" class="text-danger"></span>
                     </div>
                     @if (Model.CanWaive)
                     {
-                        <div class="mb-3">
+                        <div class="mb-3 form-field">
                             <label asp-for="WaiveAmount" class="form-label">تصفير / تسوية المبلغ المتبقي قبل نقل الملكية</label>
                             <div class="field-with-icon"><i class="bi bi-wallet2" aria-hidden="true"></i><input asp-for="WaiveAmount" class="form-control" type="number" step="1" min="0" max="@Model.RemainingAmount" /></div>
                             <div class="form-text">اتركه صفراً للإبقاء على المتبقي ذمة معلّقة، أو أدخل المبلغ الذي تقرر إعفاء العميل منه.</div>

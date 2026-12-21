@@ -3,6 +3,7 @@ using FleetRental.Models;
 using FleetRental.Models.ViewModels;
 using FleetRental.Services;
 using System.Data;
+using Microsoft.Data.SqlClient;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -31,7 +32,7 @@ public class VehiclesController : Controller
 
     public IActionResult Create()
     {
-        return View(new VehicleFormViewModel());
+        return View(new VehicleFormViewModel { Year = DateTime.Today.Year, Status = VehicleStatus.Available });
     }
 
     [HttpPost]
@@ -39,10 +40,15 @@ public class VehiclesController : Controller
     public async Task<IActionResult> Create(VehicleFormViewModel form)
     {
         if (!string.IsNullOrWhiteSpace(form.PlateNumber) && !PlateNumberHelper.IsStructured(form.PlateNumber))
-            ModelState.AddModelError(nameof(form.PlateNumber), "رقم اللوحة يجب أن يتكون من أربعة أرقام تليها ثلاثة حروف.");
+            ModelState.AddModelError(nameof(form.PlateNumber), "رقم اللوحة يجب أن يتكون من رقم إلى أربعة أرقام وثلاثة حروف.");
         if (await _db.Vehicles.AnyAsync(v => v.PlateNumber == form.PlateNumber))
         {
             ModelState.AddModelError(nameof(form.PlateNumber), "رقم اللوحة مستخدم مسبقاً");
+        }
+        if (!string.IsNullOrWhiteSpace(form.ChassisNumber) &&
+            await _db.Vehicles.AnyAsync(v => v.ChassisNumber == form.ChassisNumber))
+        {
+            ModelState.AddModelError(nameof(form.ChassisNumber), "رقم الهيكل مستخدم مسبقاً");
         }
 
         if (!ModelState.IsValid)
@@ -53,12 +59,13 @@ public class VehiclesController : Controller
         var vehicle = new Vehicle
         {
             PlateNumber = form.PlateNumber,
+            SerialNumber = form.SerialNumber,
             Make = form.Make,
             Model = form.Model,
             Year = form.Year,
             Color = form.Color,
             ChassisNumber = form.ChassisNumber,
-            Status = form.Status,
+            Status = form.Status!.Value,
             PurchasePrice = form.PurchasePrice,
             RegistrationExpiryDate = form.RegistrationExpiryDate,
             InspectionExpiryDate = form.InspectionExpiryDate,
@@ -67,7 +74,15 @@ public class VehiclesController : Controller
         };
 
         _db.Vehicles.Add(vehicle);
-        await _db.SaveChangesAsync();
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (IsDuplicateChassis(ex))
+        {
+            ModelState.AddModelError(nameof(form.ChassisNumber), "رقم الهيكل مستخدم مسبقاً");
+            return View(form);
+        }
         await _auditService.LogAsync("إضافة", "Vehicle", vehicle.Id.ToString(), $"إضافة مركبة بلوحة {vehicle.PlateNumber}");
 
         TempData["Success"] = "تمت إضافة المركبة بنجاح";
@@ -86,6 +101,7 @@ public class VehiclesController : Controller
         {
             Id = vehicle.Id,
             PlateNumber = vehicle.PlateNumber,
+            SerialNumber = vehicle.SerialNumber,
             Make = vehicle.Make,
             Model = vehicle.Model,
             Year = vehicle.Year,
@@ -120,16 +136,21 @@ public class VehiclesController : Controller
 
         if (form.PlateNumber != vehicle.PlateNumber &&
             !string.IsNullOrWhiteSpace(form.PlateNumber) && !PlateNumberHelper.IsStructured(form.PlateNumber))
-            ModelState.AddModelError(nameof(form.PlateNumber), "رقم اللوحة يجب أن يتكون من أربعة أرقام تليها ثلاثة حروف.");
+            ModelState.AddModelError(nameof(form.PlateNumber), "رقم اللوحة يجب أن يتكون من رقم إلى أربعة أرقام وثلاثة حروف.");
         if (await _db.Vehicles.AnyAsync(v => v.PlateNumber == form.PlateNumber && v.Id != id))
         {
             ModelState.AddModelError(nameof(form.PlateNumber), "رقم اللوحة مستخدم مسبقاً");
         }
+        if (!string.IsNullOrWhiteSpace(form.ChassisNumber) &&
+            await _db.Vehicles.AnyAsync(v => v.ChassisNumber == form.ChassisNumber && v.Id != id))
+        {
+            ModelState.AddModelError(nameof(form.ChassisNumber), "رقم الهيكل مستخدم مسبقاً");
+        }
 
-        if (form.Status != vehicle.Status &&
+        if (form.Status.HasValue && form.Status != vehicle.Status &&
             (vehicle.Status == VehicleStatus.Transferred || form.Status == VehicleStatus.Transferred))
             ModelState.AddModelError(nameof(form.Status), "تغيير حالة نقل الملكية يتم من العقد فقط.");
-        if (form.Status != VehicleStatus.Rented &&
+        if (form.Status.HasValue && form.Status != VehicleStatus.Rented &&
             await _db.ContractVehicles.AnyAsync(v => v.VehicleId == id && v.Status == ContractVehicleStatus.Active))
             ModelState.AddModelError(nameof(form.Status), "المركبة مرتبطة بعقد نشط؛ استرجعها أو انقل ملكيتها من العقد.");
 
@@ -139,19 +160,28 @@ public class VehiclesController : Controller
         }
 
         vehicle.PlateNumber = form.PlateNumber;
+        vehicle.SerialNumber = form.SerialNumber;
         vehicle.Make = form.Make;
         vehicle.Model = form.Model;
         vehicle.Year = form.Year;
         vehicle.Color = form.Color;
         vehicle.ChassisNumber = form.ChassisNumber;
-        vehicle.Status = form.Status;
+        vehicle.Status = form.Status!.Value;
         vehicle.PurchasePrice = form.PurchasePrice;
         vehicle.RegistrationExpiryDate = form.RegistrationExpiryDate;
         vehicle.InspectionExpiryDate = form.InspectionExpiryDate;
         vehicle.InsuranceExpiryDate = form.InsuranceExpiryDate;
         vehicle.Notes = form.Notes;
 
-        await _db.SaveChangesAsync();
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (IsDuplicateChassis(ex))
+        {
+            ModelState.AddModelError(nameof(form.ChassisNumber), "رقم الهيكل مستخدم مسبقاً");
+            return View(form);
+        }
         await _auditService.LogAsync("تعديل", "Vehicle", vehicle.Id.ToString(), $"تعديل بيانات مركبة بلوحة {vehicle.PlateNumber}");
         await transaction.CommitAsync();
 
@@ -169,6 +199,10 @@ public class VehiclesController : Controller
 
         return View(vehicle);
     }
+
+    private static bool IsDuplicateChassis(DbUpdateException exception) =>
+        exception.InnerException is SqlException { Number: 2601 or 2627 } sqlException &&
+        sqlException.Message.Contains("IX_Vehicles_ChassisNumber", StringComparison.OrdinalIgnoreCase);
 
     [HttpPost]
     [ActionName(nameof(Delete))]

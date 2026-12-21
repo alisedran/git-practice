@@ -132,55 +132,59 @@
 {
     <div class="row g-3 mb-4">
         <div class="@(isOwner && Model.IsActive ? "col-lg-6" : "col-12")">
-            <div class="card h-100">
-                <div class="card-header"><i class="bi bi-wallet2 text-primary" aria-hidden="true"></i> إضافة دفعة سداد</div>
-                <div class="card-body">
-                    <form asp-controller="ContractPayments" asp-action="AddPayment" method="post" class="row g-3 entry-form">
-                        <input type="hidden" name="ContractId" value="@contract.Id" />
-                        <div class="col-md-6">
-                            <label class="form-label" for="payAmount">المبلغ</label>
-                            <div class="field-with-icon"><i class="bi bi-wallet2" aria-hidden="true"></i><input id="payAmount" name="Amount" type="number" step="1" min="1" max="@Model.RemainingForOwnership" class="form-control" required /></div>
+            <div class="card h-100 contract-entry-panel">
+                <div class="card-header form-card-header"><i class="bi bi-wallet2 text-primary" aria-hidden="true"></i> إضافة دفعة سداد</div>
+                <form asp-controller="ContractPayments" asp-action="AddPayment" method="post" class="entry-form horizontal-form d-flex flex-column flex-grow-1">
+                    <div class="card-body">
+                        <div class="row g-2">
+                            <input type="hidden" name="ContractId" value="@contract.Id" />
+                            <div class="col-md-6 form-field">
+                                <label class="form-label" for="payAmount">المبلغ</label>
+                                <div class="field-with-icon"><i class="bi bi-wallet2" aria-hidden="true"></i><input id="payAmount" name="Amount" type="number" step="1" min="1" max="@Model.RemainingForOwnership" class="form-control" required /></div>
+                            </div>
+                            <div class="col-md-6 form-field">
+                                <label class="form-label" for="payDate">التاريخ</label>
+                                <div class="field-with-icon"><i class="bi bi-calendar3" aria-hidden="true"></i><input id="payDate" name="PaymentDate" type="date" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" required /></div>
+                            </div>
+                            <div class="col-md-6 form-field">
+                                <label class="form-label" for="payMethod">طريقة الدفع</label>
+                                <select id="payMethod" name="Method" class="form-select" asp-items="Html.GetEnumSelectList<PaymentMethod>()"></select>
+                            </div>
+                            <div class="col-md-6 form-field">
+                                <label class="form-label" for="payNotes">ملاحظات</label>
+                                <input id="payNotes" name="Notes" class="form-control" maxlength="500" />
+                            </div>
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label" for="payDate">التاريخ</label>
-                            <div class="field-with-icon"><i class="bi bi-calendar3" aria-hidden="true"></i><input id="payDate" name="PaymentDate" type="date" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" required /></div>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label" for="payMethod">طريقة الدفع</label>
-                            <select id="payMethod" name="Method" class="form-select" asp-items="Html.GetEnumSelectList<PaymentMethod>()"></select>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label" for="payNotes">ملاحظات</label>
-                            <input id="payNotes" name="Notes" class="form-control" maxlength="500" />
-                        </div>
-                        <div class="col-12"><button type="submit" class="btn btn-primary">تسجيل الدفعة</button></div>
-                    </form>
-                </div>
+                    </div>
+                    <div class="card-footer d-flex"><button type="submit" class="btn btn-primary">تسجيل الدفعة</button></div>
+                </form>
             </div>
         </div>
         @if (isOwner && Model.IsActive)
         {
             <div class="col-lg-6">
-                <div class="card h-100">
-                    <div class="card-header"><i class="bi bi-tag text-warning" aria-hidden="true"></i> إضافة خصم تفاوضي (للمالك فقط)</div>
-                    <div class="card-body">
-                        <form asp-controller="ContractPayments" asp-action="AddDiscount" method="post" class="row g-3 entry-form">
-                            <input type="hidden" name="ContractId" value="@contract.Id" />
-                            <div class="col-md-6">
-                                <label class="form-label" for="discAmount">مبلغ الخصم</label>
-                                <div class="field-with-icon"><i class="bi bi-wallet2" aria-hidden="true"></i><input id="discAmount" name="Amount" type="number" step="1" min="1" max="@Model.RemainingForOwnership" class="form-control" required /></div>
+                <div class="card h-100 contract-entry-panel">
+                    <div class="card-header form-card-header"><i class="bi bi-tag text-warning" aria-hidden="true"></i> إضافة خصم تفاوضي (للمالك فقط)</div>
+                    <form asp-controller="ContractPayments" asp-action="AddDiscount" method="post" class="entry-form horizontal-form d-flex flex-column flex-grow-1">
+                        <div class="card-body">
+                            <div class="row g-2">
+                                <input type="hidden" name="ContractId" value="@contract.Id" />
+                                <div class="col-md-6 form-field">
+                                    <label class="form-label" for="discAmount">مبلغ الخصم</label>
+                                    <div class="field-with-icon"><i class="bi bi-wallet2" aria-hidden="true"></i><input id="discAmount" name="Amount" type="number" step="1" min="1" max="@Model.RemainingForOwnership" class="form-control" required /></div>
+                                </div>
+                                <div class="col-md-6 form-field">
+                                    <label class="form-label" for="discDate">التاريخ</label>
+                                    <div class="field-with-icon"><i class="bi bi-calendar3" aria-hidden="true"></i><input id="discDate" name="PaymentDate" type="date" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" required /></div>
+                                </div>
+                                <div class="col-12 form-field">
+                                    <label class="form-label" for="discNotes">سبب الخصم</label>
+                                    <input id="discNotes" name="Notes" class="form-control" maxlength="500" />
+                                </div>
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label" for="discDate">التاريخ</label>
-                                <div class="field-with-icon"><i class="bi bi-calendar3" aria-hidden="true"></i><input id="discDate" name="PaymentDate" type="date" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" required /></div>
-                            </div>
-                            <div class="col-12">
-                                <label class="form-label" for="discNotes">سبب الخصم</label>
-                                <input id="discNotes" name="Notes" class="form-control" maxlength="500" />
-                            </div>
-                            <div class="col-12"><button type="submit" class="btn btn-warning">تسجيل الخصم</button></div>
-                        </form>
-                    </div>
+                        </div>
+                        <div class="card-footer d-flex"><button type="submit" class="btn btn-warning">تسجيل الخصم</button></div>
+                    </form>
                 </div>
             </div>
         }

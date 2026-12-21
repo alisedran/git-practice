@@ -6,8 +6,8 @@
 <div class="card mb-3">
     <div class="card-header form-card-header"><i class="bi bi-person" aria-hidden="true"></i> اختيار العميل</div>
     <div class="card-body">
-        <form asp-action="Create" method="get" class="entry-form row g-3 align-items-end">
-            <div class="col-md-4">
+        <form asp-action="Create" method="get" class="entry-form horizontal-form row g-2 align-items-start">
+            <div class="col-md-6 form-field">
                 <label asp-for="CustomerId" class="form-label">العميل</label>
                 <select asp-for="CustomerId" asp-items="Model.Customers" class="form-select" required>
                     <option value="">— اختر العميل —</option>
@@ -25,34 +25,34 @@
     }
     else
     {
-        <form asp-action="AddPayment" method="post" class="entry-form">
+        <form asp-action="AddPayment" method="post" class="entry-form horizontal-form">
             <div class="card">
                 <div class="card-header form-card-header"><i class="bi bi-wallet2" aria-hidden="true"></i> بيانات الدفعة</div>
                 <div class="card-body entry-grid">
-                    <div class="mb-3">
+                    <div class="mb-3 form-field">
                         <label for="ContractId" class="form-label">العقد</label>
                         <select id="ContractId" name="ContractId" asp-items="Model.Contracts" class="form-select" required>
                             <option value="">— اختر العقد —</option>
                         </select>
                     </div>
-                    <div class="mb-3">
+                    <div class="mb-3 form-field">
                         <label for="Amount" class="form-label">المبلغ</label>
                         <div class="field-with-icon"><i class="bi bi-wallet2" aria-hidden="true"></i><input id="Amount" name="Amount" class="form-control" type="number" step="1" min="1" required /></div>
                     </div>
-                    <div class="mb-3">
+                    <div class="mb-3 form-field">
                         <label for="PaymentDate" class="form-label">التاريخ</label>
                         <div class="field-with-icon"><i class="bi bi-calendar3" aria-hidden="true"></i><input id="PaymentDate" name="PaymentDate" class="form-control" type="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" required /></div>
                     </div>
-                    <div class="mb-3">
+                    <div class="mb-3 form-field">
                         <label for="Method" class="form-label">طريقة الدفع</label>
                         <select id="Method" name="Method" asp-items="Html.GetEnumSelectList<PaymentMethod>()" class="form-select"></select>
                     </div>
-                    <div class="mb-3">
+                    <div class="mb-3 form-field">
                         <label for="Notes" class="form-label">ملاحظات</label>
                         <input id="Notes" name="Notes" class="form-control" maxlength="500" />
                     </div>
                 </div>
-                <div class="card-footer"><button type="submit" class="btn btn-primary">تسجيل الدفعة</button></div>
+                <div class="card-footer d-flex"><button type="submit" class="btn btn-primary">تسجيل الدفعة</button></div>
             </div>
         </form>
     }

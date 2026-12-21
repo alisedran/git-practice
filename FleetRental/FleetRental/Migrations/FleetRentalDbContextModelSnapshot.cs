@@ -281,8 +281,8 @@ namespace FleetRental.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("ChassisNumber")
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
+                        .HasMaxLength(17)
+                        .HasColumnType("nvarchar(17)");
 
                     b.Property<string>("Color")
                         .HasMaxLength(30)
@@ -322,6 +322,11 @@ namespace FleetRental.Migrations
                     b.Property<DateTime?>("RegistrationExpiryDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("SerialNumber")
+                        .IsRequired()
+                        .HasMaxLength(9)
+                        .HasColumnType("nvarchar(9)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -331,6 +336,10 @@ namespace FleetRental.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ChassisNumber")
+                        .IsUnique()
+                        .HasFilter("[ChassisNumber] IS NOT NULL AND [ChassisNumber] <> N''");
 
                     b.HasIndex("PlateNumber")
                         .IsUnique();

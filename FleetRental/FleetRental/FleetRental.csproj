@@ -4,6 +4,11 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- منع نسخ ملفات خرائط التصحيح الثقيلة عند النشر -->
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <!-- الاكتفاء باللغتين العربية والإنجليزية فقط وحذف باقي اللغات الأجنبية -->
+    <SatelliteResourceLanguages>ar;en</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>

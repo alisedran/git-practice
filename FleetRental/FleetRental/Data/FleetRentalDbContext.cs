@@ -26,12 +26,15 @@ public class FleetRentalDbContext : IdentityDbContext<IdentityUser>
         builder.Entity<Vehicle>(e =>
         {
             e.HasIndex(v => v.PlateNumber).IsUnique();
+            e.HasIndex(v => v.ChassisNumber).IsUnique().HasFilter("[ChassisNumber] IS NOT NULL AND [ChassisNumber] <> N''");
             e.Property(v => v.PurchasePrice).HasColumnType("decimal(18,0)");
             e.Property(v => v.Status).HasConversion<string>().HasMaxLength(20);
         });
 
         builder.Entity<Customer>(e =>
         {
+            e.Property(c => c.NationalId).HasMaxLength(30);
+            e.Property(c => c.Phone).HasMaxLength(20);
             e.HasIndex(c => c.NationalId).IsUnique();
         });
 

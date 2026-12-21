@@ -2,94 +2,118 @@
 
 <div class="row">
     <div class="col-12">
-        <form asp-action="@(Model.Id == 0 ? "Create" : "Edit")" method="post" class="entry-form">
+        <form asp-action="@(Model.Id == 0 ? "Create" : "Edit")" method="post" class="entry-form horizontal-form vehicle-entry-form">
             <div class="card">
-            <div class="card-header form-card-header"><i class="bi bi-car-front" aria-hidden="true"></i><span>@ViewData["Title"]</span></div>
-            <div class="card-body entry-grid">
+            <div class="card-header form-card-header"><i class="bi bi-car-front" aria-hidden="true"></i></div>
+            <div class="card-body horizontal-fields">
             <input type="hidden" asp-for="Id" />
             <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
-            <div class="entry-section"><i class="bi bi-car-front" aria-hidden="true"></i> بيانات المركبة</div>
-
-            <div class="row">
-                <div class="col-md-6 mb-3 plate-field">
-                    <label asp-for="PlateNumber" class="form-label"></label>
+                <div class="form-field plate-field">
+                    <label asp-for="PlateNumber" class="form-label required-field"></label>
+                    <div class="field-content">
                     <input asp-for="PlateNumber" class="form-control" dir="ltr" autocomplete="off" />
-                    <div class="plate-input" id="plateFields" role="group" aria-label="رقم اللوحة: أربعة أرقام وثلاثة حروف" dir="ltr" hidden>
+                    <div class="plate-input" id="plateFields" role="group" aria-label="رقم اللوحة: ثلاثة حروف ومن رقم إلى أربعة أرقام" dir="rtl" hidden>
                         @for (var i = 0; i < 7; i++)
                         {
-                            var digit = i < 4;
+                            var letter = i < 3;
                             <input type="text" class="form-control plate-character" maxlength="1"
-                                   inputmode="@(digit ? "numeric" : "text")" autocomplete="off"
-                                   aria-label="@(digit ? $"الرقم {i + 1}" : $"الحرف {i - 3}")" />
+                                   inputmode="@(letter ? "text" : "numeric")" autocomplete="off"
+                                   aria-label="@(letter ? $"الحرف {i + 1}" : $"الرقم {i - 2}")" />
                         }
                     </div>
-                    <div class="form-text">أربعة أرقام تليها ثلاثة حروف.</div>
+                    <div class="form-text">ثلاثة حروف، ثم من رقم إلى أربعة أرقام.</div>
                     <span asp-validation-for="PlateNumber" class="text-danger"></span>
+                    </div>
                 </div>
-                <div class="col-md-6 mb-3">
-                    <label asp-for="Status" class="form-label"></label>
+                <div class="form-field">
+                    <label asp-for="Status" class="form-label required-field"></label>
+                    <div class="field-content">
                     <select asp-for="Status" class="form-select" asp-items="Html.GetEnumSelectList<VehicleStatus>()"></select>
+                    <span asp-validation-for="Status" class="text-danger"></span>
+                    </div>
                 </div>
-            </div>
-
-            <div class="entry-section"><i class="bi bi-sliders" aria-hidden="true"></i> البيانات التشغيلية والمالية</div>
-            <div class="row">
-                <div class="col-md-4 mb-3">
-                    <label asp-for="Make" class="form-label"></label>
+                <div class="form-field">
+                    <label asp-for="Make" class="form-label required-field"></label>
+                    <div class="field-content">
                     <input asp-for="Make" class="form-control" />
                     <span asp-validation-for="Make" class="text-danger"></span>
+                    </div>
                 </div>
-                <div class="col-md-4 mb-3">
-                    <label asp-for="Model" class="form-label"></label>
+                <div class="form-field">
+                    <label asp-for="Model" class="form-label required-field"></label>
+                    <div class="field-content">
                     <input asp-for="Model" class="form-control" />
                     <span asp-validation-for="Model" class="text-danger"></span>
+                    </div>
                 </div>
-                <div class="col-md-4 mb-3">
-                    <label asp-for="Year" class="form-label"></label>
+                <div class="form-field">
+                    <label asp-for="Year" class="form-label required-field"></label>
+                    <div class="field-content">
                     <input asp-for="Year" class="form-control" type="number" step="1" />
                     <span asp-validation-for="Year" class="text-danger"></span>
+                    </div>
                 </div>
-            </div>
-
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label asp-for="Color" class="form-label"></label>
+                <div class="form-field">
+                    <label asp-for="Color" class="form-label required-field"></label>
+                    <div class="field-content">
                     <input asp-for="Color" class="form-control" />
+                    <span asp-validation-for="Color" class="text-danger"></span>
+                    </div>
                 </div>
-                <div class="col-md-6 mb-3">
-                    <label asp-for="ChassisNumber" class="form-label"></label>
-                    <input asp-for="ChassisNumber" class="form-control" dir="ltr" />
-                    <div class="form-text">حروف وأرقام إنجليزية فقط.</div>
+                <div class="form-field">
+                    <label asp-for="ChassisNumber" class="form-label required-field"></label>
+                    <div class="field-content">
+                    <input asp-for="ChassisNumber" class="form-control text-uppercase" dir="ltr" style="text-align: left;" maxlength="17" minlength="17" aria-describedby="chassisHelp chassisCount" />
+                    <div class="d-flex justify-content-between gap-2 form-text"><span id="chassisHelp">17 خانة، دون الأحرف I وO وQ.</span><span id="chassisCount" dir="ltr"></span></div>
                     <span asp-validation-for="ChassisNumber" class="text-danger"></span>
+                    </div>
+                </div>
+            <div class="form-field">
+                <label asp-for="SerialNumber" class="form-label required-field"></label>
+                <div class="field-content">
+                <input asp-for="SerialNumber" class="form-control" type="text" dir="ltr" inputmode="numeric" maxlength="9" pattern="[0-9]{1,9}" />
+                <span asp-validation-for="SerialNumber" class="text-danger"></span>
                 </div>
             </div>
-
-            <div class="mb-3">
-                <label asp-for="PurchasePrice" class="form-label"></label>
+            <div class="form-field">
+                <label asp-for="PurchasePrice" class="form-label required-field"></label>
+                <div class="field-content">
                 <div class="field-with-icon"><i class="bi bi-wallet2" aria-hidden="true"></i><input asp-for="PurchasePrice" class="form-control" type="number" step="1" min="0" /></div>
                 <span asp-validation-for="PurchasePrice" class="text-danger"></span>
+                </div>
             </div>
-
-            <div class="entry-section"><i class="bi bi-calendar-check" aria-hidden="true"></i> تواريخ الوثائق</div>
-            <div class="row">
-                <div class="col-md-4 mb-3">
-                    <label asp-for="RegistrationExpiryDate" class="form-label"></label>
-                    <div class="field-with-icon"><i class="bi bi-calendar3" aria-hidden="true"></i><input asp-for="RegistrationExpiryDate" class="form-control" /></div>
-                </div>
-                <div class="col-md-4 mb-3">
-                    <label asp-for="InspectionExpiryDate" class="form-label"></label>
-                    <div class="field-with-icon"><i class="bi bi-calendar3" aria-hidden="true"></i><input asp-for="InspectionExpiryDate" class="form-control" /></div>
-                </div>
-                <div class="col-md-4 mb-3">
-                    <label asp-for="InsuranceExpiryDate" class="form-label"></label>
-                    <div class="field-with-icon"><i class="bi bi-calendar3" aria-hidden="true"></i><input asp-for="InsuranceExpiryDate" class="form-control" /></div>
+            <div class="form-field">
+                <label asp-for="Notes" class="form-label required-field"></label>
+                <div class="field-content">
+                <input asp-for="Notes" class="form-control" />
+                <span asp-validation-for="Notes" class="text-danger"></span>
                 </div>
             </div>
 
-            <div class="mb-3">
-                <label asp-for="Notes" class="form-label"></label>
-                <textarea asp-for="Notes" class="form-control" rows="2"></textarea>
-            </div>
+            <fieldset class="vehicle-document-dates">
+                <legend><i class="bi bi-calendar-check" aria-hidden="true"></i> تواريخ الوثائق</legend>
+                <div class="form-field">
+                    <label asp-for="RegistrationExpiryDate" class="form-label required-field"></label>
+                    <div class="field-content">
+                    <input asp-for="RegistrationExpiryDate" class="form-control" dir="ltr" lang="en" required />
+                    <span asp-validation-for="RegistrationExpiryDate" class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="form-field">
+                    <label asp-for="InspectionExpiryDate" class="form-label required-field">انتهاء الفحص</label>
+                    <div class="field-content">
+                    <input asp-for="InspectionExpiryDate" class="form-control" dir="ltr" lang="en" required />
+                    <span asp-validation-for="InspectionExpiryDate" class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="form-field">
+                    <label asp-for="InsuranceExpiryDate" class="form-label required-field"></label>
+                    <div class="field-content">
+                    <input asp-for="InsuranceExpiryDate" class="form-control" dir="ltr" lang="en" required />
+                    <span asp-validation-for="InsuranceExpiryDate" class="text-danger"></span>
+                    </div>
+                </div>
+            </fieldset>
 
             </div>
             <div class="card-footer d-flex gap-2">

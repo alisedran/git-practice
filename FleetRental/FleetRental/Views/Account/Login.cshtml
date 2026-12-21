@@ -27,21 +27,23 @@
                     <p class="section-subtitle mb-0">سجّل دخولك إلى نظام تأجير المركبات</p>
                 </div>
 
-                <form asp-controller="Account" asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" class="entry-form">
+                <form asp-controller="Account" asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" class="entry-form horizontal-form">
                     @if (!ViewData.ModelState.IsValid)
                     {
                         <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
                     }
 
-                    <div class="mb-3">
-                        <label asp-for="UserName" class="form-label"></label>
-                        <div class="field-with-icon"><i class="bi bi-person" aria-hidden="true"></i><input asp-for="UserName" class="form-control" autofocus /></div>
-                        <span asp-validation-for="UserName" class="text-danger"></span>
-                    </div>
-                    <div class="mb-3">
-                        <label asp-for="Password" class="form-label"></label>
-                        <div class="field-with-icon"><i class="bi bi-lock" aria-hidden="true"></i><input asp-for="Password" class="form-control" /></div>
-                        <span asp-validation-for="Password" class="text-danger"></span>
+                    <div class="entry-grid login-fields">
+                        <div class="form-field">
+                            <label asp-for="UserName" class="form-label"></label>
+                            <div class="field-with-icon"><i class="bi bi-person" aria-hidden="true"></i><input asp-for="UserName" class="form-control" autofocus /></div>
+                            <span asp-validation-for="UserName" class="text-danger"></span>
+                        </div>
+                        <div class="form-field">
+                            <label asp-for="Password" class="form-label"></label>
+                            <div class="field-with-icon"><i class="bi bi-lock" aria-hidden="true"></i><input asp-for="Password" class="form-control" /></div>
+                            <span asp-validation-for="Password" class="text-danger"></span>
+                        </div>
                     </div>
                     <div class="mb-3 form-check">
                         <input asp-for="RememberMe" class="form-check-input" />

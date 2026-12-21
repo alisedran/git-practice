@@ -1,11 +1,30 @@
-# مخرجات البناء وملفات الحزم المحلية
-bin/
-obj/
-publish/
-.vs/
+# مخرجات البناء والنشر المؤقتة
+[Bb]in/
+[Oo]bj/
+[Pp]ublish/
+out/
+artifacts/
 
-# إعدادات التطوير الحمراء
+# ملفات بيئة التطوير (Visual Studio & VS Code)
+.vs/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
 *.user
 *.suo
+
+# قواعد البيانات المحلية والنسخ الاحتياطية والسجلات
+*.bak
+*.mdf
+*.ldf
 *.db
+*.sqlite
+logs/
 *.log
+
+# ملفات الخرائط والأرشيفات المضغوطة
+*.map
+*.zip
+*.rar
+*.7z

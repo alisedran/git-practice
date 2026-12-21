@@ -1,5 +1,12 @@
 {
   "chat.tools.global.autoApprove": true,
   "github.copilot.nextEditSuggestions.enabled": true,
-  
+  "chat.tools.terminal.autoApprove": {
+    "dotnet": true,
+    "git status": true,
+    "git diff": true,
+    "git log": true,
+    "git add": true,
+    "git commit": true
+}
 }

@@ -6,23 +6,23 @@
 
 <div class="row">
     <div class="col-12">
-        <form asp-action="CreateUser" method="post" class="entry-form">
+        <form asp-action="CreateUser" method="post" class="entry-form horizontal-form">
             <div class="card">
             <div class="card-header form-card-header"><i class="bi bi-person-badge" aria-hidden="true"></i><span>@ViewData["Title"]</span></div>
             <div class="card-body entry-grid">
             <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 
-            <div class="mb-3">
+            <div class="mb-3 form-field">
                 <label asp-for="UserName" class="form-label"></label>
                 <div class="field-with-icon"><i class="bi bi-person" aria-hidden="true"></i><input asp-for="UserName" class="form-control" autofocus /></div>
                 <span asp-validation-for="UserName" class="text-danger"></span>
             </div>
-            <div class="mb-3">
+            <div class="mb-3 form-field">
                 <label asp-for="Password" class="form-label"></label>
                 <div class="field-with-icon"><i class="bi bi-lock" aria-hidden="true"></i><input asp-for="Password" class="form-control" /></div>
                 <span asp-validation-for="Password" class="text-danger"></span>
             </div>
-            <div class="mb-3">
+            <div class="mb-3 form-field">
                 <label asp-for="ConfirmPassword" class="form-label"></label>
                 <div class="field-with-icon"><i class="bi bi-lock" aria-hidden="true"></i><input asp-for="ConfirmPassword" class="form-control" /></div>
                 <span asp-validation-for="ConfirmPassword" class="text-danger"></span>

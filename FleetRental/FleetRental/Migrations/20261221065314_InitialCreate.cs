@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace FleetRental.Migrations
 {
     /// <inheritdoc />
-    public partial class ExistingSchemaBaseline : Migration
+    public partial class InitialCreate : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -95,11 +95,12 @@ namespace FleetRental.Migrations
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     PlateNumber = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
+                    SerialNumber = table.Column<string>(type: "nvarchar(9)", maxLength: 9, nullable: false),
                     Make = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
                     Model = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
                     Year = table.Column<int>(type: "int", nullable: false),
                     Color = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: true),
-                    ChassisNumber = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: true),
+                    ChassisNumber = table.Column<string>(type: "nvarchar(17)", maxLength: 17, nullable: true),
                     Status = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
                     PurchasePrice = table.Column<decimal>(type: "decimal(18,0)", nullable: true),
                     RegistrationExpiryDate = table.Column<DateTime>(type: "datetime2", nullable: true),
@@ -225,7 +226,6 @@ namespace FleetRental.Migrations
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    VehicleId = table.Column<int>(type: "int", nullable: false),
                     CustomerId = table.Column<int>(type: "int", nullable: false),
                     AgreedPrice = table.Column<decimal>(type: "decimal(18,0)", nullable: false),
                     DownPayment = table.Column<decimal>(type: "decimal(18,0)", nullable: false),
@@ -249,12 +249,6 @@ namespace FleetRental.Migrations
                         name: "FK_Contracts_Customers_CustomerId",
                         column: x => x.CustomerId,
                         principalTable: "Customers",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_Contracts_Vehicles_VehicleId",
-                        column: x => x.VehicleId,
-                        principalTable: "Vehicles",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                 });
@@ -281,6 +275,39 @@ namespace FleetRental.Migrations
                         name: "FK_ContractPayments_Contracts_ContractId",
                         column: x => x.ContractId,
                         principalTable: "Contracts",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "ContractVehicles",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    ContractId = table.Column<int>(type: "int", nullable: false),
+                    VehicleId = table.Column<int>(type: "int", nullable: false),
+                    AgreedPrice = table.Column<decimal>(type: "decimal(18,0)", nullable: false),
+                    DownPayment = table.Column<decimal>(type: "decimal(18,0)", nullable: false),
+                    Status = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
+                    ClosedDate = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    ReturnMeterReading = table.Column<int>(type: "int", nullable: true),
+                    ClosingNotes = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    ClosedBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ContractVehicles", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_ContractVehicles_Contracts_ContractId",
+                        column: x => x.ContractId,
+                        principalTable: "Contracts",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_ContractVehicles_Vehicles_VehicleId",
+                        column: x => x.VehicleId,
+                        principalTable: "Vehicles",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                 });
@@ -375,9 +402,17 @@ namespace FleetRental.Migrations
                 column: "CustomerId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Contracts_VehicleId",
-                table: "Contracts",
-                column: "VehicleId");
+                name: "IX_ContractVehicles_ContractId_VehicleId",
+                table: "ContractVehicles",
+                columns: new[] { "ContractId", "VehicleId" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ContractVehicles_VehicleId",
+                table: "ContractVehicles",
+                column: "VehicleId",
+                unique: true,
+                filter: "[Status] = N'Active'");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Customers_NationalId",
@@ -394,6 +429,13 @@ namespace FleetRental.Migrations
                 name: "IX_VehicleObligations_VehicleId",
                 table: "VehicleObligations",
                 column: "VehicleId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Vehicles_ChassisNumber",
+                table: "Vehicles",
+                column: "ChassisNumber",
+                unique: true,
+                filter: "[ChassisNumber] IS NOT NULL AND [ChassisNumber] <> N''");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Vehicles_PlateNumber",
@@ -427,6 +469,9 @@ namespace FleetRental.Migrations
                 name: "ContractPayments");
 
             migrationBuilder.DropTable(
+                name: "ContractVehicles");
+
+            migrationBuilder.DropTable(
                 name: "VehicleObligations");
 
             migrationBuilder.DropTable(
@@ -439,10 +484,10 @@ namespace FleetRental.Migrations
                 name: "Contracts");
 
             migrationBuilder.DropTable(
-                name: "Customers");
+                name: "Vehicles");
 
             migrationBuilder.DropTable(
-                name: "Vehicles");
+                name: "Customers");
         }
     }
 }

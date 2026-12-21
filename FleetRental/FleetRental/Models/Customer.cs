@@ -13,13 +13,14 @@ public class Customer
     public string FullName { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "رقم الهوية مطلوب")]
-    [StringLength(30)]
+    [StringLength(10, MinimumLength = 10, ErrorMessage = "رقم الهوية أو الإقامة يجب أن يتكون من 10 أرقام")]
+    [RegularExpression(@"^[1-4][0-9]{9}$", ErrorMessage = "رقم الهوية أو الإقامة يجب أن يبدأ برقم من 1 إلى 4 ويتكون من 10 أرقام")]
     [Display(Name = "رقم الهوية")]
     public string NationalId { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "رقم الهاتف مطلوب")]
-    [Phone(ErrorMessage = "رقم الهاتف غير صحيح")]
-    [StringLength(20)]
+    [StringLength(10, MinimumLength = 10, ErrorMessage = "رقم الجوال يجب أن يتكون من 10 أرقام")]
+    [RegularExpression(@"^05[0-9]{8}$", ErrorMessage = "رقم الجوال يجب أن يتكون من 10 أرقام ويبدأ بـ 05")]
     [Display(Name = "رقم الهاتف")]
     public string Phone { get; set; } = string.Empty;
 

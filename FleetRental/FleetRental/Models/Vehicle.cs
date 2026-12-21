@@ -21,6 +21,11 @@ public class Vehicle
     [Display(Name = "رقم اللوحة")]
     public string PlateNumber { get; set; } = string.Empty;
 
+    [Required]
+    [StringLength(9)]
+    [Display(Name = "الرقم التسلسلي")]
+    public string SerialNumber { get; set; } = string.Empty;
+
     [Required(ErrorMessage = "الشركة المصنّعة مطلوبة")]
     [StringLength(50)]
     [Display(Name = "الشركة المصنّعة")]
@@ -39,7 +44,8 @@ public class Vehicle
     [Display(Name = "اللون")]
     public string? Color { get; set; }
 
-    [StringLength(30)]
+    [StringLength(17, MinimumLength = 17, ErrorMessage = "رقم الهيكل يجب أن يتكون من 17 خانة بالضبط")]
+    [RegularExpression(@"^[A-HJ-NPR-Z0-9]{17}$", ErrorMessage = "رقم الهيكل غير صحيح (17 خانة من الحروف الإنجليزية والأرقام، ولا يقبل حروف I, O, Q)")]
     [Display(Name = "رقم الهيكل")]
     public string? ChassisNumber { get; set; }
 
