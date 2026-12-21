@@ -1,0 +1,29 @@
+@model Vehicle
+@{
+    ViewData["Title"] = "بيانات المركبة";
+}
+
+<div class="card">
+    <div class="card-header"><i class="bi bi-car-front" aria-hidden="true"></i> بيانات المركبة</div>
+    <div class="card-body">
+        <dl class="row g-2 mb-0">
+            <div class="col-md-6 d-flex flex-wrap gap-2"><dt>رقم اللوحة:</dt><dd class="mb-0"><bdi dir="ltr">@PlateNumberHelper.Display(Model.PlateNumber)</bdi></dd></div>
+            <div class="col-md-6 d-flex flex-wrap gap-2"><dt>الحالة:</dt><dd class="mb-0"><span class="badge @(Model.Status == VehicleStatus.Available ? "badge-soft-success" : Model.Status == VehicleStatus.Rented ? "badge-soft-primary" : Model.Status == VehicleStatus.OutOfService ? "badge-soft-warning" : "badge-soft-secondary")">@Model.Status.GetDisplayName()</span></dd></div>
+            <div class="col-md-6 d-flex flex-wrap gap-2"><dt>الشركة المصنّعة:</dt><dd class="mb-0">@Model.Make</dd></div>
+            <div class="col-md-6 d-flex flex-wrap gap-2"><dt>الموديل:</dt><dd class="mb-0">@Model.Model</dd></div>
+            <div class="col-md-6 d-flex flex-wrap gap-2"><dt>سنة الصنع:</dt><dd class="mb-0">@Model.Year</dd></div>
+            <div class="col-md-6 d-flex flex-wrap gap-2"><dt>اللون:</dt><dd class="mb-0">@(Model.Color ?? "—")</dd></div>
+            <div class="col-md-6 d-flex flex-wrap gap-2"><dt>رقم الهيكل:</dt><dd class="mb-0"><bdi dir="ltr">@(Model.ChassisNumber ?? "—")</bdi></dd></div>
+            <div class="col-md-6 d-flex flex-wrap gap-2"><dt>الرقم التسلسلي:</dt><dd class="mb-0"><bdi dir="ltr">@Model.SerialNumber</bdi></dd></div>
+            <div class="col-md-6 d-flex flex-wrap gap-2"><dt>سعر الشراء:</dt><dd class="mb-0">@(Model.PurchasePrice.HasValue ? $"{Model.PurchasePrice.Value:N0} ريال" : "—")</dd></div>
+            <div class="col-md-6 d-flex flex-wrap gap-2"><dt>تاريخ الإضافة:</dt><dd class="mb-0">@Model.CreatedAt.ToString("yyyy/MM/dd")</dd></div>
+            <div class="col-md-6 d-flex flex-wrap gap-2"><dt>انتهاء الاستمارة:</dt><dd class="mb-0">@(Model.RegistrationExpiryDate?.ToString("yyyy/MM/dd") ?? "—")</dd></div>
+            <div class="col-md-6 d-flex flex-wrap gap-2"><dt>انتهاء الفحص:</dt><dd class="mb-0">@(Model.InspectionExpiryDate?.ToString("yyyy/MM/dd") ?? "—")</dd></div>
+            <div class="col-md-6 d-flex flex-wrap gap-2"><dt>انتهاء التأمين:</dt><dd class="mb-0">@(Model.InsuranceExpiryDate?.ToString("yyyy/MM/dd") ?? "—")</dd></div>
+            <div class="col-12 d-flex flex-wrap gap-2"><dt>ملاحظات:</dt><dd class="mb-0">@(Model.Notes ?? "—")</dd></div>
+        </dl>
+    </div>
+    <div class="card-footer">
+        <a asp-action="Index" class="btn btn-outline-secondary">العودة إلى المركبات</a>
+    </div>
+</div>

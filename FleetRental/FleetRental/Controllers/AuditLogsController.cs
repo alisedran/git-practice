@@ -16,13 +16,20 @@ public class AuditLogsController : Controller
         _db = db;
     }
 
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string? search)
     {
-        var logs = await _db.AuditLogs
-            .AsNoTracking()
-            .OrderByDescending(l => l.Timestamp)
-            .Take(200)
-            .ToListAsync();
+        var query = _db.AuditLogs.AsNoTracking();
+        search = search?.Trim();
+        if (!string.IsNullOrEmpty(search))
+        {
+            query = query.Where(l => (l.UserName != null && l.UserName.Contains(search)) ||
+                l.Action.Contains(search) || l.EntityName.Contains(search) ||
+                (l.EntityId != null && l.EntityId.Contains(search)) ||
+                (l.Details != null && l.Details.Contains(search)));
+        }
+
+        var ordered = query.OrderByDescending(l => l.Timestamp);
+        var logs = await (string.IsNullOrEmpty(search) ? ordered.Take(200) : ordered).ToListAsync();
 
         return View(logs);
     }

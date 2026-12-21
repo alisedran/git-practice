@@ -18,10 +18,18 @@ public class CustomersController : Controller
         _auditService = auditService;
     }
 
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string? search)
     {
-        var customers = await _db.Customers
-            .AsNoTracking()
+        var query = _db.Customers.AsNoTracking();
+        search = search?.Trim();
+        if (!string.IsNullOrEmpty(search))
+        {
+            query = query.Where(c => c.FullName.Contains(search) || c.NationalId.Contains(search) ||
+                c.Phone.Contains(search) || (c.SecondaryPhone != null && c.SecondaryPhone.Contains(search)) ||
+                (c.Address != null && c.Address.Contains(search)));
+        }
+
+        var customers = await query
             .OrderByDescending(c => c.CreatedAt)
             .ToListAsync();
 

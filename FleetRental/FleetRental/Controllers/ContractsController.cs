@@ -23,10 +23,22 @@ public class ContractsController : Controller
         _pdfReportService = pdfReportService;
     }
 
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string? search)
     {
-        var items = await _db.Contracts
-            .AsNoTracking()
+        var query = _db.Contracts.AsNoTracking();
+        search = search?.Trim();
+        if (!string.IsNullOrEmpty(search))
+        {
+            var plateSearch = search.Replace(" ", "");
+            var isId = int.TryParse(search.TrimStart('#'), out var id);
+            var statuses = Enum.GetValues<ContractStatus>()
+                .Where(s => s.GetDisplayName().Contains(search, StringComparison.OrdinalIgnoreCase)).ToArray();
+            query = query.Where(c => (isId && c.Id == id) || c.Customer!.FullName.Contains(search) ||
+                c.Customer.NationalId.Contains(search) || c.Customer.Phone.Contains(search) ||
+                c.Vehicles.Any(v => v.Vehicle!.PlateNumber.Contains(plateSearch)) || statuses.Contains(c.Status));
+        }
+
+        var items = await query
             .OrderByDescending(c => c.CreatedAt)
             .Select(c => new ContractListItemViewModel
             {

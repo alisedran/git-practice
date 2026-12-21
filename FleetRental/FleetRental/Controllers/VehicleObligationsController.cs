@@ -20,7 +20,7 @@ public class VehicleObligationsController : Controller
         _auditService = auditService;
     }
 
-    public async Task<IActionResult> Index(ObligationStatus? status, bool fees = false)
+    public async Task<IActionResult> Index(ObligationStatus? status, bool fees = false, string? search = null)
     {
         var category = _db.VehicleObligations.AsNoTracking()
             .Where(o => fees ? o.Type != ObligationType.TrafficViolation : o.Type == ObligationType.TrafficViolation);
@@ -28,6 +28,21 @@ public class VehicleObligationsController : Controller
         if (status.HasValue)
         {
             query = query.Where(o => o.Status == status.Value);
+        }
+        search = search?.Trim();
+        if (!string.IsNullOrEmpty(search))
+        {
+            var plateSearch = search.Replace(" ", "");
+            var isContractId = int.TryParse(search.TrimStart('#'), out var contractId);
+            var statuses = Enum.GetValues<ObligationStatus>()
+                .Where(s => s.GetDisplayName().Contains(search, StringComparison.OrdinalIgnoreCase)).ToArray();
+            var types = Enum.GetValues<ObligationType>()
+                .Where(t => t.GetDisplayName().Contains(search, StringComparison.OrdinalIgnoreCase)).ToArray();
+            query = query.Where(o => o.Description.Contains(search) ||
+                (o.Notes != null && o.Notes.Contains(search)) ||
+                o.Vehicle!.PlateNumber.Contains(plateSearch) ||
+                (isContractId && o.ContractId == contractId) ||
+                statuses.Contains(o.Status) || types.Contains(o.Type));
         }
 
         var items = await query

@@ -1,9 +1,10 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.RegularExpressions;
 
 namespace FleetRental.Models.ViewModels;
 
 /// <summary>نموذج إضافة/تعديل عميل.</summary>
-public class CustomerFormViewModel
+public class CustomerFormViewModel : IValidatableObject
 {
     public int Id { get; set; }
 
@@ -36,4 +37,12 @@ public class CustomerFormViewModel
     [StringLength(500, ErrorMessage = "لا يجوز أن يتجاوز {0} {1} حرفاً")]
     [Display(Name = "ملاحظات")]
     public string? Notes { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (!string.IsNullOrEmpty(FullName) && !Regex.IsMatch(FullName, @"^[\p{L}\p{M} ]+$"))
+        {
+            yield return new ValidationResult("اسم العميل يقبل الحروف والمسافات فقط", new[] { nameof(FullName) });
+        }
+    }
 }

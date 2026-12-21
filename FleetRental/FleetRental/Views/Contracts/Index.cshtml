@@ -1,6 +1,11 @@
 ﻿@model List<ContractListItemViewModel>
 @{
     ViewData["Title"] = "العقود";
+    ViewData["SearchPlaceholder"] = "بحث برقم العقد أو العميل أو اللوحة...";
+}
+@if (Model.Count == 0)
+{
+    <tr><td colspan="8" class="text-center text-muted">لا توجد عقود مطابقة.</td></tr>
 }
 
 @section PageActions {

@@ -1,4 +1,16 @@
 ﻿(() => {
+    document.querySelectorAll("[data-auto-dismiss]").forEach(alert => {
+        window.setTimeout(() => bootstrap.Alert.getOrCreateInstance(alert).close(), 4000);
+    });
+
+    document.querySelectorAll('.page-search input[name="search"]').forEach(field => {
+        field.addEventListener("input", event => {
+            if (!event.isComposing && field.value === "" && field.defaultValue.trim() !== "") {
+                field.form.requestSubmit();
+            }
+        });
+    });
+
     document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(element => {
         new bootstrap.Tooltip(element, { container: "body", trigger: "hover focus" });
     });

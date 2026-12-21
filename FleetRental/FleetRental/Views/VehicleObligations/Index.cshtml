@@ -2,6 +2,7 @@
 @{
     var fees = (bool)ViewData["IsGovernmentFees"]!;
     ViewData["Title"] = fees ? "الرسوم الحكومية" : "المخالفات";
+    ViewData["SearchPlaceholder"] = "بحث باللوحة أو العقد أو الوصف...";
     var selected = ViewData["SelectedStatus"] as ObligationStatus?;
     var pendingTotal = (decimal)ViewData["PendingCustomerTotal"]!;
     var ownerPaidTotal = (decimal)ViewData["PaidByOwnerTotal"]!;
@@ -21,10 +22,10 @@
 </div>
 
 <div class="btn-group mb-3" role="group">
-    <a asp-action="Index" asp-route-fees="@fees" class="btn btn-sm @(selected is null ? "btn-dark" : "btn-outline-dark")">الكل</a>
+    <a asp-action="Index" asp-route-fees="@fees" asp-route-search="@Context.Request.Query["search"]" class="btn btn-sm @(selected is null ? "btn-dark" : "btn-outline-dark")">الكل</a>
     @foreach (var s in Enum.GetValues<ObligationStatus>())
     {
-        <a asp-action="Index" asp-route-fees="@fees" asp-route-status="@s" class="btn btn-sm @(selected == s ? "btn-dark" : "btn-outline-dark")">@s.GetDisplayName()</a>
+        <a asp-action="Index" asp-route-fees="@fees" asp-route-status="@s" asp-route-search="@Context.Request.Query["search"]" class="btn btn-sm @(selected == s ? "btn-dark" : "btn-outline-dark")">@s.GetDisplayName()</a>
     }
 </div>
 

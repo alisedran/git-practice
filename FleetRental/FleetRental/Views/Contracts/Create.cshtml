@@ -4,13 +4,19 @@
     ViewData["Title"] = editing ? "تعديل العقد" : "عقد جديد";
 }
 
-<form asp-action="@(editing ? "Edit" : "Create")" asp-route-id="@(editing ? Model.Id : (int?)null)" method="post" class="entry-form horizontal-form" id="contractForm" data-settled="@Model.SettledAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+<form asp-action="@(editing ? "Edit" : "Create")" asp-route-id="@(editing ? Model.Id : (int?)null)" method="post" class="entry-form horizontal-form contract-entry-form" id="contractForm" data-settled="@Model.SettledAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)">
     <input type="hidden" asp-for="Id" />
     <div class="card">
-        <div class="card-header form-card-header"><i class="bi bi-file-earmark-text" aria-hidden="true"></i> @ViewData["Title"]</div>
+        <div class="card-header form-card-header"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></div>
         <div class="card-body compact-form-body">
             <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
-            <div class="entry-section mb-2"><i class="bi bi-file-earmark-text" aria-hidden="true"></i> بيانات العقد</div>
+            @if (!editing)
+            {
+                <div class="form-check historical-contract-check mb-2">
+                    <input asp-for="IsHistorical" class="form-check-input" />
+                    <label asp-for="IsHistorical" class="form-check-label"></label>
+                </div>
+            }
             <div class="row g-2 mb-2">
                 <div class="col-md-6 form-field">
                     <label asp-for="CustomerId" class="form-label"></label>
@@ -27,36 +33,24 @@
                 </div>
                 <div class="col-md-6 form-field"><label asp-for="StartDate" class="form-label"></label><div class="field-with-icon"><i class="bi bi-calendar3" aria-hidden="true"></i><input asp-for="StartDate" class="form-control" /></div><div class="form-text">يمكن اختيار تاريخ سابق.</div><span asp-validation-for="StartDate" class="text-danger"></span></div>
                 <div class="col-md-6 form-field"><label asp-for="DurationMonths" class="form-label"></label><input asp-for="DurationMonths" class="form-control" type="number" step="1" min="1" /><span asp-validation-for="DurationMonths" class="text-danger"></span></div>
-            </div>
-            @if (!editing)
-            {
-                <div class="form-check mb-2">
-                    <input asp-for="IsHistorical" class="form-check-input" />
-                    <label asp-for="IsHistorical" class="form-check-label"></label>
-                </div>
-                <div class="row g-2 mb-2" id="openingFields">
-                    <div class="col-md-6 form-field">
+                @if (!editing)
+                {
+                    <div class="col-md-6 form-field" id="openingFields">
                         <label asp-for="PreviousPayments" class="form-label"></label>
                         <div class="field-with-icon"><i class="bi bi-wallet2" aria-hidden="true"></i><input asp-for="PreviousPayments" class="form-control" type="number" min="0" step="1" /></div>
                         <span asp-validation-for="PreviousPayments" class="text-danger"></span>
                     </div>
-                    <div class="col-md-6 form-text align-self-center">يشمل المقدم ويُسجّل كحركة واحدة بتاريخ الإدخال باسم «دفعات سابقة مرحلة»؛ لا يُدخل مقدم منفصل لبنود العقد السابق.</div>
-                </div>
-            }
-            <div class="entry-section d-flex justify-content-between align-items-center gap-2 mb-2">
-                <strong>مركبات العقد</strong>
-                <button type="button" class="btn btn-sm btn-outline-primary" id="addVehicle"><i class="bi bi-plus-lg" aria-hidden="true"></i> إضافة مركبة</button>
+                }
             </div>
-            @if (!Model.Vehicles.Any())
-            {
-                <div class="alert alert-warning">لا توجد مركبات متاحة للإضافة حالياً.</div>
-            }
+            <fieldset class="contract-vehicles">
+            <legend>مركبات العقد</legend>
+            <div class="d-flex justify-content-end mb-2"><button type="button" class="btn btn-sm btn-outline-primary" id="addVehicle"><i class="bi bi-plus-lg" aria-hidden="true"></i> إضافة مركبة</button></div>
             <span asp-validation-for="Items" class="text-danger"></span>
             <div id="vehicleItems">
                 @for (var i = 0; i < Model.Items.Count; i++)
                 {
-                    <div class="contract-vehicle-row row g-2 align-items-start mb-2">
-                        <div class="col-md-6 form-field">
+                    <div class="contract-vehicle-row mb-2">
+                        <div class="form-field">
                             @if (Model.Items[i].IsClosed)
                             {
                                 <label for="Items_@(i)__ClosedVehicle" class="form-label">المركبة (مغلقة)</label>
@@ -70,24 +64,25 @@
                             }
                             <span asp-validation-for="Items[i].VehicleId" class="text-danger"></span>
                         </div>
-                        <div class="col-md-6 form-field"><label asp-for="Items[i].AgreedPrice" class="form-label">قيمة المركبة</label><div class="field-with-icon"><i class="bi bi-wallet2" aria-hidden="true"></i><input asp-for="Items[i].AgreedPrice" type="number" step="1" min="1" class="form-control item-price" readonly="@Model.Items[i].IsClosed" /></div><span asp-validation-for="Items[i].AgreedPrice" class="text-danger"></span></div>
-                        <div class="col-md-6 form-field"><label asp-for="Items[i].DownPayment" class="form-label">المقدم</label><div class="field-with-icon"><i class="bi bi-wallet2" aria-hidden="true"></i><input asp-for="Items[i].DownPayment" type="number" step="1" min="0" class="form-control item-down" readonly="@Model.Items[i].IsClosed" data-closed="@Model.Items[i].IsClosed.ToString().ToLowerInvariant()" /></div><span asp-validation-for="Items[i].DownPayment" class="text-danger"></span></div>
-                        <div class="col-md-auto">@if (!Model.Items[i].IsClosed) { <button type="button" class="btn btn-icon btn-outline-danger remove-vehicle" aria-label="إزالة المركبة" title="إزالة المركبة"><i class="bi bi-trash" aria-hidden="true"></i></button> }</div>
+                        <div class="form-field"><label asp-for="Items[i].AgreedPrice" class="form-label">قيمة المركبة</label><input asp-for="Items[i].AgreedPrice" type="number" step="1" min="1" class="form-control item-price" readonly="@Model.Items[i].IsClosed" /><span asp-validation-for="Items[i].AgreedPrice" class="text-danger"></span></div>
+                        <div class="form-field"><label asp-for="Items[i].DownPayment" class="form-label">المقدم</label><input asp-for="Items[i].DownPayment" type="number" step="1" min="0" class="form-control item-down" readonly="@Model.Items[i].IsClosed" data-closed="@Model.Items[i].IsClosed.ToString().ToLowerInvariant()" /><span asp-validation-for="Items[i].DownPayment" class="text-danger"></span></div>
+                        <div>@if (!Model.Items[i].IsClosed) { <button type="button" class="btn btn-icon btn-outline-danger remove-vehicle" aria-label="إزالة المركبة" title="إزالة المركبة"><i class="bi bi-trash" aria-hidden="true"></i></button> }</div>
                     </div>
                 }
             </div>
+            </fieldset>
             <div class="d-flex flex-wrap gap-4 my-2"><strong>إجمالي العقد: <span id="contractTotal">0</span> ريال</strong><strong>الرصيد التقديري: <span id="contractBalance">0</span> ريال</strong></div>
-            <div class="row g-2"><div class="col-md-6 form-field"><label asp-for="Notes" class="form-label"></label><textarea asp-for="Notes" class="form-control" rows="2"></textarea></div></div>
+            <div class="form-field contract-notes"><label asp-for="Notes" class="form-label"></label><textarea asp-for="Notes" class="form-control" rows="1"></textarea></div>
         </div>
         <div class="card-footer d-flex gap-2"><button type="submit" class="btn btn-primary">حفظ العقد</button><a asp-action="@(editing ? "Details" : "Index")" asp-route-id="@(editing ? Model.Id : (int?)null)" class="btn btn-outline-secondary">إلغاء</a></div>
     </div>
 </form>
 <template id="vehicleTemplate">
-    <div class="contract-vehicle-row row g-2 align-items-start mb-2">
-        <div class="col-md-6 form-field"><label for="Items___index____VehicleId" class="form-label">المركبة</label><select id="Items___index____VehicleId" name="Items[__index__].VehicleId" class="form-select vehicle-select" data-val="true" data-val-required="اختيار المركبة مطلوب"><option value="">— اختر المركبة —</option>@foreach (var vehicle in Model.Vehicles) { <option value="@vehicle.Value">@vehicle.Text</option> }</select><span data-valmsg-for="Items[__index__].VehicleId" data-valmsg-replace="true" class="text-danger"></span></div>
-        <div class="col-md-6 form-field"><label for="Items___index____AgreedPrice" class="form-label">قيمة المركبة</label><div class="field-with-icon"><i class="bi bi-wallet2" aria-hidden="true"></i><input id="Items___index____AgreedPrice" name="Items[__index__].AgreedPrice" type="number" step="1" min="1" class="form-control item-price" data-val="true" data-val-required="قيمة المركبة مطلوبة" data-val-number="أدخل رقماً صحيحاً" data-val-range="سعر المركبة غير صحيح" data-val-range-min="1" data-val-range-max="999999999" /></div><span data-valmsg-for="Items[__index__].AgreedPrice" data-valmsg-replace="true" class="text-danger"></span></div>
-        <div class="col-md-6 form-field"><label for="Items___index____DownPayment" class="form-label">المقدم</label><div class="field-with-icon"><i class="bi bi-wallet2" aria-hidden="true"></i><input id="Items___index____DownPayment" name="Items[__index__].DownPayment" type="number" step="1" min="0" class="form-control item-down" data-val="true" data-val-number="أدخل رقماً صحيحاً" data-val-range="المقدم غير صحيح" data-val-range-min="0" data-val-range-max="999999999" /></div><span data-valmsg-for="Items[__index__].DownPayment" data-valmsg-replace="true" class="text-danger"></span></div>
-        <div class="col-md-auto"><button type="button" class="btn btn-icon btn-outline-danger remove-vehicle" aria-label="إزالة المركبة" title="إزالة المركبة"><i class="bi bi-trash" aria-hidden="true"></i></button></div>
+    <div class="contract-vehicle-row mb-2">
+        <div class="form-field"><label for="Items___index____VehicleId" class="form-label">المركبة</label><select id="Items___index____VehicleId" name="Items[__index__].VehicleId" class="form-select vehicle-select" data-val="true" data-val-required="اختيار المركبة مطلوب"><option value="">— اختر المركبة —</option>@foreach (var vehicle in Model.Vehicles) { <option value="@vehicle.Value">@vehicle.Text</option> }</select><span data-valmsg-for="Items[__index__].VehicleId" data-valmsg-replace="true" class="text-danger"></span></div>
+        <div class="form-field"><label for="Items___index____AgreedPrice" class="form-label">قيمة المركبة</label><input id="Items___index____AgreedPrice" name="Items[__index__].AgreedPrice" type="number" step="1" min="1" class="form-control item-price" data-val="true" data-val-required="قيمة المركبة مطلوبة" data-val-number="أدخل رقماً صحيحاً" data-val-range="سعر المركبة غير صحيح" data-val-range-min="1" data-val-range-max="999999999" /><span data-valmsg-for="Items[__index__].AgreedPrice" data-valmsg-replace="true" class="text-danger"></span></div>
+        <div class="form-field"><label for="Items___index____DownPayment" class="form-label">المقدم</label><input id="Items___index____DownPayment" name="Items[__index__].DownPayment" type="number" step="1" min="0" class="form-control item-down" data-val="true" data-val-number="أدخل رقماً صحيحاً" data-val-range="المقدم غير صحيح" data-val-range-min="0" data-val-range-max="999999999" /><span data-valmsg-for="Items[__index__].DownPayment" data-valmsg-replace="true" class="text-danger"></span></div>
+        <div><button type="button" class="btn btn-icon btn-outline-danger remove-vehicle" aria-label="إزالة المركبة" title="إزالة المركبة"><i class="bi bi-trash" aria-hidden="true"></i></button></div>
     </div>
 </template>
 

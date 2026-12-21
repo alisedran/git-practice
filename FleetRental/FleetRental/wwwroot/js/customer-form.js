@@ -1,4 +1,15 @@
 (() => {
+    const name = document.querySelector(".customer-entry-form #FullName");
+    if (name) {
+        const lettersOnly = value => value.replace(/[^\p{L}\p{M} ]/gu, "");
+        name.addEventListener("input", () => {
+            const position = name.selectionStart;
+            const prefix = lettersOnly(name.value.slice(0, position));
+            name.value = lettersOnly(name.value);
+            if (position !== null) name.setSelectionRange(prefix.length, prefix.length);
+        });
+    }
+
     function normalize(value) {
         return value.replace(/[٠-٩۰-۹]/g, digit => {
             const code = digit.charCodeAt(0);

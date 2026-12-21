@@ -22,7 +22,7 @@ public class ContractCreateViewModel
     [Required(ErrorMessage = "مجموع الدفعات السابقة مطلوب")]
     [Range(typeof(decimal), "0", "999999999", ErrorMessage = "مجموع الدفعات السابقة غير صحيح")]
     [WholeAmount]
-    [Display(Name = "مجموع الدفعات السابقة شامل المقدم")]
+    [Display(Name = "مجموع الدفعات السابقة")]
     public decimal PreviousPayments { get; set; }
 
     [BindNever, ValidateNever]

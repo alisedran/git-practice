@@ -20,14 +20,39 @@ public class VehiclesController : Controller
         _auditService = auditService;
     }
 
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string? search)
     {
-        var vehicles = await _db.Vehicles
-            .AsNoTracking()
+        var query = _db.Vehicles.AsNoTracking();
+        search = search?.Trim();
+        if (!string.IsNullOrEmpty(search))
+        {
+            var plateSearch = search.Replace(" ", "");
+            var statuses = Enum.GetValues<VehicleStatus>()
+                .Where(s => s.GetDisplayName().Contains(search, StringComparison.OrdinalIgnoreCase)).ToArray();
+            var isYear = int.TryParse(search, out var year);
+            query = query.Where(v => v.PlateNumber.Contains(plateSearch) ||
+                v.SerialNumber.Contains(search) || v.Make.Contains(search) || v.Model.Contains(search) ||
+                (v.Color != null && v.Color.Contains(search)) ||
+                (v.ChassisNumber != null && v.ChassisNumber.Contains(search)) ||
+                (isYear && v.Year == year) || statuses.Contains(v.Status));
+        }
+
+        var vehicles = await query
             .OrderByDescending(v => v.CreatedAt)
             .ToListAsync();
 
         return View(vehicles);
+    }
+
+    public async Task<IActionResult> Details(int id)
+    {
+        var vehicle = await _db.Vehicles.AsNoTracking().FirstOrDefaultAsync(v => v.Id == id);
+        if (vehicle is null)
+        {
+            return NotFound();
+        }
+
+        return View(vehicle);
     }
 
     public IActionResult Create()
