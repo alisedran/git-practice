@@ -36,7 +36,7 @@
                         <div class="mb-3 form-field">
                             <label asp-for="WaiveAmount" class="form-label">تصفير / تسوية المبلغ المتبقي قبل نقل الملكية</label>
                             <div class="field-with-icon"><i class="bi bi-wallet2" aria-hidden="true"></i><input asp-for="WaiveAmount" class="form-control" type="number" step="1" min="0" max="@Model.RemainingAmount" /></div>
-                            <div class="form-text">اتركه صفراً للإبقاء على المتبقي ذمة معلّقة، أو أدخل المبلغ الذي تقرر إعفاء العميل منه.</div>
+                            <div class="form-text">اتركه فارغاً أو صفراً للإبقاء على المتبقي ذمة معلّقة، أو أدخل المبلغ الذي تقرر إعفاء العميل منه.</div>
                             <span asp-validation-for="WaiveAmount" class="text-danger"></span>
                         </div>
                     }

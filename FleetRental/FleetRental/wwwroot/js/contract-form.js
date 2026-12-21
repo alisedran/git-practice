@@ -11,6 +11,7 @@
         if (openingFields) openingFields.classList.toggle("d-none", !isHistorical);
         if (opening) {
             opening.disabled = !isHistorical;
+            opening.required = isHistorical;
         }
         let total = 0;
         let down = 0;

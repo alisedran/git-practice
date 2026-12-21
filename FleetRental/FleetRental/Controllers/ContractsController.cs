@@ -68,11 +68,14 @@ public class ContractsController : Controller
     {
         await using var transaction = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var vehicles = await ValidateContractFormAsync(form);
+        var previousPayments = form.PreviousPayments.GetValueOrDefault();
         if (form.IsHistorical && form.Items.Any(i => i.DownPayment.GetValueOrDefault() != 0))
             ModelState.AddModelError(nameof(form.Items), "في العقد السابق أدخل المقدم ضمن الدفعات السابقة، واترك مقدم البنود صفراً.");
-        if (!form.IsHistorical && form.PreviousPayments != 0)
+        if (form.IsHistorical && !form.PreviousPayments.HasValue)
+            ModelState.AddModelError(nameof(form.PreviousPayments), "مجموع الدفعات السابقة مطلوب");
+        if (!form.IsHistorical && previousPayments != 0)
             ModelState.AddModelError(nameof(form.PreviousPayments), "الدفعات السابقة متاحة للعقد السابق فقط.");
-        if (ModelState.IsValid && form.PreviousPayments > form.Items.Sum(i => i.AgreedPrice.GetValueOrDefault()))
+        if (ModelState.IsValid && previousPayments > form.Items.Sum(i => i.AgreedPrice.GetValueOrDefault()))
             ModelState.AddModelError(nameof(form.PreviousPayments), "الدفعات السابقة لا يمكن أن تتجاوز قيمة العقد.");
         if (!ModelState.IsValid)
         {
@@ -94,11 +97,11 @@ public class ContractsController : Controller
             }).ToList()
         };
         foreach (var vehicle in vehicles) vehicle.Status = VehicleStatus.Rented;
-        if (form.IsHistorical && form.PreviousPayments > 0)
+        if (form.IsHistorical && previousPayments > 0)
         {
             contract.Payments.Add(new ContractPayment
             {
-                Amount = form.PreviousPayments, PaymentDate = DateTime.Today,
+                Amount = previousPayments, PaymentDate = DateTime.Today,
                 Type = PaymentType.OpeningBalance, Method = PaymentMethod.Other,
                 Notes = "دفعات سابقة مرحلة؛ تاريخ الحركة هو تاريخ الإدخال وليس تواريخ السداد الأصلية", ReceivedBy = User.Identity?.Name
             });
@@ -106,8 +109,8 @@ public class ContractsController : Controller
         _db.Contracts.Add(contract);
         await _db.SaveChangesAsync();
         await _auditService.LogAsync("إضافة", "Contract", contract.Id.ToString(),
-            $"إنشاء عقد بقيمة {contract.AgreedPrice:N0} لمركبات {string.Join("، ", vehicles.Select(v => v.PlateNumber))}، الدفعات السابقة {form.PreviousPayments:N0}");
-        if (form.IsHistorical && form.PreviousPayments > 0)
+            $"إنشاء عقد بقيمة {contract.AgreedPrice:N0} لمركبات {string.Join("، ", vehicles.Select(v => v.PlateNumber))}، الدفعات السابقة {previousPayments:N0}");
+        if (form.IsHistorical && previousPayments > 0)
         {
             var opening = contract.Payments.Single();
             await _auditService.LogAsync("إضافة", "ContractPayment", opening.Id.ToString(),
@@ -160,7 +163,7 @@ public class ContractsController : Controller
         }
         if (form.CustomerId != contract.CustomerId)
             ModelState.AddModelError(nameof(form.CustomerId), "لا يمكن تغيير عميل العقد.");
-        if (form.IsHistorical || form.PreviousPayments != 0)
+        if (form.IsHistorical || form.PreviousPayments.GetValueOrDefault() != 0)
             ModelState.AddModelError(nameof(form.PreviousPayments), "لا يمكن إضافة رصيد افتتاحي من شاشة التعديل.");
         var existingIds = contract.Vehicles.Select(v => v.VehicleId).ToArray();
         var closedItems = contract.Vehicles.Where(v => v.Status != ContractVehicleStatus.Active).ToList();
@@ -343,20 +346,19 @@ public class ContractsController : Controller
         {
             if (string.IsNullOrWhiteSpace(form.Reason))
                 ModelState.AddModelError(nameof(form.Reason), "سبب الاسترجاع مطلوب.");
-            if (form.Vehicles.Any(v => !v.ReturnMeterReading.HasValue))
-                ModelState.AddModelError(string.Empty, "أدخل قراءة العداد لكل مركبة مسترجعة.");
         }
         if (!ModelState.IsValid)
         {
             var refill = await BuildCloseFormAsync(id, form.ContractVehicleId, form);
             return View(transfer ? "CompleteTransfer" : "CancelAndReturn", refill);
         }
+        var waiveAmount = form.WaiveAmount.GetValueOrDefault();
         ContractPayment? waiver = null;
-        if (form.WaiveAmount > 0)
+        if (waiveAmount > 0)
         {
             waiver = new ContractPayment
             {
-                ContractId = id, Amount = form.WaiveAmount, PaymentDate = form.ClosingDate,
+                ContractId = id, Amount = waiveAmount, PaymentDate = form.ClosingDate,
                 Type = PaymentType.ClosingWaiver, Method = PaymentMethod.Other,
                 ReceivedBy = User.Identity?.Name, Notes = transfer ? "تسوية ودية عند نقل الملكية" : "تسوية عند الاسترجاع"
             };
@@ -368,10 +370,9 @@ public class ContractsController : Controller
             target.ClosedDate = form.ClosingDate;
             target.ClosedBy = User.Identity?.Name;
             target.ClosingNotes = form.Reason;
-            target.ReturnMeterReading = transfer ? null : form.Vehicles.Single(v => v.Id == target.Id).ReturnMeterReading;
             target.Vehicle!.Status = transfer ? VehicleStatus.Transferred : VehicleStatus.Available;
         }
-        contract.ClosingWaivedAmount += form.WaiveAmount;
+        contract.ClosingWaivedAmount += waiveAmount;
         if (transfer)
         {
             contract.OwnershipTransferDate = form.ClosingDate;
@@ -383,17 +384,16 @@ public class ContractsController : Controller
                 ? ContractStatus.CompletedOwnership : ContractStatus.Cancelled;
             contract.ClosingDate = form.ClosingDate;
             contract.ClosingNotes = form.Reason;
-            contract.ClosingPendingAmount = remaining - form.WaiveAmount;
-            contract.ReturnMeterReading = contract.Vehicles.Count == 1 ? contract.Vehicles.Single().ReturnMeterReading : null;
+            contract.ClosingPendingAmount = remaining - waiveAmount;
         }
         await _db.SaveChangesAsync();
         await _auditService.LogAsync(transfer ? "نقل ملكية" : "استرجاع مركبة", "Contract", id.ToString(),
-            $"المركبات: {string.Join("، ", targets.Select(v => v.Vehicle!.PlateNumber))}. المتبقي على العقد {remaining - form.WaiveAmount:N0}، الإعفاء {form.WaiveAmount:N0}. {form.Reason}");
+            $"المركبات: {string.Join("، ", targets.Select(v => v.Vehicle!.PlateNumber))}. المتبقي على العقد {remaining - waiveAmount:N0}، الإعفاء {waiveAmount:N0}. {form.Reason}");
         if (waiver is not null)
             await _auditService.LogAsync("إضافة", "ContractPayment", waiver.Id.ToString(),
                 $"تسوية عند الإغلاق بمبلغ {waiver.Amount:N0} على العقد رقم {id}");
         await transaction.CommitAsync();
-        TempData["Success"] = $"تم حفظ الإجراء؛ الرصيد المتبقي على العقد {remaining - form.WaiveAmount:N0} ريال.";
+        TempData["Success"] = $"تم حفظ الإجراء؛ الرصيد المتبقي على العقد {remaining - waiveAmount:N0} ريال.";
         return RedirectToAction(nameof(Details), new { id });
     }
 
@@ -432,8 +432,7 @@ public class ContractsController : Controller
             VehicleName = targets.Count == 1 ? targets[0].Vehicle!.Make + " " + targets[0].Vehicle!.Model : "المركبات المحددة",
             Vehicles = targets.Select(v => new ContractCloseVehicleViewModel
             {
-                Id = v.Id, PlateNumber = v.Vehicle!.PlateNumber,
-                ReturnMeterReading = input?.Vehicles.FirstOrDefault(x => x.Id == v.Id)?.ReturnMeterReading
+                Id = v.Id
             }).ToList(),
             RemainingAmount = remaining,
             IsActive = contract.Status == ContractStatus.Active,
@@ -443,7 +442,6 @@ public class ContractsController : Controller
         if (input is not null)
         {
             form.ClosingDate = input.ClosingDate;
-            form.ReturnMeterReading = input.ReturnMeterReading;
             form.Reason = input.Reason;
             form.WaiveAmount = input.WaiveAmount;
         }

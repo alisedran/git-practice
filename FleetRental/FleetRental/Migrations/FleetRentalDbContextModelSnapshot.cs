@@ -112,9 +112,6 @@ namespace FleetRental.Migrations
                     b.Property<DateTime?>("OwnershipTransferDate")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("ReturnMeterReading")
-                        .HasColumnType("int");
-
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("datetime2");
 
@@ -202,9 +199,6 @@ namespace FleetRental.Migrations
 
                     b.Property<decimal>("DownPayment")
                         .HasColumnType("decimal(18,0)");
-
-                    b.Property<int?>("ReturnMeterReading")
-                        .HasColumnType("int");
 
                     b.Property<string>("Status")
                         .IsRequired()

@@ -56,9 +56,6 @@ public class Contract
     [Display(Name = "تاريخ الإغلاق / الاسترجاع")]
     public DateTime? ClosingDate { get; set; }
 
-    [Display(Name = "قراءة العداد عند الاسترجاع")]
-    public int? ReturnMeterReading { get; set; }
-
     [StringLength(500)]
     [Display(Name = "سبب الإلغاء / ملاحظات نقل الملكية")]
     public string? ClosingNotes { get; set; }

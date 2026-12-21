@@ -30,7 +30,7 @@ public class ObligationFormViewModel
     [WholeAmount]
     [DisplayFormat(DataFormatString = "{0:N0}")]
     [Display(Name = "المبلغ")]
-    public decimal Amount { get; set; }
+    public decimal? Amount { get; set; }
 
     [Required(ErrorMessage = "التاريخ مطلوب")]
     [DataType(DataType.Date)]

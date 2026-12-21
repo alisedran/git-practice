@@ -18,7 +18,6 @@ public class ContractVehicle
     public decimal DownPayment { get; set; }
     public ContractVehicleStatus Status { get; set; } = ContractVehicleStatus.Active;
     public DateTime? ClosedDate { get; set; }
-    public int? ReturnMeterReading { get; set; }
     [StringLength(500)]
     public string? ClosingNotes { get; set; }
     [StringLength(100)]

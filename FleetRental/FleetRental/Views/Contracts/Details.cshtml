@@ -7,6 +7,10 @@
         : 0;
     var displayedProgress = Math.Floor(ownershipProgress * 100) / 100;
     var progressWidth = displayedProgress.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    var monthsUntilMaxDate = (DateTime.MaxValue.Year - contract.StartDate.Year) * 12 + DateTime.MaxValue.Month - contract.StartDate.Month;
+    DateTime? expectedEndDate = contract.DurationMonths is > 0 and <= 600 && contract.DurationMonths <= monthsUntilMaxDate
+        ? contract.StartDate.AddMonths(contract.DurationMonths)
+        : null;
     ViewData["Title"] = $"عقد رقم {contract.Id}";
 }
 
@@ -30,17 +34,22 @@
 </div>
 
 <div class="card mb-4">
-    <div class="card-body row g-4">
-        <div class="col-md-4"><div class="contract-summary-item"><i class="section-icon icon-blue bi bi-person" aria-hidden="true"></i><div><strong>المستأجر</strong><span>@contract.Customer!.FullName</span><small class="text-muted">@contract.Customer.Phone</small></div></div></div>
-        <div class="col-md-4"><div class="contract-summary-item"><i class="section-icon icon-cyan bi bi-car-front" aria-hidden="true"></i><div><strong>المركبات</strong><span>@contract.Vehicles.Count</span><small class="text-muted">@string.Join("، ", contract.Vehicles.Select(v => PlateNumberHelper.Display(v.Vehicle!.PlateNumber)))</small></div></div></div>
-        <div class="col-md-4"><div class="contract-summary-item"><i class="section-icon icon-slate bi bi-calendar3" aria-hidden="true"></i><div><strong>البدء / المدة</strong><span>@contract.StartDate.ToString("yyyy/MM/dd")</span><small class="text-muted">@contract.DurationMonths شهراً</small></div></div></div>
+    <div class="card-body contract-overview-body">
+        <dl class="contract-overview">
+            <div class="contract-overview-field"><dt>اسم العميل</dt><dd>@contract.Customer!.FullName</dd></div>
+            <div class="contract-overview-field"><dt>رقم الجوال</dt><dd><bdi dir="ltr">@contract.Customer.Phone</bdi></dd></div>
+            <div class="contract-overview-field"><dt>تاريخ البداية</dt><dd><bdi dir="ltr">@contract.StartDate.ToString("yyyy/MM/dd")</bdi></dd></div>
+            <div class="contract-overview-field"><dt>تاريخ نهاية العقد المتوقع</dt><dd><bdi dir="ltr">@(expectedEndDate?.ToString("yyyy/MM/dd") ?? "غير متاح")</bdi></dd></div>
+            <div class="contract-overview-field"><dt>عدد الأقساط (بالأشهر)</dt><dd>@contract.DurationMonths</dd></div>
+            <div class="contract-overview-field"><dt>إجمالي المبالغ المدفوعة</dt><dd><bdi dir="ltr">@((contract.DownPayment + Model.TotalPaid).ToString("N0"))</bdi> ريال</dd></div>
+        </dl>
         @if (contract.OwnershipTransferDate.HasValue)
         {
-            <div class="col-12 text-success"><strong>آخر إجراء نقل ملكية مسجّل:</strong> @contract.OwnershipTransferDate.Value.ToString("yyyy/MM/dd") — اعتمده: @contract.OwnershipApprovedBy</div>
+            <div class="text-success mt-2"><strong>آخر إجراء نقل ملكية مسجّل:</strong> @contract.OwnershipTransferDate.Value.ToString("yyyy/MM/dd") — اعتمده: @contract.OwnershipApprovedBy</div>
         }
         @if (!string.IsNullOrWhiteSpace(contract.Notes))
         {
-            <div class="col-12 text-muted">@contract.Notes</div>
+            <div class="text-muted mt-2">@contract.Notes</div>
         }
     </div>
 </div>
@@ -49,7 +58,7 @@
     <div class="card-header"><i class="bi bi-car-front" aria-hidden="true"></i> مركبات العقد</div>
     <div class="table-responsive">
         <table class="table table-hover align-middle">
-            <thead><tr><th>المركبة</th><th>القيمة</th><th>المقدم</th><th>الحالة</th><th>الإغلاق / العداد</th><th>إجراءات</th></tr></thead>
+            <thead><tr><th>المركبة</th><th>القيمة</th><th>المقدم</th><th>الحالة</th><th>تاريخ الإغلاق</th><th>إجراءات</th></tr></thead>
             <tbody>
             @foreach (var item in contract.Vehicles.OrderBy(v => v.Id))
             {
@@ -57,7 +66,7 @@
                     <td><bdi dir="ltr">@PlateNumberHelper.Display(item.Vehicle!.PlateNumber)</bdi> — @item.Vehicle.Make @item.Vehicle.Model</td>
                     <td>@item.AgreedPrice.ToString("N0")</td><td>@item.DownPayment.ToString("N0")</td>
                     <td><span class="badge @(item.Status == ContractVehicleStatus.Active ? "badge-soft-success" : item.Status == ContractVehicleStatus.Transferred ? "badge-soft-primary" : "badge-soft-secondary")">@item.Status.GetDisplayName()</span></td>
-                    <td>@(item.ClosedDate?.ToString("yyyy/MM/dd") ?? "—") / @(item.ReturnMeterReading?.ToString("N0") ?? "—")</td>
+                    <td>@(item.ClosedDate?.ToString("yyyy/MM/dd") ?? "—")</td>
                     <td>
                         @if (Model.IsActive && item.Status == ContractVehicleStatus.Active)
                         {
@@ -117,7 +126,6 @@
         <div class="card-header"><i class="bi bi-flag text-secondary" aria-hidden="true"></i> بيانات الإغلاق</div>
         <div class="card-body row g-3">
             <div class="col-md-3"><strong>تاريخ الإغلاق:</strong> @contract.ClosingDate.Value.ToString("yyyy/MM/dd")</div>
-            <div class="col-md-3"><strong>قراءة العداد:</strong> @(contract.ReturnMeterReading?.ToString("N0") ?? "—")</div>
             <div class="col-md-3"><strong>المصفّى / المُعفى منه:</strong> @contract.ClosingWaivedAmount.ToString("N0") <small class="currency">ريال</small></div>
             <div class="col-md-3"><strong>الذمة عند الإغلاق:</strong> @((contract.ClosingPendingAmount ?? 0).ToString("N0")) <small class="currency">ريال</small></div>
             @if (!string.IsNullOrWhiteSpace(contract.ClosingNotes))

@@ -10,61 +10,72 @@
         <form asp-action="Create" method="post" class="entry-form horizontal-form">
             <input type="hidden" asp-for="IsGovernmentFees" />
             <div class="card">
-            <div class="card-header form-card-header"><i class="bi bi-receipt" aria-hidden="true"></i><span>@ViewData["Title"]</span></div>
-            <div class="card-body entry-grid">
+            <div class="card-header form-card-header"><i class="bi bi-receipt" aria-hidden="true"></i></div>
+            <div class="card-body horizontal-fields">
             <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 
-            @if (Model.ContractId.HasValue)            {
+            @if (Model.ContractId.HasValue)
+            {
                 <input type="hidden" asp-for="ContractId" />
                 <div class="alert alert-info">@Model.ContextTitle</div>
             }
-                <div class="entry-section"><i class="bi bi-receipt" aria-hidden="true"></i> بيانات السجل</div>
-                <div class="mb-3 form-field">
-                    <label asp-for="VehicleId" class="form-label"></label>
+                <div class="form-field">
+                    <label asp-for="VehicleId" class="form-label required-field"></label>
+                    <div class="field-content">
                     <select asp-for="VehicleId" class="form-select" asp-items="Model.Vehicles">
                         <option value="">— اختر المركبة —</option>
                     </select>
                     <span asp-validation-for="VehicleId" class="text-danger"></span>
-                    @if (!Model.ContractId.HasValue)
-                    {
-                        <div class="form-text">يُربط تلقائياً بالعقد الساري للمركبة إن وُجد.</div>
-                    }
+                    </div>
                 </div>
 
-            <div class="row">
-                <div class="col-md-6 mb-3 form-field">
-                    <label asp-for="Type" class="form-label"></label>
+                <div class="form-field">
+                    <label asp-for="Type" class="form-label required-field"></label>
+                    <div class="field-content">
                     <select asp-for="Type" class="form-select" asp-items="Html.GetEnumSelectList<ObligationType>().Where(item => Model.IsGovernmentFees ? item.Value != ((int)ObligationType.TrafficViolation).ToString() : item.Value == ((int)ObligationType.TrafficViolation).ToString())"></select>
                     <span asp-validation-for="Type" class="text-danger"></span>
+                    </div>
                 </div>
-                <div class="col-md-6 mb-3 form-field">
-                    <label asp-for="Status" class="form-label"></label>
+
+                <div class="form-field">
+                    <label asp-for="Status" class="form-label required-field"></label>
+                    <div class="field-content">
                     <select asp-for="Status" class="form-select" asp-items="Html.GetEnumSelectList<ObligationStatus>()"></select>
+                    <span asp-validation-for="Status" class="text-danger"></span>
+                    </div>
                 </div>
-            </div>
 
-            <div class="mb-3 form-field">
-                <label asp-for="Description" class="form-label"></label>
-                <input asp-for="Description" class="form-control" />
-                <span asp-validation-for="Description" class="text-danger"></span>
-            </div>
+                <div class="form-field">
+                    <label asp-for="ObligationDate" class="form-label required-field"></label>
+                    <div class="field-content">
+                    <input asp-for="ObligationDate" class="form-control" dir="ltr" lang="en" />
+                    <span asp-validation-for="ObligationDate" class="text-danger"></span>
+                    </div>
+                </div>
 
-            <div class="row">
-                <div class="col-md-6 mb-3 form-field">
-                    <label asp-for="Amount" class="form-label"></label>
+                <div class="form-field">
+                    <label asp-for="Amount" class="form-label required-field"></label>
+                    <div class="field-content">
                     <div class="field-with-icon"><i class="bi bi-wallet2" aria-hidden="true"></i><input asp-for="Amount" class="form-control" type="number" step="1" min="1" /></div>
                     <span asp-validation-for="Amount" class="text-danger"></span>
+                    </div>
                 </div>
-                <div class="col-md-6 mb-3 form-field">
-                    <label asp-for="ObligationDate" class="form-label"></label>
-                    <div class="field-with-icon"><i class="bi bi-calendar3" aria-hidden="true"></i><input asp-for="ObligationDate" class="form-control" /></div>
-                </div>
-            </div>
 
-            <div class="mb-3 form-field">
-                <label asp-for="Notes" class="form-label"></label>
-                <textarea asp-for="Notes" class="form-control" rows="2"></textarea>
-            </div>
+                <div class="form-field">
+                    <label asp-for="Description" class="form-label required-field"></label>
+                    <div class="field-content">
+                    <input asp-for="Description" class="form-control" />
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="form-field full-width obligation-notes">
+                    <label asp-for="Notes" class="form-label"></label>
+                    <div class="field-content">
+                    <textarea asp-for="Notes" class="form-control" rows="1"></textarea>
+                    <span asp-validation-for="Notes" class="text-danger"></span>
+                    </div>
+                </div>
 
             </div>
             <div class="card-footer d-flex gap-2">

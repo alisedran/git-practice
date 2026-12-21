@@ -147,7 +147,7 @@ public class VehicleObligationsController : Controller
             ContractId = contractId,
             Type = form.Type,
             Description = form.Description,
-            Amount = form.Amount,
+            Amount = form.Amount!.Value,
             ObligationDate = form.ObligationDate,
             Status = form.Status,
             PaidByOwnerDate = form.Status == ObligationStatus.PaidByOwner ? today : null,

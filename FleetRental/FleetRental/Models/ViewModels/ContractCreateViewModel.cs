@@ -19,11 +19,10 @@ public class ContractCreateViewModel
     [Display(Name = "عقد سارٍ سابق")]
     public bool IsHistorical { get; set; }
 
-    [Required(ErrorMessage = "مجموع الدفعات السابقة مطلوب")]
     [Range(typeof(decimal), "0", "999999999", ErrorMessage = "مجموع الدفعات السابقة غير صحيح")]
     [WholeAmount]
     [Display(Name = "مجموع الدفعات السابقة")]
-    public decimal PreviousPayments { get; set; }
+    public decimal? PreviousPayments { get; set; }
 
     [BindNever, ValidateNever]
     public decimal SettledAmount { get; set; }
