@@ -12,6 +12,7 @@ public static class PermissionNames
 
     // اسم الصلاحيات الخاصة بعرض العمليات وتسجيل النوعات المختلفة.
     public const string Operations = "Operations";
+    public const string DeleteOperations = "DeleteOperations";
     public const string Purchase = "Purchase";
     public const string Sale = "Sale";
     public const string Expense = "Expense";
@@ -34,6 +35,7 @@ public static class PermissionNames
         new Dictionary<string, string>
         {
             [Operations] = "عرض العمليات",
+            [DeleteOperations] = "حذف العمليات",
             [Purchase] = "تسجيل المشتريات",
             [Sale] = "تسجيل المبيعات",
             [Expense] = "تسجيل المصروفات",
@@ -76,6 +78,11 @@ public static class PermissionNames
 
         return user.HasClaim(ClaimType, permission);
     }
+
+    public static bool CanDeleteOperation(ClaimsPrincipal user, Operation operation) =>
+        HasPermission(user, DeleteOperations)
+        && HasPermission(user, PermissionFor(operation.Type))
+        && (operation.Type != OperationType.Sale || operation.Bank2Amount == 0 || HasPermission(user, Bank2));
 
     public static string PermissionFor(OperationType type) => type switch
     {

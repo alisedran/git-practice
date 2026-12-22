@@ -1,25 +1,41 @@
-﻿$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Stop"
 
-$projectPath = "FleetRental/FleetRental.csproj"
-$publishDir  = "./publish"
-$zipFile     = "./FleetRental_Deploy.zip"
+$projectPath = Join-Path $PSScriptRoot "FleetRental\FleetRental.csproj"
+$desktop = [Environment]::GetFolderPath("Desktop")
+$zipFile = Join-Path $desktop "FleetRental_Deploy.zip"
+$publishDir = Join-Path ([System.IO.Path]::GetTempPath()) ("FleetRental-publish-" + [guid]::NewGuid().ToString("N"))
 
-Write-Host "1. Cleaning previous publish folder and zip..." -ForegroundColor Cyan
-if (Test-Path $publishDir) { Remove-Item $publishDir -Recurse -Force }
-if (Test-Path $zipFile)    { Remove-Item $zipFile -Force }
+if (Test-Path -LiteralPath $zipFile) {
+    throw "The deployment archive already exists: $zipFile"
+}
 
-Write-Host "2. Publishing ASP.NET Core project (Release)..." -ForegroundColor Cyan
-dotnet publish $projectPath -c Release -o $publishDir
+try {
+    New-Item -ItemType Directory -Path $publishDir | Out-Null
+    $assetsFile = Join-Path $PSScriptRoot "FleetRental\obj\project.assets.json"
+    if (-not (Test-Path -LiteralPath $assetsFile)) {
+        Write-Host "Restoring missing project dependencies..." -ForegroundColor Cyan
+        dotnet restore $projectPath
+        if ($LASTEXITCODE -ne 0) {
+            throw "dotnet restore failed with exit code $LASTEXITCODE."
+        }
+    }
+    Write-Host "Publishing ASP.NET Core project (Release)..." -ForegroundColor Cyan
+    dotnet publish $projectPath -c Release --no-restore -o $publishDir
+    if ($LASTEXITCODE -ne 0) {
+        throw "dotnet publish failed with exit code $LASTEXITCODE."
+    }
 
-Write-Host "3. Removing server-sensitive config files..." -ForegroundColor Cyan
-Get-ChildItem -Path $publishDir -Filter "appsettings*.json" | Remove-Item -Force
-if (Test-Path "$publishDir/web.config") { Remove-Item "$publishDir/web.config" -Force }
-if (Test-Path "$publishDir/logs")       { Remove-Item "$publishDir/logs" -Recurse -Force }
+    Get-ChildItem -LiteralPath $publishDir -Filter "appsettings*.json" -File | Remove-Item -Force
+    $webConfig = Join-Path $publishDir "web.config"
+    if (Test-Path -LiteralPath $webConfig) { Remove-Item -LiteralPath $webConfig -Force }
+    $logs = Join-Path $publishDir "logs"
+    if (Test-Path -LiteralPath $logs) { Remove-Item -LiteralPath $logs -Recurse -Force }
 
-Write-Host "4. Creating FleetRental_Deploy.zip..." -ForegroundColor Cyan
-Compress-Archive -Path "$publishDir/*" -DestinationPath $zipFile -Force
-
-Write-Host "5. Cleaning temporary publish folder..." -ForegroundColor Cyan
-Remove-Item $publishDir -Recurse -Force
-
-Write-Host "Done! Ready to upload: $zipFile" -ForegroundColor Green
+    Compress-Archive -Path (Join-Path $publishDir "*") -DestinationPath $zipFile
+    Write-Host "Deployment archive created: $zipFile" -ForegroundColor Green
+}
+finally {
+    if (Test-Path -LiteralPath $publishDir) {
+        Remove-Item -LiteralPath $publishDir -Recurse -Force
+    }
+}

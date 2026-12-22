@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -17,14 +18,16 @@ namespace Plant_Nursery.Controllers;
 public sealed class OperationsController(
     PlantNurseryDbContext db,
     ILogger<OperationsController> logger,
-    FinancialPeriodService financialPeriodService) : Controller
+    FinancialPeriodService financialPeriodService,
+    UserManager<IdentityUser> userManager,
+    SignInManager<IdentityUser> signInManager) : Controller
 {
     /// <summary>
     /// يعرض أحدث العمليات مع ترشيح النوع والتاريخ وصلاحية بنك 2 على المبالغ.
     /// </summary>
     public async Task<IActionResult> Index(OperationType? type, DateTime? date)
     {
-        if (!PermissionNames.HasPermission(User, PermissionNames.Operations))
+        if (!await RefreshPermissionsAsync() || !PermissionNames.HasPermission(User, PermissionNames.Operations))
         {
             return Forbid();
         }
@@ -696,7 +699,6 @@ public sealed class OperationsController(
         return RedirectToAction(nameof(Index));
     }
 
-    [Authorize(Roles = "مدير")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     /// <summary>
@@ -704,7 +706,9 @@ public sealed class OperationsController(
     /// </summary>
     public async Task<IActionResult> Delete(int id)
     {
-        if (!PermissionNames.HasPermission(User, PermissionNames.Operations))
+        if (!await RefreshPermissionsAsync()
+            || !PermissionNames.HasPermission(User, PermissionNames.Operations)
+            || !PermissionNames.HasPermission(User, PermissionNames.DeleteOperations))
         {
             return Forbid();
         }
@@ -713,6 +717,10 @@ public sealed class OperationsController(
         if (operation is null)
         {
             return NotFound();
+        }
+        if (!PermissionNames.CanDeleteOperation(User, operation))
+        {
+            return Forbid();
         }
         var openPeriodId = await financialPeriodService.GetOpenPeriodIdForDateAsync(operation.OperationDate);
         if (openPeriodId != operation.FinancialPeriodId)
@@ -727,6 +735,18 @@ public sealed class OperationsController(
         await transaction.CommitAsync();
         TempData["Success"] = "تم حذف العملية من الحسابات";
         return RedirectToAction(nameof(Index));
+    }
+
+    private async Task<bool> RefreshPermissionsAsync()
+    {
+        var user = await userManager.GetUserAsync(User);
+        if (user is null)
+        {
+            return false;
+        }
+
+        HttpContext.User = await signInManager.CreateUserPrincipalAsync(user);
+        return true;
     }
 
     /// <summary>

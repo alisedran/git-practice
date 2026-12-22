@@ -37,10 +37,16 @@
                     <a class="sidebar-link @(currentController == "Contracts" || currentController == "ContractPayments" ? "active" : "")" asp-controller="Contracts" asp-action="Index"><i class="bi bi-file-earmark-text" aria-hidden="true"></i><span>العقود</span></a>
                     <a class="sidebar-link @(currentController == "VehicleObligations" && !showingFees ? "active" : "")" asp-controller="VehicleObligations" asp-action="Index"><i class="bi bi-exclamation-circle" aria-hidden="true"></i><span>المخالفات</span></a>
                     <a class="sidebar-link @(currentController == "VehicleObligations" && showingFees ? "active" : "")" asp-controller="VehicleObligations" asp-action="Index" asp-route-fees="true"><i class="bi bi-receipt" aria-hidden="true"></i><span>الرسوم الحكومية</span></a>
-                    @if (User.IsInRole("Owner"))
+                    @if (User.HasPermission(AppPermissions.CanManageUsers) || User.HasPermission(AppPermissions.CanViewAuditLogs))
                     {
                         <div class="sidebar-caption sidebar-caption-section">الإدارة</div>
+                    }
+                    @if (User.HasPermission(AppPermissions.CanManageUsers))
+                    {
                         <a class="sidebar-link @(currentController == "Account" ? "active" : "")" asp-controller="Account" asp-action="Users"><i class="bi bi-person-gear" aria-hidden="true"></i><span>إدارة الموظفين</span></a>
+                    }
+                    @if (User.HasPermission(AppPermissions.CanViewAuditLogs))
+                    {
                         <a class="sidebar-link @(currentController == "AuditLogs" ? "active" : "")" asp-controller="AuditLogs" asp-action="Index"><i class="bi bi-shield-check" aria-hidden="true"></i><span>سجل التدقيق</span></a>
                     }
                 </nav>

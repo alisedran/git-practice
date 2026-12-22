@@ -7,16 +7,7 @@
         "@upstash/context7-mcp@latest"
       ]
     },
-    "sqlserver-local": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "mssql-mcp-server"
-      ],
-      "env": {
-       "MSSQL_CONNECTION_STRING": "Server=localhost,1433;Database=Mashtal;User Id=copilot_reader;Password=12345678;Encrypt=False;TrustServerCertificate=True;"
-      }
-    },
+    
     "sequential-thinking": {
       "command": "npx",
       "args": [

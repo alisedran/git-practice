@@ -50,16 +50,18 @@ public class VehicleObligationsController : Controller
             .OrderByDescending(o => o.ObligationDate).ThenByDescending(o => o.Id)
             .ToListAsync();
 
-        var totals = await category
-            .Where(o => o.Status != ObligationStatus.Settled)
-            .GroupBy(o => o.Status)
-            .Select(g => new { Status = g.Key, Total = g.Sum(o => o.Amount) })
-            .ToListAsync();
-
         ViewData["SelectedStatus"] = status;
         ViewData["IsGovernmentFees"] = fees;
-        ViewData["PendingCustomerTotal"] = totals.Where(t => t.Status == ObligationStatus.PendingCustomer).Sum(t => t.Total);
-        ViewData["PaidByOwnerTotal"] = totals.Where(t => t.Status == ObligationStatus.PaidByOwner).Sum(t => t.Total);
+        if (User.HasPermission(AppPermissions.CanViewFinancialSummaries))
+        {
+            var totals = await category
+                .Where(o => o.Status != ObligationStatus.Settled)
+                .GroupBy(o => o.Status)
+                .Select(g => new { Status = g.Key, Total = g.Sum(o => o.Amount) })
+                .ToListAsync();
+            ViewData["PendingCustomerTotal"] = totals.Where(t => t.Status == ObligationStatus.PendingCustomer).Sum(t => t.Total);
+            ViewData["PaidByOwnerTotal"] = totals.Where(t => t.Status == ObligationStatus.PaidByOwner).Sum(t => t.Total);
+        }
 
         return View(items);
     }

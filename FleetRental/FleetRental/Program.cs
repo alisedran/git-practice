@@ -1,4 +1,5 @@
 using FleetRental.Data;
+using FleetRental.Models;
 using FleetRental.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -51,7 +52,18 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Account/AccessDenied";
 });
 
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+    options.ValidationInterval = TimeSpan.Zero);
+
 QuestPDF.Settings.License = LicenseType.Community;
+builder.Services.AddAuthorization(options =>
+{
+    foreach (var perm in AppPermissions.All)
+    {
+        options.AddPolicy(perm.Key, policy =>
+            policy.RequireAuthenticatedUser().RequireAssertion(context => context.User.HasPermission(perm.Key)));
+    }
+});
 
 var app = builder.Build();
 

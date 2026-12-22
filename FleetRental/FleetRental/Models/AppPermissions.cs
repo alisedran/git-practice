@@ -11,6 +11,8 @@ public static class AppPermissions
     public const string CanDeletePayment = "CanDeletePayment";
     public const string CanCloseOrTransferContract = "CanCloseOrTransferContract";
     public const string CanViewAuditLogs = "CanViewAuditLogs";
+    public const string CanViewFinancialSummaries = "CanViewFinancialSummaries";
+    public const string CanManageUsers = "CanManageUsers";
 
     public static readonly List<(string Key, string Title, string Description)> All = new()
     {
@@ -18,13 +20,16 @@ public static class AppPermissions
         (CanEditContractPrice, "تعديل قيمة عقد قائم", "السماح بتعديل السعر الإجمالي للعقد بعد إنشائه"),
         (CanDeletePayment, "حذف أو إلغاء دفعة", "السماح بحذف سندات القبض المسجلة مسبقاً"),
         (CanCloseOrTransferContract, "إغلاق العقود ونقل الملكية", "السماح باسترجاع المركبات أو اعتماد نقل الملكية"),
-        (CanViewAuditLogs, "الاطلاع على سجل التدقيق", "السماح بمشاهدة حركات الإضافة والتعديل والحذف في النظام")
+        (CanViewAuditLogs, "الاطلاع على سجل التدقيق", "السماح بمشاهدة حركات الإضافة والتعديل والحذف في النظام"),
+        (CanViewFinancialSummaries, "الاطلاع على الإيرادات وحجم الأعمال", "السماح بمشاهدة الملخصات المالية المجمعة"),
+        (CanManageUsers, "إدارة الموظفين والصلاحيات", "متاحة للمالك فقط")
     };
 
     public static bool HasPermission(this ClaimsPrincipal user, string permission)
     {
-        if (user == null || !user.Identity!.IsAuthenticated) return false;
-        if (user.IsInRole("Owner")) return true; // المالك يملك كافة الصلاحيات تلقائياً
+        if (user.Identity?.IsAuthenticated != true) return false;
+        if (user.IsInRole("Owner")) return true;
+        if (permission == CanManageUsers) return false;
         return user.HasClaim(ClaimType, permission);
     }
 }

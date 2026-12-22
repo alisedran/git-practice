@@ -67,14 +67,14 @@ public class ContractPaymentsController : Controller
     public Task<IActionResult> AddPayment(ContractPaymentFormViewModel form) =>
         AddEntryAsync(form, PaymentType.Payment);
 
-    /// <summary>خصم تفاوضي: للمالك فقط.</summary>
-    [Authorize(Roles = "Owner")]
+    /// <summary>خصم تفاوضي للمستخدم المخوّل.</summary>
+    [Authorize(Policy = AppPermissions.CanApplyDiscount)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> AddDiscount(ContractPaymentFormViewModel form) =>
         AddEntryAsync(form, PaymentType.NegotiatedDiscount);
 
-    [Authorize(Roles = "Owner")]
+    [Authorize(Policy = AppPermissions.CanDeletePayment)]
     public async Task<IActionResult> Delete(int id)
     {
         var payment = await _db.ContractPayments.AsNoTracking()
@@ -94,7 +94,7 @@ public class ContractPaymentsController : Controller
         return View(payment);
     }
 
-    [Authorize(Roles = "Owner")]
+    [Authorize(Policy = AppPermissions.CanDeletePayment)]
     [HttpPost]
     [ActionName(nameof(Delete))]
     [ValidateAntiForgeryToken]

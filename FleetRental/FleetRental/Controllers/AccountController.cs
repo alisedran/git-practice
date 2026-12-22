@@ -3,7 +3,11 @@ using FleetRental.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using FleetRental.Models;
+using FleetRental.Data;
+using System.Security.Claims;
+using System.Data;
 namespace FleetRental.Controllers;
 
 public class AccountController : Controller
@@ -11,15 +15,18 @@ public class AccountController : Controller
     private readonly SignInManager<IdentityUser> _signInManager;
     private readonly UserManager<IdentityUser> _userManager;
     private readonly IAuditService _auditService;
+    private readonly FleetRentalDbContext _db;
 
     public AccountController(
         SignInManager<IdentityUser> signInManager,
         UserManager<IdentityUser> userManager,
-        IAuditService auditService)
+        IAuditService auditService,
+        FleetRentalDbContext db)
     {
         _signInManager = signInManager;
         _userManager = userManager;
         _auditService = auditService;
+        _db = db;
     }
 
     [AllowAnonymous]
@@ -86,7 +93,7 @@ public class AccountController : Controller
         return View();
     }
 
-    [Authorize(Roles = "Owner")]
+    [Authorize(Policy = AppPermissions.CanManageUsers)]
     [HttpGet]
     public async Task<IActionResult> Users()
     {
@@ -106,14 +113,14 @@ public class AccountController : Controller
         return View(items);
     }
 
-    [Authorize(Roles = "Owner")]
+    [Authorize(Policy = AppPermissions.CanManageUsers)]
     [HttpGet]
     public IActionResult CreateUser()
     {
         return View(new CreateEmployeeViewModel());
     }
 
-    [Authorize(Roles = "Owner")]
+    [Authorize(Policy = AppPermissions.CanManageUsers)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateUser(CreateEmployeeViewModel model)
@@ -149,7 +156,7 @@ public class AccountController : Controller
         return RedirectToAction(nameof(Users));
     }
 
-    [Authorize(Roles = "Owner")]
+    [Authorize(Policy = AppPermissions.CanManageUsers)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ToggleActive(string id)
@@ -183,75 +190,76 @@ public class AccountController : Controller
 
         return RedirectToAction(nameof(Users));
     }
-            [HttpGet]
-        [Authorize(Roles = "Owner")]
-        public async Task<IActionResult> Permissions(string id)
+    [HttpGet]
+    [Authorize(Policy = AppPermissions.CanManageUsers)]
+    public async Task<IActionResult> Permissions(string id)
+    {
+        if (string.IsNullOrEmpty(id)) return NotFound();
+        var user = await _userManager.FindByIdAsync(id);
+        if (user is null) return NotFound();
+        if (await _userManager.IsInRoleAsync(user, "Owner") || !await _userManager.IsInRoleAsync(user, "Employee"))
+            return Forbid();
+
+        var granted = (await _userManager.GetClaimsAsync(user))
+            .Where(c => c.Type == AppPermissions.ClaimType).Select(c => c.Value).ToHashSet();
+        return View(new UserPermissionsViewModel
         {
-            if (string.IsNullOrEmpty(id)) return NotFound();
-
-            var user = await _userManager.FindByIdAsync(id);
-            if (user == null) return NotFound();
-
-            var roles = await _userManager.GetRolesAsync(user);
-            var existingClaims = await _userManager.GetClaimsAsync(user);
-            var grantedKeys = existingClaims
-                .Where(c => c.Type == AppPermissions.ClaimType)
-                .Select(c => c.Value)
-                .ToHashSet();
-
-            var model = new UserPermissionsViewModel
-            {
-                UserId = user.Id,
-                UserName = user.UserName ?? "",
-                Role = roles.FirstOrDefault() ?? "Employee",
-                Permissions = AppPermissions.All.Select(p => new PermissionItemViewModel
+            UserId = user.Id,
+            UserName = user.UserName ?? string.Empty,
+            Permissions = AppPermissions.All.Where(p => p.Key != AppPermissions.CanManageUsers)
+                .Select(p => new PermissionItemViewModel
                 {
-                    Key = p.Key,
-                    Title = p.Title,
-                    Description = p.Description,
-                    IsGranted = grantedKeys.Contains(p.Key)
+                    Key = p.Key, Title = p.Title, Description = p.Description, IsGranted = granted.Contains(p.Key)
                 }).ToList()
-            };
+        });
+    }
 
-            return View(model);
-        }
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = AppPermissions.CanManageUsers)]
+    public async Task<IActionResult> Permissions(UserPermissionsViewModel model)
+    {
+        if (string.IsNullOrEmpty(model.UserId) || !ModelState.IsValid || model.Permissions is null)
+            return BadRequest();
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        [Authorize(Roles = "Owner")]
-        public async Task<IActionResult> Permissions(UserPermissionsViewModel model)
-        {
-            var user = await _userManager.FindByIdAsync(model.UserId);
-            if (user == null) return NotFound();
+        var allowed = AppPermissions.All.Where(p => p.Key != AppPermissions.CanManageUsers).ToArray();
+        var allowedKeys = allowed.Select(p => p.Key).ToHashSet();
+        if (model.Permissions.Count != allowed.Length ||
+            model.Permissions.Any(p => !allowedKeys.Contains(p.Key)) ||
+            model.Permissions.Select(p => p.Key).Distinct().Count() != allowed.Length)
+            return BadRequest();
 
-            // 1. تحديث الدور الأساسي (Owner / Employee)
-            var currentRoles = await _userManager.GetRolesAsync(user);
-            if (!currentRoles.Contains(model.Role))
-            {
-                await _userManager.RemoveFromRolesAsync(user, currentRoles);
-                await _userManager.AddToRoleAsync(user, model.Role);
-            }
+        await using var transaction = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var user = await _userManager.FindByIdAsync(model.UserId);
+        if (user is null) return NotFound();
+        if (await _userManager.IsInRoleAsync(user, "Owner") || !await _userManager.IsInRoleAsync(user, "Employee"))
+            return Forbid();
 
-            // 2. تحديث الصلاحيات التفصيلية (Claims)
-            var existingClaims = await _userManager.GetClaimsAsync(user);
-            var oldPermissionClaims = existingClaims.Where(c => c.Type == AppPermissions.ClaimType).ToList();
-            if (oldPermissionClaims.Any())
-            {
-                await _userManager.RemoveClaimsAsync(user, oldPermissionClaims);
-            }
+        var oldClaims = (await _userManager.GetClaimsAsync(user))
+            .Where(c => c.Type == AppPermissions.ClaimType).ToList();
+        var oldKeys = oldClaims.Select(c => c.Value).ToHashSet();
+        var newKeys = model.Permissions.Where(p => p.IsGranted).Select(p => p.Key).ToHashSet();
+        var granted = allowed.Where(p => newKeys.Contains(p.Key) && !oldKeys.Contains(p.Key)).Select(p => p.Title);
+        var revoked = oldKeys.Except(newKeys)
+            .Select(key => AppPermissions.All.FirstOrDefault(p => p.Key == key).Title ?? key);
 
-            var newClaims = model.Permissions
-                .Where(p => p.IsGranted)
-                .Select(p => new System.Security.Claims.Claim(AppPermissions.ClaimType, p.Key))
-                .ToList();
+        if (oldClaims.Count > 0)
+            EnsureSucceeded(await _userManager.RemoveClaimsAsync(user, oldClaims));
+        if (newKeys.Count > 0)
+            EnsureSucceeded(await _userManager.AddClaimsAsync(user, newKeys.Select(key => new Claim(AppPermissions.ClaimType, key))));
+        EnsureSucceeded(await _userManager.UpdateSecurityStampAsync(user));
+        await _auditService.LogAsync("تعديل", "User", user.Id,
+            $"تحديث صلاحيات الموظف {user.UserName}. الممنوحة: {string.Join("، ", granted.DefaultIfEmpty("لا يوجد"))}. المسحوبة: {string.Join("، ", revoked.DefaultIfEmpty("لا يوجد"))}.");
+        await transaction.CommitAsync();
 
-            if (newClaims.Any())
-            {
-                await _userManager.AddClaimsAsync(user, newClaims);
-            }
+        TempData["Success"] = $"تم تحديث صلاحيات الموظف ({user.UserName}) بنجاح.";
+        return RedirectToAction(nameof(Users));
+    }
 
-            TempData["Success"] = $"تم تحديث دور وصلاحيات المستخدم ({user.UserName}) بنجاح.";
-            return RedirectToAction(nameof(Users));
-        }
+    private static void EnsureSucceeded(IdentityResult result)
+    {
+        if (!result.Succeeded)
+            throw new InvalidOperationException(string.Join("; ", result.Errors.Select(e => e.Description)));
+    }
 
 }

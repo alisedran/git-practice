@@ -56,24 +56,27 @@ public class CustomersController : Controller
                 Remaining = c.AgreedPrice - c.DownPayment - c.Payments.Sum(p => p.Amount)
             }).ToListAsync();
 
-        var price = await contracts.SumAsync(c => (decimal?)c.AgreedPrice) ?? 0;
-        var downPayments = await contracts.SumAsync(c => (decimal?)c.DownPayment) ?? 0;
-        var paymentTotals = await _db.ContractPayments.AsNoTracking()
-            .Where(p => p.Contract!.CustomerId == id)
-            .GroupBy(p => p.Type)
-            .Select(g => new { Type = g.Key, Total = g.Sum(p => p.Amount) })
-            .ToListAsync();
-        var paid = paymentTotals.Where(p => p.Type is PaymentType.Payment or PaymentType.OpeningBalance).Sum(p => p.Total);
-        var discounts = paymentTotals.Where(p => p.Type is PaymentType.NegotiatedDiscount or PaymentType.ClosingWaiver).Sum(p => p.Total);
-
-        return View(new CustomerDetailsViewModel
+        var model = new CustomerDetailsViewModel
         {
             Customer = customer,
-            Contracts = items,
-            TotalAgreedPrice = price,
-            TotalPaid = downPayments + paid,
-            TotalRemaining = price - downPayments - paid - discounts
-        });
+            Contracts = items
+        };
+        if (User.HasPermission(AppPermissions.CanViewFinancialSummaries))
+        {
+            var price = await contracts.SumAsync(c => (decimal?)c.AgreedPrice) ?? 0;
+            var downPayments = await contracts.SumAsync(c => (decimal?)c.DownPayment) ?? 0;
+            var paymentTotals = await _db.ContractPayments.AsNoTracking()
+                .Where(p => p.Contract!.CustomerId == id)
+                .GroupBy(p => p.Type)
+                .Select(g => new { Type = g.Key, Total = g.Sum(p => p.Amount) })
+                .ToListAsync();
+            var paid = paymentTotals.Where(p => p.Type is PaymentType.Payment or PaymentType.OpeningBalance).Sum(p => p.Total);
+            var discounts = paymentTotals.Where(p => p.Type is PaymentType.NegotiatedDiscount or PaymentType.ClosingWaiver).Sum(p => p.Total);
+            model.TotalAgreedPrice = price;
+            model.TotalPaid = downPayments + paid;
+            model.TotalRemaining = price - downPayments - paid - discounts;
+        }
+        return View(model);
     }
 
     public IActionResult Create()

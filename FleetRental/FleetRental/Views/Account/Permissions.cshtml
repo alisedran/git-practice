@@ -1,77 +1,51 @@
 @model FleetRental.Models.ViewModels.UserPermissionsViewModel
 @{
     ViewData["Title"] = "إدارة صلاحيات الموظف";
+    var sensitive = new[] { AppPermissions.CanViewFinancialSummaries, AppPermissions.CanViewAuditLogs };
 }
 
-<div class="container-fluid px-3">
-    <div class="card mb-4" style="max-width: 780px; margin: auto;">
-        <div class="card-header d-flex align-items-center justify-content-between">
-            <h6 class="mb-0 fw-bold text-dark">
-                <i class="bi bi-shield-lock-fill text-primary me-2"></i>
-                صلاحيات المستخدم: <span class="text-primary">@Model.UserName</span>
-            </h6>
-            <span class="badge bg-light text-dark border">تحكم دقيق بالصلاحيات</span>
-        </div>
-
-        <form asp-action="Permissions" method="post">
-            <input type="hidden" asp-for="UserId" />
-            <input type="hidden" asp-for="UserName" />
-
-            <div class="card-body p-4">
-                <!-- اختيار الدور الأساسي -->
-                <div class="row align-items-center mb-3 pb-3 border-bottom">
-                    <label class="col-md-4 col-form-label fw-semibold text-dark">الدور الأساسي في النظام</label>
-                    <div class="col-md-6">
-                        <select asp-for="Role" class="form-select" id="roleSelect">
-                            <option value="Employee">موظف (صلاحيات محددة أدناه)</option>
-                            <option value="Owner">مالك (كامل الصلاحيات تلقائياً)</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- قائمة الصلاحيات التفصيلية -->
-                <div id="permissionsList">
-                    <div class="text-muted small fw-bold mb-2">الصلاحيات الإضافية للموظف:</div>
-                    <div class="list-group">
-                        @for (int i = 0; i < Model.Permissions.Count; i++)
-                        {
-                            <div class="list-group-item d-flex align-items-center justify-content-between py-2 px-3">
-                                <div>
-                                    <div class="fw-semibold text-dark" style="font-size: 0.9rem;">@Model.Permissions[i].Title</div>
-                                    <small class="text-muted">@Model.Permissions[i].Description</small>
-                                    <input type="hidden" asp-for="Permissions[i].Key" />
-                                    <input type="hidden" asp-for="Permissions[i].Title" />
-                                    <input type="hidden" asp-for="Permissions[i].Description" />
-                                </div>
-                                <div class="form-check form-switch m-0">
-                                    <input class="form-check-input" type="checkbox" role="switch"
-                                           asp-for="Permissions[i].IsGranted" style="width: 2.5em; height: 1.25em; cursor: pointer;" />
-                                </div>
-                            </div>
-                        }
-                    </div>
-                </div>
-            </div>
-
-            <div class="card-footer d-flex justify-content-end gap-2 py-3 px-4">
-                <a asp-action="Users" class="btn btn-light px-4 fw-semibold">إلغاء</a>
-                <button type="submit" class="btn btn-primary px-4 fw-semibold shadow-sm">
-                    <i class="bi bi-check-lg me-1"></i> حفظ الصلاحيات
-                </button>
-            </div>
-        </form>
+<div class="card border shadow-sm mx-auto mb-4" style="max-width: 780px;">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0 fw-bold"><i class="bi bi-shield-lock text-primary" aria-hidden="true"></i> صلاحيات الموظف: @Model.UserName</h2>
+        <span class="badge badge-soft-primary">صلاحيات الموظف</span>
     </div>
+    <form asp-action="Permissions" method="post">
+        <input type="hidden" asp-for="UserId" />
+        <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-end gap-2 mb-3">
+                <button type="button" class="btn btn-outline-primary" id="selectAllPermissions">تحديد الكل</button>
+                <button type="button" class="btn btn-outline-secondary" id="clearAllPermissions">إلغاء تحديد الكل</button>
+            </div>
+            @foreach (var group in new[] { true, false })
+            {
+                <fieldset class="border rounded-3 p-3 mb-3">
+                    <legend class="float-none w-auto px-2 fs-6 fw-bold">@(group ? "صلاحيات الاطلاع والبيانات الحساسة" : "صلاحيات العمليات المالية والتعاقدية")</legend>
+                    @for (var i = 0; i < Model.Permissions.Count; i++)
+                    {
+                        if (sensitive.Contains(Model.Permissions[i].Key) != group) continue;
+                        <div class="d-flex align-items-center justify-content-between gap-3 border rounded-3 p-2 mb-2">
+                            <label asp-for="Permissions[i].IsGranted" class="flex-grow-1">
+                                <span class="d-block fw-semibold">@Model.Permissions[i].Title</span>
+                                <small class="text-muted">@Model.Permissions[i].Description</small>
+                            </label>
+                            <input type="hidden" asp-for="Permissions[i].Key" />
+                            <input asp-for="Permissions[i].IsGranted" class="form-check-input permission-checkbox" />
+                        </div>
+                    }
+                </fieldset>
+            }
+        </div>
+        <div class="card-footer d-flex justify-content-end gap-2">
+            <a asp-action="Users" class="btn btn-outline-secondary">إلغاء</a>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg" aria-hidden="true"></i> حفظ الصلاحيات</button>
+        </div>
+    </form>
 </div>
 
 @section Scripts {
     <script>
-        const roleSelect = document.getElementById('roleSelect');
-        const permList = document.getElementById('permissionsList');
-        function togglePermissionsVisibility() {
-            permList.style.opacity = roleSelect.value === 'Owner' ? '0.45' : '1';
-            permList.style.pointerEvents = roleSelect.value === 'Owner' ? 'none' : 'auto';
-        }
-        roleSelect.addEventListener('change', togglePermissionsVisibility);
-        togglePermissionsVisibility();
+        const permissionCheckboxes = document.querySelectorAll('.permission-checkbox');
+        document.getElementById('selectAllPermissions').addEventListener('click', () => permissionCheckboxes.forEach(box => box.checked = true));
+        document.getElementById('clearAllPermissions').addEventListener('click', () => permissionCheckboxes.forEach(box => box.checked = false));
     </script>
 }

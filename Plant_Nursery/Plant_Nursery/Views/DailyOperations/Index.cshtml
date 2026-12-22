@@ -60,11 +60,7 @@
     {
         <p class="period-status-note">لا تملك صلاحية تعديل أي نوع من العمليات.</p>
     }
-    @if (canWriteToSelectedPeriod && canEditAnyRow)
-    {
-        <p class="period-status-note">@Model.OperationDate.ToString("dddd، dd MMMM yyyy")</p>
-    }
-    else if (!canWriteToSelectedPeriod)
+    @if (!canWriteToSelectedPeriod)
     {
         <p class="period-status-note">هذا اليوم خارج الفترة المفتوحة؛ البيانات للعرض فقط.</p>
     }

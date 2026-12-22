@@ -1,7 +1,7 @@
 ﻿@model ContractDetailsViewModel
 @{
     var contract = Model.Contract;
-    var isOwner = User.IsInRole("Owner");
+    var canApplyDiscount = User.HasPermission(AppPermissions.CanApplyDiscount);
     var ownershipProgress = contract.AgreedPrice > 0
         ? Math.Clamp((contract.AgreedPrice - Model.RemainingForOwnership) / contract.AgreedPrice * 100, 0, 100)
         : 0;
@@ -21,14 +21,14 @@
     </div>
     <div class="d-flex flex-wrap gap-2">
         <a asp-action="Statement" asp-route-id="@contract.Id" target="_blank" class="btn btn-outline-dark"><i class="bi bi-printer" aria-hidden="true"></i> كشف الحساب (PDF)</a>
-        @if (Model.IsActive)
+        @if (User.HasPermission(AppPermissions.CanCloseOrTransferContract) && Model.IsActive)
         {
             <a asp-action="CancelAndReturn" asp-route-id="@contract.Id" class="btn btn-outline-danger"><i class="bi bi-arrow-return-left" aria-hidden="true"></i> استرجاع جميع المركبات النشطة</a>
+            <a asp-action="CompleteTransfer" asp-route-id="@contract.Id" class="btn btn-success"><i class="bi bi-key" aria-hidden="true"></i> نقل ملكية جميع المركبات النشطة</a>
         }
-        @if (isOwner && Model.IsActive)
+        @if (User.HasPermission(AppPermissions.CanEditContractPrice) && Model.IsActive)
         {
             <a asp-action="Edit" asp-route-id="@contract.Id" class="btn btn-outline-primary">تعديل العقد</a>
-            <a asp-action="CompleteTransfer" asp-route-id="@contract.Id" class="btn btn-success"><i class="bi bi-key" aria-hidden="true"></i> نقل ملكية جميع المركبات النشطة</a>
         }
     </div>
 </div>
@@ -68,14 +68,11 @@
                     <td><span class="badge @(item.Status == ContractVehicleStatus.Active ? "badge-soft-success" : item.Status == ContractVehicleStatus.Transferred ? "badge-soft-primary" : "badge-soft-secondary")">@item.Status.GetDisplayName()</span></td>
                     <td>@(item.ClosedDate?.ToString("yyyy/MM/dd") ?? "—")</td>
                     <td>
-                        @if (Model.IsActive && item.Status == ContractVehicleStatus.Active)
+                        @if (User.HasPermission(AppPermissions.CanCloseOrTransferContract) && Model.IsActive && item.Status == ContractVehicleStatus.Active)
                         {
                             <div class="table-actions">
                                 <a asp-action="CancelAndReturn" asp-route-id="@contract.Id" asp-route-contractVehicleId="@item.Id" class="btn btn-icon btn-outline-danger" data-bs-toggle="tooltip" title="استرجاع المركبة" aria-label="استرجاع المركبة"><i class="bi bi-arrow-return-left" aria-hidden="true"></i></a>
-                                @if (isOwner)
-                                {
-                                    <a asp-action="CompleteTransfer" asp-route-id="@contract.Id" asp-route-contractVehicleId="@item.Id" class="btn btn-icon btn-outline-success" data-bs-toggle="tooltip" title="نقل ملكية المركبة" aria-label="نقل ملكية المركبة"><i class="bi bi-key" aria-hidden="true"></i></a>
-                                }
+                                <a asp-action="CompleteTransfer" asp-route-id="@contract.Id" asp-route-contractVehicleId="@item.Id" class="btn btn-icon btn-outline-success" data-bs-toggle="tooltip" title="نقل ملكية المركبة" aria-label="نقل ملكية المركبة"><i class="bi bi-key" aria-hidden="true"></i></a>
                             </div>
                         }
                     </td>
@@ -139,7 +136,7 @@
 @if (Model.CanReceivePayments)
 {
     <div class="row g-3 mb-4">
-        <div class="@(isOwner && Model.IsActive ? "col-lg-6" : "col-12")">
+        <div class="@(canApplyDiscount && Model.IsActive ? "col-lg-6" : "col-12")">
             <div class="card h-100 contract-entry-panel">
                 <div class="card-header form-card-header"><i class="bi bi-wallet2 text-primary" aria-hidden="true"></i> إضافة دفعة سداد</div>
                 <form asp-controller="ContractPayments" asp-action="AddPayment" method="post" class="entry-form horizontal-form d-flex flex-column flex-grow-1">
@@ -168,11 +165,11 @@
                 </form>
             </div>
         </div>
-        @if (isOwner && Model.IsActive)
+        @if (canApplyDiscount && Model.IsActive)
         {
             <div class="col-lg-6">
                 <div class="card h-100 contract-entry-panel">
-                    <div class="card-header form-card-header"><i class="bi bi-tag text-warning" aria-hidden="true"></i> إضافة خصم تفاوضي (للمالك فقط)</div>
+                    <div class="card-header form-card-header"><i class="bi bi-tag text-warning" aria-hidden="true"></i> إضافة خصم تفاوضي</div>
                     <form asp-controller="ContractPayments" asp-action="AddDiscount" method="post" class="entry-form horizontal-form d-flex flex-column flex-grow-1">
                         <div class="card-body">
                             <div class="row g-2">
@@ -221,7 +218,7 @@
                         {
                             <a asp-controller="ContractPayments" asp-action="Receipt" asp-route-id="@p.Id" target="_blank" class="btn btn-icon btn-outline-dark" data-bs-toggle="tooltip" title="طباعة سند القبض" aria-label="طباعة سند القبض"><i class="bi bi-printer" aria-hidden="true"></i></a>
                         }
-                        @if (isOwner && Model.IsActive && p.Type != PaymentType.ClosingWaiver)
+                        @if (User.HasPermission(AppPermissions.CanDeletePayment) && Model.IsActive && p.Type != PaymentType.ClosingWaiver)
                         {
                             <a asp-controller="ContractPayments" asp-action="Delete" asp-route-id="@p.Id" class="btn btn-icon btn-outline-danger" data-bs-toggle="tooltip" title="حذف الحركة" aria-label="حذف الحركة"><i class="bi bi-trash" aria-hidden="true"></i></a>
                         }

@@ -1,25 +1,33 @@
 $ErrorActionPreference = "Stop"
 
-$projectPath = "Plant_Nursery/Plant_Nursery/Plant_Nursery.csproj"
-$publishDir  = "./publish"
-$zipFile     = "./Mashtal_Deploy.zip"
+$projectPath = Join-Path $PSScriptRoot "Plant_Nursery\Plant_Nursery.csproj"
+$publishDir = Join-Path ([System.IO.Path]::GetTempPath()) ("Mashtal-Publish-" + [guid]::NewGuid().ToString("N"))
+$zipFile = Join-Path ([Environment]::GetFolderPath("DesktopDirectory")) ("Mashtal_Nursery_Deploy_" + (Get-Date -Format "yyyyMMdd_HHmmss") + ".zip")
 
-Write-Host "1. Cleaning previous publish folder and zip..." -ForegroundColor Cyan
-if (Test-Path $publishDir) { Remove-Item $publishDir -Recurse -Force }
-if (Test-Path $zipFile)    { Remove-Item $zipFile -Force }
+if (Test-Path -LiteralPath $zipFile) {
+    throw "The deployment archive already exists: $zipFile"
+}
 
-Write-Host "2. Publishing ASP.NET Core project (Release)..." -ForegroundColor Cyan
-dotnet publish $projectPath -c Release -o $publishDir
+New-Item -ItemType Directory -Path $publishDir -ErrorAction Stop | Out-Null
+try {
+    Write-Host "1. Publishing ASP.NET Core project (Release)..." -ForegroundColor Cyan
+    dotnet publish $projectPath -c Release --no-restore -o $publishDir
+    if ($LASTEXITCODE -ne 0) {
+        throw "dotnet publish failed with exit code $LASTEXITCODE."
+    }
 
-Write-Host "3. Removing server-sensitive config files..." -ForegroundColor Cyan
-Get-ChildItem -Path $publishDir -Filter "appsettings*.json" | Remove-Item -Force
-if (Test-Path "$publishDir/web.config") { Remove-Item "$publishDir/web.config" -Force }
-if (Test-Path "$publishDir/logs")       { Remove-Item "$publishDir/logs" -Recurse -Force }
+    Write-Host "2. Checking for server-sensitive files..." -ForegroundColor Cyan
+    $sensitiveFiles = Get-ChildItem -LiteralPath $publishDir -Recurse -File |
+        Where-Object { $_.Name -like "appsettings*.json" -or $_.Name -eq "web.config" -or $_.Name -like "*.publishsettings" }
+    if ($sensitiveFiles) {
+        throw "The publish output contains server-sensitive configuration files."
+    }
 
-Write-Host "4. Creating Mashtal_Deploy.zip..." -ForegroundColor Cyan
-Compress-Archive -Path "$publishDir/*" -DestinationPath $zipFile -Force
-
-Write-Host "5. Cleaning temporary publish folder..." -ForegroundColor Cyan
-Remove-Item $publishDir -Recurse -Force
+    Write-Host "3. Creating nursery deployment archive..." -ForegroundColor Cyan
+    Compress-Archive -Path (Join-Path $publishDir "*") -DestinationPath $zipFile
+}
+finally {
+    Remove-Item -LiteralPath $publishDir -Recurse -Force
+}
 
 Write-Host "Done! Ready to upload: $zipFile" -ForegroundColor Green

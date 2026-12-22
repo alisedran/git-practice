@@ -1,12 +1,13 @@
 using FleetRental.Data;
+using FleetRental.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace FleetRental.Controllers;
 
-/// <summary>عرض سجل التدقيق؛ متاح للمالك فقط، وغير قابل للحذف أو التعديل.</summary>
-[Authorize(Roles = "Owner")]
+/// <summary>عرض سجل التدقيق للمستخدم المخوّل؛ السجل غير قابل للحذف أو التعديل.</summary>
+[Authorize(Policy = AppPermissions.CanViewAuditLogs)]
 public class AuditLogsController : Controller
 {
     private readonly FleetRentalDbContext _db;

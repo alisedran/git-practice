@@ -280,6 +280,13 @@ public sealed class DailyOperationsController(
         {
             ModelState.AddModelError(string.Empty, "أدخل مبلغًا واحدًا على الأقل");
         }
+        if (submittedRows.Any(row => !HasEffectiveAmounts(row)
+            && existingByType.TryGetValue(row.Type, out var existing)
+            && !existing.IsDeleted
+            && !PermissionNames.CanDeleteOperation(User, existing)))
+        {
+            ModelState.AddModelError(string.Empty, "لا تملك صلاحية حذف إحدى العمليات. أعد إدخال مبالغها أو اطلب الصلاحية.");
+        }
 
         foreach (var row in submittedRows)
         {
@@ -577,10 +584,10 @@ public sealed class DailyOperationsController(
                 continue;
             }
 
-            ModelState.SetModelValue(key, values.ToString(), values.ToString());
             if (values.Count != 1 || !decimal.TryParse(values[0], NumberStyles.Number, CultureInfo.CurrentCulture, out var amount)
                 || amount < 0 || decimal.Truncate(amount) != amount)
             {
+                ModelState.SetModelValue(key, values.ToString(), values.ToString());
                 ModelState.AddModelError(key, "أدخل مبلغ بنك 2 صحيحًا وغير سالب.");
                 continue;
             }

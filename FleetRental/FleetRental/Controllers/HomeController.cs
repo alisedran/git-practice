@@ -31,17 +31,11 @@ public class HomeController : Controller
             .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToListAsync();
 
-        var totalOutstandingBalance = await _db.Contracts
-            .AsNoTracking()
-            .SumAsync(c => (c.AgreedPrice - c.DownPayment - c.Payments.Sum(p => p.Amount)) > 0
-                ? (c.AgreedPrice - c.DownPayment - c.Payments.Sum(p => p.Amount))
-                : 0);
-
         var pendingObligations = await _db.VehicleObligations
             .AsNoTracking()
             .Where(o => o.Status != ObligationStatus.Settled)
             .GroupBy(o => o.Type == ObligationType.TrafficViolation)
-            .Select(g => new { IsViolation = g.Key, Count = g.Count(), Total = g.Sum(o => o.Amount) })
+            .Select(g => new { IsViolation = g.Key, Count = g.Count() })
             .ToListAsync();
 
         var vehiclesWithExpiringDocuments = await _db.Vehicles
@@ -66,15 +60,26 @@ public class HomeController : Controller
             RentedVehicles = statusCounts.FirstOrDefault(s => s.Status == VehicleStatus.Rented)?.Count ?? 0,
             AvailableVehicles = statusCounts.FirstOrDefault(s => s.Status == VehicleStatus.Available)?.Count ?? 0,
             OutOfServiceVehicles = statusCounts.FirstOrDefault(s => s.Status == VehicleStatus.OutOfService)?.Count ?? 0,
-            TotalOutstandingBalance = totalOutstandingBalance,
             PendingViolationsCount = pendingObligations.Where(o => o.IsViolation).Sum(o => o.Count),
-            PendingViolationsTotal = pendingObligations.Where(o => o.IsViolation).Sum(o => o.Total),
             PendingFeesCount = pendingObligations.Where(o => !o.IsViolation).Sum(o => o.Count),
-            PendingFeesTotal = pendingObligations.Where(o => !o.IsViolation).Sum(o => o.Total),
             DocumentAlerts = alerts
                 .OrderBy(a => a.DaysRemaining)
                 .ToList()
         };
+
+        if (User.HasPermission(AppPermissions.CanViewFinancialSummaries))
+        {
+            viewModel.TotalOutstandingBalance = await _db.Contracts.AsNoTracking()
+                .SumAsync(c => (c.AgreedPrice - c.DownPayment - c.Payments.Sum(p => p.Amount)) > 0
+                    ? (c.AgreedPrice - c.DownPayment - c.Payments.Sum(p => p.Amount)) : 0);
+            var totals = await _db.VehicleObligations.AsNoTracking()
+                .Where(o => o.Status != ObligationStatus.Settled)
+                .GroupBy(o => o.Type == ObligationType.TrafficViolation)
+                .Select(g => new { IsViolation = g.Key, Total = g.Sum(o => o.Amount) })
+                .ToListAsync();
+            viewModel.PendingViolationsTotal = totals.Where(o => o.IsViolation).Sum(o => o.Total);
+            viewModel.PendingFeesTotal = totals.Where(o => !o.IsViolation).Sum(o => o.Total);
+        }
 
         return View(viewModel);
     }

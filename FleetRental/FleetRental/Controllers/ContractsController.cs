@@ -121,7 +121,7 @@ public class ContractsController : Controller
         return RedirectToAction(nameof(Details), new { id = contract.Id });
     }
 
-    [Authorize(Roles = "Owner")]
+    [Authorize(Policy = AppPermissions.CanEditContractPrice)]
     public async Task<IActionResult> Edit(int id)
     {
         var contract = await _db.Contracts.AsNoTracking().Include(c => c.Vehicles).FirstOrDefaultAsync(c => c.Id == id);
@@ -147,7 +147,7 @@ public class ContractsController : Controller
         return View("Create", form);
     }
 
-    [Authorize(Roles = "Owner")]
+    [Authorize(Policy = AppPermissions.CanEditContractPrice)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, ContractCreateViewModel form)
@@ -249,13 +249,13 @@ public class ContractsController : Controller
         return File(_pdfReportService.GenerateStatement(details), "application/pdf");
     }
 
-    [Authorize(Roles = "Owner")]
+    [Authorize(Policy = AppPermissions.CanEditContractPrice)]
     public IActionResult EditPrice(int id)
     {
         return RedirectToAction(nameof(Edit), new { id });
     }
 
-    [Authorize(Roles = "Owner")]
+    [Authorize(Policy = AppPermissions.CanEditContractPrice)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public IActionResult EditPrice(int id, ContractPriceViewModel form)
@@ -265,6 +265,7 @@ public class ContractsController : Controller
     }
 
     /// <summary>إلغاء العقد واسترجاع المركبة: بلا شروط مالية؛ يبقى المتبقي ذمة معلّقة على العميل ما لم يُصفَّر.</summary>
+    [Authorize(Policy = AppPermissions.CanCloseOrTransferContract)]
     public async Task<IActionResult> CancelAndReturn(int id, int? contractVehicleId)
     {
         var form = await BuildCloseFormAsync(id, contractVehicleId);
@@ -283,6 +284,7 @@ public class ContractsController : Controller
     }
 
     [HttpPost]
+    [Authorize(Policy = AppPermissions.CanCloseOrTransferContract)]
     [ActionName(nameof(CancelAndReturn))]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CancelAndReturnConfirmed(int id, ContractCloseViewModel form)
@@ -291,7 +293,7 @@ public class ContractsController : Controller
     }
 
     /// <summary>إنهاء العقد ونقل الملكية: بلا شروط مالية؛ يمكن تصفير المتبقي جزئياً أو كلياً، وما يبقى يُحتفظ به ذمة معلّقة.</summary>
-    [Authorize(Roles = "Owner")]
+    [Authorize(Policy = AppPermissions.CanCloseOrTransferContract)]
     public async Task<IActionResult> CompleteTransfer(int id, int? contractVehicleId)
     {
         var form = await BuildCloseFormAsync(id, contractVehicleId);
@@ -309,7 +311,7 @@ public class ContractsController : Controller
         return View(form);
     }
 
-    [Authorize(Roles = "Owner")]
+    [Authorize(Policy = AppPermissions.CanCloseOrTransferContract)]
     [HttpPost]
     [ActionName(nameof(CompleteTransfer))]
     [ValidateAntiForgeryToken]

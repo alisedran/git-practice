@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = "العمليات";
     var canViewBank2 = ViewBag.CanViewBank2 is bool allowed && allowed;
+    var canDeleteOperations = PermissionNames.HasPermission(User, PermissionNames.DeleteOperations);
     var operationTypes = (List<OperationTypeDefinition>)ViewBag.OperationTypes;
 }
 
@@ -107,9 +108,10 @@
                             {
                                 <a class="table-action edit-action" href="/Operations/Edit/@item.Id">تعديل</a>
                             }
-                            @if (User.IsInRole("مدير") && item.FinancialPeriod.IsOpen)
+                            @if (canDeleteOperations && item.FinancialPeriod.IsOpen
+                                && PermissionNames.HasPermission(User, PermissionNames.PermissionFor(item.Type)))
                             {
-                                <form method="post" action="/Operations/Delete/@item.Id" class="inline-form" data-confirm="هل تريد حذف هذه العملية؟">
+                                <form method="post" action="/Operations/Delete/@item.Id" class="inline-form" data-confirm="هل تريد حذف هذه العملية؟ ستُستبعد من الحسابات والتقارير.">
                                     @Html.AntiForgeryToken()
                                     <button type="submit" class="table-action danger">حذف</button>
                                 </form>
