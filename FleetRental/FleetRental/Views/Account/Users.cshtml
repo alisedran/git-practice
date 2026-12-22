@@ -45,9 +45,18 @@
                             {
                                 <button type="submit" class="btn btn-icon btn-outline-success" data-bs-toggle="tooltip" title="تفعيل الحساب" aria-label="تفعيل الحساب"><i class="bi bi-person-check" aria-hidden="true"></i></button>
                             }
+                             @if (!item.IsOwner)
+                            {
+                                 <a asp-action="Permissions" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary rounded-pill px-3" title="إدارة الصلاحيات">
+                                     <i class="bi bi-shield-lock me-1"></i> الصلاحيات
+                                </a>
+                            }
                         </form>
                     }
                 </td>
+               
+                
+
             </tr>
         }
     </tbody>

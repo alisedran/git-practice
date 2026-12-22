@@ -3,7 +3,7 @@ using FleetRental.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-
+using FleetRental.Models;
 namespace FleetRental.Controllers;
 
 public class AccountController : Controller
@@ -183,4 +183,75 @@ public class AccountController : Controller
 
         return RedirectToAction(nameof(Users));
     }
+            [HttpGet]
+        [Authorize(Roles = "Owner")]
+        public async Task<IActionResult> Permissions(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return NotFound();
+
+            var user = await _userManager.FindByIdAsync(id);
+            if (user == null) return NotFound();
+
+            var roles = await _userManager.GetRolesAsync(user);
+            var existingClaims = await _userManager.GetClaimsAsync(user);
+            var grantedKeys = existingClaims
+                .Where(c => c.Type == AppPermissions.ClaimType)
+                .Select(c => c.Value)
+                .ToHashSet();
+
+            var model = new UserPermissionsViewModel
+            {
+                UserId = user.Id,
+                UserName = user.UserName ?? "",
+                Role = roles.FirstOrDefault() ?? "Employee",
+                Permissions = AppPermissions.All.Select(p => new PermissionItemViewModel
+                {
+                    Key = p.Key,
+                    Title = p.Title,
+                    Description = p.Description,
+                    IsGranted = grantedKeys.Contains(p.Key)
+                }).ToList()
+            };
+
+            return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Owner")]
+        public async Task<IActionResult> Permissions(UserPermissionsViewModel model)
+        {
+            var user = await _userManager.FindByIdAsync(model.UserId);
+            if (user == null) return NotFound();
+
+            // 1. تحديث الدور الأساسي (Owner / Employee)
+            var currentRoles = await _userManager.GetRolesAsync(user);
+            if (!currentRoles.Contains(model.Role))
+            {
+                await _userManager.RemoveFromRolesAsync(user, currentRoles);
+                await _userManager.AddToRoleAsync(user, model.Role);
+            }
+
+            // 2. تحديث الصلاحيات التفصيلية (Claims)
+            var existingClaims = await _userManager.GetClaimsAsync(user);
+            var oldPermissionClaims = existingClaims.Where(c => c.Type == AppPermissions.ClaimType).ToList();
+            if (oldPermissionClaims.Any())
+            {
+                await _userManager.RemoveClaimsAsync(user, oldPermissionClaims);
+            }
+
+            var newClaims = model.Permissions
+                .Where(p => p.IsGranted)
+                .Select(p => new System.Security.Claims.Claim(AppPermissions.ClaimType, p.Key))
+                .ToList();
+
+            if (newClaims.Any())
+            {
+                await _userManager.AddClaimsAsync(user, newClaims);
+            }
+
+            TempData["Success"] = $"تم تحديث دور وصلاحيات المستخدم ({user.UserName}) بنجاح.";
+            return RedirectToAction(nameof(Users));
+        }
+
 }
