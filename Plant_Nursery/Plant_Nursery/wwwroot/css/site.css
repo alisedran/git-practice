@@ -1,11 +1,3 @@
-:root {
-    /* متغيرات الألوان الأساسية وتوحيد درجات الأخضر والحدود في جميع الشاشات. */
-    --green: #3f7d4b;
-    --green-dark: #285935;
-    --background: #f4f7f2;
-    --border: #d9e2d5;
-}
-
 * { box-sizing: border-box; }
 body {
     margin: 0;
@@ -27,42 +19,7 @@ input[type="number"][step="1"]:not(:disabled) {
     color: #111;
     font-weight: 700;
 }
-.topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    padding: 12px 24px;
-    background: var(--green);
-    color: white;
-}
-.topbar a { color: white; text-decoration: none; }
-.brand { font-size: 20px; font-weight: bold; }
-.topbar-date {
-    color: #edf5ea;
-    font-size: 14px;
-    font-weight: bold;
-}
-.topbar-user {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-right: auto;
-}
-.topbar-name {
-    color: white;
-    font-size: 13px;
-}
-.topbar-logout { margin: 0 !important; }
-.topbar-logout button {
-    height: 34px;
-    min-width: 70px;
-    padding: 6px 10px;
-    background: #985454 !important;
-}
-.topbar nav { display: flex; align-items: center; gap: 14px; }
-.topbar form { margin: 0; }
-.topbar button, button, .button {
+button, .button {
     border: 0;
     border-radius: 7px;
     padding: 9px 14px;
@@ -71,7 +28,6 @@ input[type="number"][step="1"]:not(:disabled) {
     cursor: pointer;
     text-decoration: none;
 }
-.topbar button { background: var(--green-dark); }
 .container { max-width: 1100px; margin: 24px auto; padding: 0 16px; }
 h1 { margin-top: 0; color: var(--green-dark); }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 18px; }
@@ -83,7 +39,6 @@ h1 { margin-top: 0; color: var(--green-dark); }
 }
 .card span { display: block; color: #667068; margin-bottom: 8px; }
 .card strong { font-size: 24px; color: var(--green-dark); }
-.actions { display: flex; gap: 10px; }
 .operation-actions {
     display: flex;
     align-items: stretch;
@@ -470,13 +425,6 @@ h1 { margin-top: 0; color: var(--green-dark); }
     box-shadow: 0 0 0 3px rgba(63, 125, 75, 0.12);
     background: #fbfdfb;
 }
-.operation-form .amount-note {
-    margin: 8px 0 2px;
-    padding: 9px 12px;
-    border-radius: 8px;
-    background: #edf4ea;
-    color: #526257;
-}
 .operation-form .payment-heading {
     color: #3e5143;
     font-size: 13px;
@@ -774,8 +722,6 @@ h1 { margin-top: 0; color: var(--green-dark); }
 }
 .errors { color: #a92e2e; }
 .required-marker { color: #a92e2e; font-weight: bold; }
-.optional-marker { color: #69736b; font-size: 12px; font-weight: normal; }
-.field-note { margin: 4px 0; color: #69736b; font-size: 13px; }
 .success { padding: 10px; border-radius: 6px; background: #dff1df; color: #285935; }
 .save-confirmation {
     display: flex;
@@ -899,10 +845,8 @@ th { background: #edf3ea; }
     min-width: 82px;
     background: #985454;
 }
-.welcome-panel .eyebrow { font-size: 12px; }
 .welcome-panel .role-badge { padding: 3px 8px; font-size: 12px; }
 .welcome-panel .today-date { font-size: 13px; }
-.eyebrow { margin: 0; color: #758078; font-size: 14px; }
 .role-badge {
     display: inline-block;
     padding: 5px 10px;
@@ -913,8 +857,6 @@ th { background: #edf3ea; }
     font-size: 13px;
 }
 .today-date { color: #667068; font-weight: bold; }
-.section-heading { margin: 18px 0 10px; }
-.section-heading h2 { margin: 0; color: #38473b; font-size: 18px; }
 .summary-grid {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -1173,7 +1115,6 @@ th { background: #edf3ea; }
     flex: 0 0 42px;
     border-radius: 50%;
 }
-.create-icon { background: #dff1df; color: #347a43; }
 .operations-icon { background: #e5eef7; color: #4d7396; }
 .products-icon { background: #e6efd8; color: #66833a; }
 .daily-icon { background: #ede5f4; color: #73598c; }
@@ -1186,20 +1127,6 @@ th { background: #edf3ea; }
 .repayment-icon { background: #dceef0; color: #3e7a7d; }
 .withdrawals .summary-icon { background: #e7e3f1; color: #74608a; }
 .repayments .summary-icon { background: #dceef0; color: #3e7a7d; }
-.logout-card {
-    cursor: pointer;
-    position: relative;
-}
-.logout-card button {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    border: 0;
-    background: transparent;
-}
-.logout-icon { background: #f1dfdf; color: #985454; }
-
 @media (max-width: 900px) {
     .dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -1208,12 +1135,9 @@ th { background: #edf3ea; }
     .dashboard-layout { grid-template-columns: 210px minmax(0, 1fr); }
 }
 @media (max-width: 650px) {
-    .topbar { align-items: flex-start; flex-direction: column; }
-    .topbar nav { flex-wrap: wrap; }
     .common-welcome { margin: 10px 16px 0; }
     .dashboard-voice-status { margin-right: 16px; margin-left: 16px; }
     .welcome-store-name { position: static; transform: none; font-size: 17px; }
-    .topbar-user { width: 100%; margin-right: 0; flex-wrap: wrap; }
     .welcome-panel { align-items: center; }
     .welcome-user { flex-wrap: wrap; }
     .welcome-actions { gap: 6px; }
@@ -1488,25 +1412,11 @@ body {
     filter: brightness(1.03);
 }
 
-.form-page-heading .eyebrow {
-    margin-bottom: 3px;
-    color: #64806a;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-}
-
 .form-page-heading h1 {
     margin: 0;
     color: var(--green-dark);
     font-size: clamp(23px, 3vw, 30px);
     line-height: 1.35;
-}
-
-.page-description {
-    margin: 5px 0 0;
-    color: #758178;
-    font-size: 14px;
 }
 
 .form-heading-mark {
@@ -2989,10 +2899,6 @@ body {
     grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-.report-monthly-kpis {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
 .report-kpi {
     display: flex;
     align-items: center;
@@ -3062,8 +2968,6 @@ body {
 .report-purchases-kpi .report-kpi-icon { background: #eaf1f8; color: #4a7197; }
 .report-expenses-kpi { border-right-color: #c28a59; }
 .report-expenses-kpi .report-kpi-icon { background: #fbf0e4; color: #a9764d; }
-.report-withdrawals-kpi { border-right-color: #8972a2; }
-.report-withdrawals-kpi .report-kpi-icon { background: #f1ecf6; color: #796992; }
 .report-repayments-kpi { border-right-color: #4f8b8d; }
 .report-repayments-kpi .report-kpi-icon { background: #e8f3f2; color: #477f83; }
 .report-net-kpi.is-positive { border-right-color: #397449; background: linear-gradient(135deg, #f7fbf5, #eaf4e7); }
@@ -3296,10 +3200,6 @@ body {
 
 @media (max-width: 1000px) {
     .report-daily-kpis {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .report-monthly-kpis {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
@@ -3741,14 +3641,6 @@ body {
     height: 27px;
 }
 
-.users-permissions-form {
-    max-width: 900px;
-}
-
-.users-permissions-form .permissions-fieldset legend {
-    font-size: 13px;
-}
-
 @media (max-width: 650px) {
     .users-toolbar {
         align-items: stretch;
@@ -3772,11 +3664,6 @@ body {
         height: 40px;
         flex-basis: 40px;
         border-radius: 12px;
-    }
-
-    .users-permissions-form .button,
-    .users-permissions-form button[type="submit"] {
-        width: 100%;
     }
 }
 
