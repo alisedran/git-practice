@@ -1,29 +1,4 @@
 {
-  "servers": {
-    "context7": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "@upstash/context7-mcp@latest"
-      ]
-    },
-    "sqlserver-local": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "mssql-mcp-server"
-      ],
-      "env": {
-       "MSSQL_CONNECTION_STRING": "Server=localhost,1433;Database=FleetRentalDb;User Id=copilot_reader;Password=12345678;Encrypt=False;TrustServerCertificate=True;",
-       "MSSQL_ENABLE_EXECUTE_QUERY": "true"
-      }
-    },
-    "sequential-thinking": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "@modelcontextprotocol/server-sequential-thinking"
-      ]
-    }
-  }
+	"servers": {
+	}
 }

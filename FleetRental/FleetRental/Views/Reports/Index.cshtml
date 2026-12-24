@@ -1,0 +1,115 @@
+@model ReportsViewModel
+@{
+    ViewData["Title"] = "مركز التقارير";
+    var reports = new[]
+    {
+        (ReportType.Registration, "انتهاء الاستمارة", "bi-card-checklist"),
+        (ReportType.Inspection, "انتهاء الفحص الدوري", "bi-clipboard-check"),
+        (ReportType.Insurance, "انتهاء التأمين", "bi-shield-check"),
+        (ReportType.Overdue, "العملاء المتأخرون في السداد", "bi-person-exclamation"),
+        (ReportType.Obligations, "المخالفات والرسوم", "bi-receipt"),
+        (ReportType.Customer, "التقرير الشامل للعميل", "bi-person-vcard"),
+        (ReportType.AvailableVehicles, "المركبات المتاحة", "bi-car-front"),
+        (ReportType.RentedVehicles, "المركبات المؤجرة", "bi-key")
+    };
+}
+
+<p class="text-muted">اختر التقرير والفترة أو العميل عند الحاجة، ثم اعرضه أو صدّره مباشرة بصيغة PDF.</p>
+@if (Model.Error != null)
+{
+    <div class="alert alert-danger" role="alert">@Model.Error</div>
+}
+<div class="reports-grid">
+    @foreach (var (type, title, icon) in reports)
+    {
+        var selected = Model.Type == type;
+        var snapshot = type is ReportType.Customer or ReportType.AvailableVehicles or ReportType.RentedVehicles;
+        var defaultFrom = type is ReportType.Overdue or ReportType.Obligations ? DateTime.Today.AddDays(-30) : DateTime.Today;
+        var defaultTo = type is ReportType.Overdue or ReportType.Obligations ? DateTime.Today : DateTime.Today.AddDays(30);
+        var from = selected ? Model.From : defaultFrom;
+        var to = selected ? Model.To : defaultTo;
+        <section class="report-card">
+            <h2><i class="bi @icon" aria-hidden="true"></i> @title</h2>
+            <form asp-action="Index" method="get">
+                <input type="hidden" name="type" value="@type" />
+                @if (type == ReportType.Customer)
+                {
+                    <div class="report-customer">
+                        <label for="reportCustomer">العميل</label>
+                        <select id="reportCustomer" name="customerId" class="form-select" required>
+                            <option value="">اختر العميل</option>
+                            @foreach (var customer in Model.Customers)
+                            {
+                                <option value="@customer.Id" selected="@(customer.Id == Model.CustomerId)">@customer.Name — @customer.NationalId</option>
+                            }
+                        </select>
+                    </div>
+                    <small class="text-muted">يشمل جميع السجلات المرتبطة بعقود العميل.</small>
+                }
+                else if (snapshot)
+                {
+                    <p class="text-muted mb-0">يعرض الحالة الحالية للمركبات.</p>
+                }
+                else
+                {
+                    <div class="report-dates">
+                        <label>من تاريخ <input class="form-control" type="date" name="from" value="@from.ToString("yyyy-MM-dd")" required dir="ltr" /></label>
+                        <label>إلى تاريخ <input class="form-control" type="date" name="to" value="@to.ToString("yyyy-MM-dd")" required dir="ltr" /></label>
+                    </div>
+                }
+                <div class="report-actions">
+                    <button class="btn btn-primary" type="submit"><i class="bi bi-table" aria-hidden="true"></i> عرض التقرير</button>
+                    <button class="btn btn-outline-primary" type="submit" name="export" value="true"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> تصدير PDF</button>
+                </div>
+            </form>
+        </section>
+    }
+</div>
+
+@if (Model.Result is { } report)
+{
+    <section class="report-result" aria-label="@report.Title">
+        <h2>@report.Title</h2>
+        @if (report.IsSnapshot)
+        {
+            <p>الحالة الحالية بتاريخ @report.From.ToString("yyyy/MM/dd")</p>
+        }
+        else
+        {
+            <p>من @report.From.ToString("yyyy/MM/dd") إلى @report.To.ToString("yyyy/MM/dd")</p>
+        }
+        @if (report.Note != null)
+        {
+            <p class="text-muted">@report.Note</p>
+        }
+        @if (report.Details.Count > 0)
+        {
+            <div class="report-details">
+                @foreach (var detail in report.Details)
+                {
+                    <div><span>@detail.Label</span><strong>@detail.Value</strong></div>
+                }
+            </div>
+        }
+        @if (report.Summaries.Count > 0)
+        {
+            <div class="report-summaries">
+                @foreach (var summary in report.Summaries)
+                {
+                    <div><span>@summary.Label</span><strong>@summary.Amount.ToString("N0") ريال</strong></div>
+                }
+            </div>
+        }
+        @if (report.Headers.Count > 0)
+        {
+            var table = new ReportSection("", report.Headers.ToArray());
+            table.Rows.AddRange(report.Rows);
+            <partial name="_ReportTable" model="table" />
+        }
+        @foreach (var reportSection in report.Sections)
+        {
+            <h3 class="report-section-heading">@reportSection.Title</h3>
+            <partial name="_ReportTable" model="reportSection" />
+        }
+    </section>
+}

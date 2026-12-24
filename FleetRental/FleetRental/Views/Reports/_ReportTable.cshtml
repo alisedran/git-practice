@@ -1,0 +1,18 @@
+@model ReportSection
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead><tr>@foreach (var header in Model.Headers) { <th scope="col">@header</th> }</tr></thead>
+        <tbody>
+            @foreach (var row in Model.Rows)
+            {
+                <tr class="@(row.Severity == "expired" ? "table-danger" : row.Severity == "warning" ? "table-warning" : "")">
+                    @foreach (var cell in row.Cells) { <td>@cell</td> }
+                </tr>
+            }
+            @if (Model.Rows.Count == 0)
+            {
+                <tr><td colspan="@Model.Headers.Length" class="text-center text-muted">لا توجد سجلات.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

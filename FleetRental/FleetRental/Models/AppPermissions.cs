@@ -12,6 +12,7 @@ public static class AppPermissions
     public const string CanCloseOrTransferContract = "CanCloseOrTransferContract";
     public const string CanViewAuditLogs = "CanViewAuditLogs";
     public const string CanViewFinancialSummaries = "CanViewFinancialSummaries";
+    public const string CanViewReports = "CanViewReports";
     public const string CanManageUsers = "CanManageUsers";
 
     public static readonly List<(string Key, string Title, string Description)> All = new()
@@ -22,6 +23,7 @@ public static class AppPermissions
         (CanCloseOrTransferContract, "إغلاق العقود ونقل الملكية", "السماح باسترجاع المركبات أو اعتماد نقل الملكية"),
         (CanViewAuditLogs, "الاطلاع على سجل التدقيق", "السماح بمشاهدة حركات الإضافة والتعديل والحذف في النظام"),
         (CanViewFinancialSummaries, "الاطلاع على الإيرادات وحجم الأعمال", "السماح بمشاهدة الملخصات المالية المجمعة"),
+        (CanViewReports, "الاطلاع على التقارير", "السماح بعرض التقارير وتصديرها"),
         (CanManageUsers, "إدارة الموظفين والصلاحيات", "متاحة للمالك فقط")
     };
 

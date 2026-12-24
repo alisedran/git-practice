@@ -16,6 +16,83 @@ public class PdfReportService
 
     private static string Date(DateTime date) => date.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture);
 
+    public byte[] GenerateReport(ReportResult report)
+    {
+        return Document.Create(document =>
+        {
+            document.Page(page =>
+            {
+                page.Size(PageSizes.A4.Landscape());
+                page.Margin(24);
+                page.DefaultTextStyle(x => x.FontFamily(FontFamily).FontSize(10));
+                page.ContentFromRightToLeft();
+                page.Header().Column(col =>
+                {
+                    col.Item().AlignCenter().Text(report.Title).FontSize(19).Bold().FontColor(Colors.Blue.Darken3);
+                    col.Item().AlignCenter().Text(report.IsSnapshot
+                        ? $"الحالة الحالية | تاريخ الطباعة {Date(DateTime.Today)}"
+                        : $"من {Date(report.From)} إلى {Date(report.To)} | تاريخ الطباعة {Date(DateTime.Today)}");
+                    if (!string.IsNullOrEmpty(report.Note))
+                        col.Item().PaddingTop(4).Text(report.Note).FontSize(9);
+                });
+                page.Content().PaddingVertical(10).Column(col =>
+                {
+                    foreach (var detail in report.Details)
+                        InfoRow(col, detail.Label, detail.Value);
+                    foreach (var summary in report.Summaries)
+                        col.Item().PaddingBottom(4).Text($"{summary.Label}: {Money(summary.Amount)} ريال").Bold();
+
+                    if (report.Headers.Count > 0)
+                        ReportTable(col, report.Headers, report.Rows);
+                    foreach (var section in report.Sections)
+                    {
+                        col.Item().PaddingTop(10).Text(section.Title).Bold().FontSize(12);
+                        ReportTable(col, section.Headers, section.Rows);
+                    }
+                });
+                page.Footer().AlignCenter().Text(text =>
+                {
+                    text.Span("صفحة ");
+                    text.CurrentPageNumber();
+                    text.Span(" من ");
+                    text.TotalPages();
+                });
+            });
+        }).GeneratePdf();
+    }
+
+    private static void ReportTable(ColumnDescriptor col, IReadOnlyCollection<string> headers, IReadOnlyCollection<ReportRow> rows)
+    {
+        if (rows.Count == 0)
+        {
+            col.Item().Text("لا توجد سجلات.");
+            return;
+        }
+        col.Item().Table(table =>
+        {
+            table.ColumnsDefinition(columns =>
+            {
+                foreach (var _ in headers)
+                    columns.RelativeColumn();
+            });
+            table.Header(header =>
+            {
+                foreach (var title in headers)
+                    header.Cell().Element(HeaderCell).Text(title);
+            });
+            foreach (var row in rows)
+            {
+                foreach (var cell in row.Cells)
+                    table.Cell().Element(container =>
+                    {
+                        var background = row.Severity == "expired" ? Colors.Red.Lighten4 :
+                            row.Severity == "warning" ? Colors.Yellow.Lighten4 : Colors.White;
+                        return BodyCell(container.Background(background));
+                    }).Text(cell);
+            }
+        });
+    }
+
     /// <summary>سند قبض لدفعة سداد؛ remainingAfter هو المتبقي للتمليك بعد هذه الدفعة.</summary>
     public byte[] GenerateReceipt(ContractPayment payment, decimal remainingAfter)
     {

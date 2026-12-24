@@ -1,8 +1,12 @@
+param(
+    [string]$DestinationPath
+)
+
 $ErrorActionPreference = "Stop"
 
 $projectPath = Join-Path $PSScriptRoot "FleetRental\FleetRental.csproj"
 $desktop = [Environment]::GetFolderPath("Desktop")
-$zipFile = Join-Path $desktop "FleetRental_Deploy.zip"
+$zipFile = if ($DestinationPath) { $DestinationPath } else { Join-Path $desktop "FleetRental_Deploy.zip" }
 $publishDir = Join-Path ([System.IO.Path]::GetTempPath()) ("FleetRental-publish-" + [guid]::NewGuid().ToString("N"))
 
 if (Test-Path -LiteralPath $zipFile) {
